@@ -1,0 +1,43 @@
+﻿@page "/my-draw"
+@rendermode InteractiveServer
+
+@using WichtelApp.Data
+@using Microsoft.EntityFrameworkCore
+@using Microsoft.AspNetCore.Identity
+
+@inject ApplicationDbContext Db
+@inject UserManager<ApplicationUser> UserManager
+@inject AuthenticationStateProvider AuthStateProvider
+
+<h3>Mein Wichtel</h3>
+
+@if (result == null)
+{
+    <p>Du wurdest noch nicht ausgelost.</p>
+}
+else
+{
+    <div class="card p-3">
+        <h4>🎁 Du hast gezogen:</h4>
+        <h2>@result.ReceiverUser.UserName</h2>
+    </div>
+}
+
+@code {
+
+    private DrawResult? result;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var user = await UserManager.GetUserAsync(authState.User);
+
+        if (user == null)
+            return;
+
+        result = await Db.DrawResults
+            .Include(d => d.ReceiverUser)
+            .FirstOrDefaultAsync(d => d.GiverUserId == user.Id);
+    }
+
+}

@@ -1,6 +1,4 @@
-﻿using Microsoft.AspNetCore.Identity;
-
-namespace WichtelApp.Data
+﻿namespace WichtelApp.Data
 {
     public class GroupMember
     {
@@ -10,6 +8,6 @@ namespace WichtelApp.Data
         public Group Group { get; set; }
 
         public string UserId { get; set; }
-        public IdentityUser User { get; set; }
+        public ApplicationUser User { get; set; }
     }
 }

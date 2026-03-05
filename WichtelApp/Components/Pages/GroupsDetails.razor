@@ -1,0 +1,95 @@
+﻿@page "/groups/{GroupId:int}"
+@rendermode InteractiveServer
+
+@using WichtelApp.Data
+@using Microsoft.EntityFrameworkCore
+@using Microsoft.AspNetCore.Identity
+
+@inject ApplicationDbContext Db
+@inject NavigationManager Nav
+@inject UserManager<ApplicationUser> UserManager
+@inject AuthenticationStateProvider AuthStateProvider
+@inject IJSRuntime JS
+
+<h3>Gruppen-Details</h3>
+
+@if (group == null)
+{
+    <p>Lade Gruppe...</p>
+}
+else
+{
+    <p><b>Name:</b> @group.Name</p>
+    <p><b>Budget:</b> @group.Budget?.ToString("C") ?? "Kein Budget"</p>
+
+    <h5>Mitglieder</h5>
+    <ul>
+        @foreach (var m in members)
+        {
+            <li>@m.User.UserName</li>
+        }
+    </ul>
+
+    <button class="btn btn-primary" @onclick="AddMe">Mich hinzufügen</button>
+    <button class="btn btn-success ms-2" @onclick="DrawLots">Auslosung starten</button>
+}
+
+@code {
+    [Parameter]
+    public int GroupId { get; set; }
+
+    private Group group;
+    private List<GroupMember> members;
+
+    protected override async Task OnInitializedAsync()
+    {
+        group = await Db.Groups.FindAsync(GroupId);
+        members = await Db.GroupMembers
+                          .Where(m => m.GroupId == GroupId)
+                          .Include(m => m.User)
+                          .ToListAsync();
+    }
+
+    async Task AddMe()
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var user = await UserManager.GetUserAsync(authState.User);
+        if (user == null || members.Any(m => m.UserId == user.Id)) return;
+
+        var m = new GroupMember { GroupId = GroupId, UserId = user.Id };
+        Db.GroupMembers.Add(m);
+        await Db.SaveChangesAsync();
+        members.Add(m);
+        StateHasChanged();
+    }
+
+    async Task DrawLots()
+    {
+        if (members.Count < 2)
+        {
+            await JS.InvokeVoidAsync("alert", "Mindestens 2 Mitglieder nötig!");
+            return;
+        }
+
+        var rnd = new Random();
+        var shuffled = members.OrderBy(x => rnd.Next()).ToList();
+
+        Db.DrawResults.RemoveRange(Db.DrawResults.Where(d => d.GroupId == GroupId));
+        await Db.SaveChangesAsync();
+
+        for (int i = 0; i < shuffled.Count; i++)
+        {
+            var giver = shuffled[i];
+            var receiver = shuffled[(i + 1) % shuffled.Count];
+            Db.DrawResults.Add(new DrawResult
+            {
+                GroupId = GroupId,
+                GiverUserId = giver.UserId,
+                ReceiverUserId = receiver.UserId
+            });
+        }
+
+        await Db.SaveChangesAsync();
+        await JS.InvokeVoidAsync("alert", "Auslosung abgeschlossen!");
+    }
+}

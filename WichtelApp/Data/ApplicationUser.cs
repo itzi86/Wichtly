@@ -1,10 +1,16 @@
 using Microsoft.AspNetCore.Identity;
+using System.Collections.Generic;
 
 namespace WichtelApp.Data
 {
-    // Add profile data for application users by adding properties to the ApplicationUser class
     public class ApplicationUser : IdentityUser
     {
-    }
+        public string? FullName { get; set; }
 
+        public ICollection<Group> CreatedGroups { get; set; }
+        public ICollection<GroupMember> GroupMemberships { get; set; }
+        public ICollection<DrawResult> GivenDraws { get; set; }
+        public ICollection<DrawResult> ReceivedDraws { get; set; }
+        public ICollection<Wish> Wishes { get; set; }
+    }
 }

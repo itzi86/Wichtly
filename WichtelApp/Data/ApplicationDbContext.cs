@@ -3,11 +3,38 @@ using Microsoft.EntityFrameworkCore;
 
 namespace WichtelApp.Data
 {
-    public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : IdentityDbContext<ApplicationUser>(options)
+    public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     {
+        public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
+            : base(options)
+        {
+        }
+
         public DbSet<Group> Groups { get; set; }
         public DbSet<GroupMember> GroupMembers { get; set; }
         public DbSet<DrawResult> DrawResults { get; set; }
         public DbSet<Wish> Wishes { get; set; }
+
+        protected override void OnModelCreating(ModelBuilder builder)
+        {
+            base.OnModelCreating(builder);
+
+            // Optional: zusammengesetzte Keys oder Beziehungen konfigurieren, falls nötig
+
+            base.OnModelCreating(builder);
+
+            // Giver/Receiver Beziehungen
+            builder.Entity<DrawResult>()
+                .HasOne(dr => dr.GiverUser)
+                .WithMany(u => u.GivenDraws)
+                .HasForeignKey(dr => dr.GiverUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<DrawResult>()
+                .HasOne(dr => dr.ReceiverUser)
+                .WithMany(u => u.ReceivedDraws)
+                .HasForeignKey(dr => dr.ReceiverUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+        }
     }
 }

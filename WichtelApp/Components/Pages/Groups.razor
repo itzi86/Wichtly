@@ -1,0 +1,50 @@
+﻿@page "/groups"
+@using WichtelApp.Data
+@using Microsoft.EntityFrameworkCore
+@inject ApplicationDbContext Db
+@inject NavigationManager Nav
+@rendermode InteractiveServer
+
+<h3>Deine Gruppen</h3>
+
+<button class="btn btn-primary mb-2" @onclick="CreateGroup">Neue Gruppe erstellen</button>
+
+@if (groups == null)
+{
+    <p>Lade Gruppen...</p>
+}
+else if (!groups.Any())
+{
+    <p>Du hast noch keine Gruppen.</p>
+}
+else
+{
+    <ul class="list-group">
+        @foreach (var group in groups)
+        {
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+                @group.Name
+                <button class="btn btn-sm btn-secondary" @onclick="() => OpenGroup(group.GroupId)">Details</button>
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    private List<Group> groups;
+
+    protected override async Task OnInitializedAsync()
+    {
+        groups = await Db.Groups.ToListAsync();
+    }
+
+    void CreateGroup()
+    {
+        Nav.NavigateTo("/groups/create");
+    }
+
+    void OpenGroup(int id)
+    {
+        Nav.NavigateTo($"/groups/{id}");
+    }
+}
