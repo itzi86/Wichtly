@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using System.Collections.Generic;
+using WichtelApp.Data.WichtelApp.Data;
 
 namespace WichtelApp.Data
 {

@@ -1,0 +1,92 @@
+﻿@page "/admin"
+@rendermode InteractiveServer
+@attribute [Authorize(Roles = "Admin")]
+
+@using Microsoft.AspNetCore.Authorization
+@using WichtelApp.Data
+@using Microsoft.EntityFrameworkCore
+@using Microsoft.AspNetCore.Identity
+
+@inject ApplicationDbContext Db
+
+<h3>Admin Dashboard</h3>
+
+<h5>Admin Seiten</h5>
+
+<ul>
+    <li>
+        <NavLink href="/admin/users">User Verwaltung</NavLink>
+    </li>
+</ul>
+
+<h5>Admin Seiten</h5>
+
+<ul>
+    <li>
+        <NavLink href="/admin/users">User Verwaltung</NavLink>
+    </li>
+
+    <li>
+        <NavLink href="/admin/groups">Gruppen Verwaltung</NavLink>
+    </li>
+</ul>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Invite Code</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var g in groups)
+        {
+            <tr>
+                <td>@g.GroupId</td>
+                <td>@g.Name</td>
+                <td>@g.InviteCode</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<h5 class="mt-4">Auslosungen</h5>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Gruppe</th>
+            <th>Giver</th>
+            <th>Receiver</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var d in draws)
+        {
+            <tr>
+                <td>@d.Group.Name</td>
+                <td>@d.GiverUser.UserName</td>
+                <td>@d.ReceiverUser.UserName</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+
+    private List<Group> groups = new();
+    private List<DrawResult> draws = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        groups = await Db.Groups.ToListAsync();
+
+        draws = await Db.DrawResults
+            .Include(d => d.Group)
+            .Include(d => d.GiverUser)
+            .Include(d => d.ReceiverUser)
+            .ToListAsync();
+    }
+
+}

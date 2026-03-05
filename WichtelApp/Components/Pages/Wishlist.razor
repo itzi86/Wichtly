@@ -1,0 +1,76 @@
+﻿@page "/wishlist"
+@rendermode InteractiveServer
+
+@using WichtelApp.Data
+@using Microsoft.EntityFrameworkCore
+@using Microsoft.AspNetCore.Identity
+@using WichtelApp.Data.WichtelApp.Data
+
+@inject ApplicationDbContext Db
+@inject UserManager<ApplicationUser> UserManager
+@inject AuthenticationStateProvider AuthStateProvider
+
+<h3>Meine Wunschliste</h3>
+
+<div class="mb-3">
+    <input class="form-control" placeholder="Wunsch"
+           @bind="newWish.Title" />
+
+    <input class="form-control mt-2"
+           placeholder="Link (optional)"
+           @bind="newWish.Link" />
+
+    <button class="btn btn-primary mt-2" @onclick="AddWish">
+        Wunsch hinzufügen
+    </button>
+</div>
+
+<ul class="list-group">
+    @foreach (var wish in wishes)
+    {
+        <li class="list-group-item">
+            <b>@wish.Title</b>
+
+            @if (!string.IsNullOrEmpty(wish.Link))
+            {
+                <a href="@wish.Link" target="_blank">Link</a>
+            }
+        </li>
+    }
+</ul>
+
+@code {
+
+    private List<Wish> wishes = new();
+    private Wish newWish = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var user = await UserManager.GetUserAsync(authState.User);
+
+        if (user == null)
+            return;
+
+        wishes = await Db.Wishes
+            .Where(w => w.UserId == user.Id)
+            .ToListAsync();
+    }
+
+    async Task AddWish()
+    {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var user = await UserManager.GetUserAsync(authState.User);
+
+        if (user == null)
+            return;
+
+        newWish.UserId = user.Id;
+
+        Db.Wishes.Add(newWish);
+        await Db.SaveChangesAsync();
+
+        wishes.Add(newWish);
+        newWish = new Wish();
+    }
+}

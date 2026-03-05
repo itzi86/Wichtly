@@ -290,14 +290,13 @@ namespace WichtelApp.Migrations
                     b.ToTable("GroupMembers");
                 });
 
-            modelBuilder.Entity("WichtelApp.Data.Wish", b =>
+            modelBuilder.Entity("WichtelApp.Data.WichtelApp.Data.Wish", b =>
                 {
-                    b.Property<int>("Id")
+                    b.Property<int>("WishId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Link")
-                        .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.Property<decimal?>("Price")
@@ -311,7 +310,7 @@ namespace WichtelApp.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.HasKey("Id");
+                    b.HasKey("WishId");
 
                     b.HasIndex("UserId");
 
@@ -426,7 +425,7 @@ namespace WichtelApp.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("WichtelApp.Data.Wish", b =>
+            modelBuilder.Entity("WichtelApp.Data.WichtelApp.Data.Wish", b =>
                 {
                     b.HasOne("WichtelApp.Data.ApplicationUser", "User")
                         .WithMany("Wishes")

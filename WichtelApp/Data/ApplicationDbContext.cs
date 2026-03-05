@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using WichtelApp.Data.WichtelApp.Data;
 
 namespace WichtelApp.Data
 {

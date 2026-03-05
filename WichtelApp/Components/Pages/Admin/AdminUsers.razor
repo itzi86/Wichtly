@@ -1,0 +1,80 @@
+﻿@page "/admin/users"
+@rendermode InteractiveServer
+@attribute [Authorize(Roles = "Admin")]
+
+@using Microsoft.AspNetCore.Authorization
+@using WichtelApp.Data
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+
+@inject UserManager<ApplicationUser> UserManager
+@inject RoleManager<IdentityRole> RoleManager
+
+<h3>User Verwaltung</h3>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>UserName</th>
+            <th>Email</th>
+            <th>Admin</th>
+            <th>Aktion</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        @foreach (var u in users)
+        {
+            <tr>
+                <td>@u.UserName</td>
+                <td>@u.Email</td>
+                <td>@(admins.Contains(u.Id) ? "Ja" : "Nein")</td>
+
+                <td>
+                    @if (admins.Contains(u.Id))
+                    {
+                        <button class="btn btn-warning btn-sm"
+                                @onclick="() => RemoveAdmin(u)">
+                            Admin entfernen
+                        </button>
+                    }
+                    else
+                    {
+                        <button class="btn btn-success btn-sm"
+                                @onclick="() => MakeAdmin(u)">
+                            Admin machen
+                        </button>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+
+    private List<ApplicationUser> users = new();
+    private HashSet<string> admins = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        users = UserManager.Users.ToList();
+
+        var adminUsers = await UserManager.GetUsersInRoleAsync("Admin");
+
+        admins = adminUsers.Select(u => u.Id).ToHashSet();
+    }
+
+    async Task MakeAdmin(ApplicationUser user)
+    {
+        await UserManager.AddToRoleAsync(user, "Admin");
+        admins.Add(user.Id);
+    }
+
+    async Task RemoveAdmin(ApplicationUser user)
+    {
+        await UserManager.RemoveFromRoleAsync(user, "Admin");
+        admins.Remove(user.Id);
+    }
+
+}

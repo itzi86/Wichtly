@@ -1,0 +1,95 @@
+﻿@page "/admin/groups"
+@rendermode InteractiveServer
+@attribute [Authorize(Roles = "Admin")]
+
+@using Microsoft.AspNetCore.Authorization
+@using WichtelApp.Data
+@using Microsoft.EntityFrameworkCore
+
+@inject ApplicationDbContext Db
+
+<h3>Gruppen Verwaltung</h3>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Invite Code</th>
+            <th>Mitglieder</th>
+            <th>Aktionen</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        @foreach (var g in groups)
+        {
+            <tr>
+                <td>@g.GroupId</td>
+                <td>@g.Name</td>
+                <td>@g.InviteCode</td>
+                <td>@g.MemberCount</td>
+
+                <td>
+                    <button class="btn btn-warning btn-sm"
+                            @onclick="() => ResetDraw(g.GroupId)">
+                        Auslosung reset
+                    </button>
+
+                    <button class="btn btn-danger btn-sm ms-2"
+                            @onclick="() => DeleteGroup(g.GroupId)">
+                        Gruppe löschen
+                    </button>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+
+    private List<GroupView> groups = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        groups = await Db.Groups
+            .Select(g => new GroupView
+            {
+                GroupId = g.GroupId,
+                Name = g.Name,
+                InviteCode = g.InviteCode,
+                MemberCount = Db.GroupMembers.Count(m => m.GroupId == g.GroupId)
+            })
+            .ToListAsync();
+    }
+
+    async Task ResetDraw(int groupId)
+    {
+        var draws = Db.DrawResults.Where(d => d.GroupId == groupId);
+
+        Db.DrawResults.RemoveRange(draws);
+
+        await Db.SaveChangesAsync();
+    }
+
+    async Task DeleteGroup(int groupId)
+    {
+        var group = await Db.Groups.FindAsync(groupId);
+
+        if (group != null)
+        {
+            Db.Groups.Remove(group);
+            await Db.SaveChangesAsync();
+        }
+
+        groups.RemoveAll(g => g.GroupId == groupId);
+    }
+
+    class GroupView
+    {
+        public int GroupId { get; set; }
+        public string Name { get; set; }
+        public string InviteCode { get; set; }
+        public int MemberCount { get; set; }
+    }
+}
