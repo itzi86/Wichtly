@@ -22,11 +22,26 @@ else
     <p><b>Name:</b> @group.Name</p>
     <p><b>Budget:</b> @group.Budget?.ToString("C") ?? "Kein Budget"</p>
 
+    <p>
+    <p>
+        <b>Einladungslink:</b>
+
+        <input class="form-control"
+               value="@InviteLink"
+               readonly />
+
+        <button class="btn btn-secondary mt-2"
+                @onclick="CopyInviteLink">
+            Link kopieren
+        </button>
+    </p>
+    </p>
+
     <h5>Mitglieder</h5>
     <ul>
         @foreach (var m in members)
         {
-            <li>@m.User.UserName</li>
+            <li>@(m.User?.UserName ?? "Unbekannter Benutzer")</li>
         }
     </ul>
 
@@ -40,26 +55,59 @@ else
 
     private Group group;
     private List<GroupMember> members;
+    private string InviteLink;
 
     protected override async Task OnInitializedAsync()
     {
         group = await Db.Groups.FindAsync(GroupId);
+
+        if (group != null && string.IsNullOrEmpty(group.InviteCode))
+        {
+            group.InviteCode = GenerateInviteCode();
+            await Db.SaveChangesAsync();
+        }
+
+        if (group == null)
+            return;
+
+        InviteLink = $"{Nav.BaseUri}join/{group.InviteCode}";
+
         members = await Db.GroupMembers
-                          .Where(m => m.GroupId == GroupId)
-                          .Include(m => m.User)
-                          .ToListAsync();
+            .Where(m => m.GroupId == GroupId)
+            .Include(m => m.User)
+            .ToListAsync();
     }
 
     async Task AddMe()
     {
+
         var authState = await AuthStateProvider.GetAuthenticationStateAsync();
         var user = await UserManager.GetUserAsync(authState.User);
-        if (user == null || members.Any(m => m.UserId == user.Id)) return;
 
-        var m = new GroupMember { GroupId = GroupId, UserId = user.Id };
-        Db.GroupMembers.Add(m);
+        if (user == null)
+            return;
+
+        var exists = await Db.GroupMembers
+            .AnyAsync(m => m.GroupId == GroupId && m.UserId == user.Id);
+
+        if (exists)
+            return;
+
+        var member = new GroupMember
+        {
+            GroupId = GroupId,
+            UserId = user.Id
+        };
+
+        Db.GroupMembers.Add(member);
         await Db.SaveChangesAsync();
-        members.Add(m);
+
+        // Mitglieder neu laden
+        members = await Db.GroupMembers
+            .Where(m => m.GroupId == GroupId)
+            .Include(m => m.User)
+            .ToListAsync();
+
         StateHasChanged();
     }
 
@@ -91,5 +139,19 @@ else
 
         await Db.SaveChangesAsync();
         await JS.InvokeVoidAsync("alert", "Auslosung abgeschlossen!");
+    }
+
+    async Task CopyInviteLink()
+    {
+        await JS.InvokeVoidAsync("navigator.clipboard.writeText", InviteLink);
+        await JS.InvokeVoidAsync("alert", "Link kopiert!");
+    }
+
+    string GenerateInviteCode()
+    {
+        return Guid.NewGuid()
+            .ToString("N")
+            .Substring(0, 6)
+            .ToUpper();
     }
 }

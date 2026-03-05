@@ -42,6 +42,9 @@
 
         groupModel.CreatedByUserId = user.Id;
 
+        // InviteCode erzeugen
+        groupModel.InviteCode = GenerateInviteCode();
+
         Db.Groups.Add(groupModel);
         await Db.SaveChangesAsync();
 
@@ -57,5 +60,4 @@
     {
         return Guid.NewGuid().ToString("N").Substring(0, 6).ToUpper();
     }
-
 }
