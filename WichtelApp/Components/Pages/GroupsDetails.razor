@@ -13,16 +13,21 @@
 
 <h3>Gruppen-Details</h3>
 
-@if (group == null)
+@if (accessDenied)
+{
+    <div class="alert alert-danger">
+        Du bist kein Mitglied dieser Gruppe.
+    </div>
+}
+else if (group == null)
 {
     <p>Lade Gruppe...</p>
 }
 else
 {
     <p><b>Name:</b> @group.Name</p>
-    <p><b>Budget:</b> @group.Budget?.ToString("C") ?? "Kein Budget"</p>
+    <p><b>Budget:</b> @(group.Budget?.ToString("C") ?? "Kein Budget")</p>
 
-    <p>
     <p>
         <b>Einladungslink:</b>
 
@@ -35,9 +40,9 @@ else
             Link kopieren
         </button>
     </p>
-    </p>
 
     <h5>Mitglieder</h5>
+
     <ul>
         @foreach (var m in members)
         {
@@ -45,32 +50,69 @@ else
         }
     </ul>
 
-    <button class="btn btn-primary" @onclick="AddMe">Mich hinzufügen</button>
-    <button class="btn btn-success ms-2" @onclick="DrawLots">Auslosung starten</button>
+    @if (!isMember)
+    {
+        <button class="btn btn-primary" @onclick="AddMe">
+            Mich hinzufügen
+        </button>
+    }
+
+    <button class="btn btn-success ms-2" @onclick="DrawLots">
+        Auslosung starten
+    </button>
 }
 
 @code {
+
     [Parameter]
     public int GroupId { get; set; }
 
-    private Group group;
-    private List<GroupMember> members;
-    private string InviteLink;
+    private bool accessDenied = false;
+
+    private Group? group;
+    private List<GroupMember> members = new();
+    private string InviteLink = "";
+
+    private bool isMember = false;
+    private ApplicationUser? currentUser;
 
     protected override async Task OnInitializedAsync()
     {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        currentUser = await UserManager.GetUserAsync(authState.User);
+
+        if (currentUser == null)
+        {
+            Nav.NavigateTo("/Account/Login");
+            return;
+        }
+
         group = await Db.Groups.FindAsync(GroupId);
 
-        if (group != null && string.IsNullOrEmpty(group.InviteCode))
+        if (group == null)
+        {
+            Nav.NavigateTo("/groups");
+            return;
+        }
+
+        if (string.IsNullOrEmpty(group.InviteCode))
         {
             group.InviteCode = GenerateInviteCode();
             await Db.SaveChangesAsync();
         }
 
-        if (group == null)
-            return;
-
         InviteLink = $"{Nav.BaseUri}join/{group.InviteCode}";
+
+        isMember = await Db.GroupMembers
+            .AnyAsync(m => m.GroupId == GroupId && m.UserId == currentUser.Id);
+
+        var isAdmin = await UserManager.IsInRoleAsync(currentUser, "Admin");
+
+        if (!isMember && !isAdmin)
+        {
+            accessDenied = true;
+            return;
+        }
 
         members = await Db.GroupMembers
             .Where(m => m.GroupId == GroupId)
@@ -80,15 +122,11 @@ else
 
     async Task AddMe()
     {
-
-        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
-        var user = await UserManager.GetUserAsync(authState.User);
-
-        if (user == null)
+        if (currentUser == null)
             return;
 
         var exists = await Db.GroupMembers
-            .AnyAsync(m => m.GroupId == GroupId && m.UserId == user.Id);
+            .AnyAsync(m => m.GroupId == GroupId && m.UserId == currentUser.Id);
 
         if (exists)
             return;
@@ -96,19 +134,18 @@ else
         var member = new GroupMember
         {
             GroupId = GroupId,
-            UserId = user.Id
+            UserId = currentUser.Id
         };
 
         Db.GroupMembers.Add(member);
         await Db.SaveChangesAsync();
 
-        // Mitglieder neu laden
+        isMember = true;
+
         members = await Db.GroupMembers
             .Where(m => m.GroupId == GroupId)
             .Include(m => m.User)
             .ToListAsync();
-
-        StateHasChanged();
     }
 
     async Task DrawLots()
@@ -122,13 +159,16 @@ else
         var rnd = new Random();
         var shuffled = members.OrderBy(x => rnd.Next()).ToList();
 
-        Db.DrawResults.RemoveRange(Db.DrawResults.Where(d => d.GroupId == GroupId));
+        Db.DrawResults.RemoveRange(
+            Db.DrawResults.Where(d => d.GroupId == GroupId));
+
         await Db.SaveChangesAsync();
 
         for (int i = 0; i < shuffled.Count; i++)
         {
             var giver = shuffled[i];
             var receiver = shuffled[(i + 1) % shuffled.Count];
+
             Db.DrawResults.Add(new DrawResult
             {
                 GroupId = GroupId,
@@ -138,6 +178,7 @@ else
         }
 
         await Db.SaveChangesAsync();
+
         await JS.InvokeVoidAsync("alert", "Auslosung abgeschlossen!");
     }
 

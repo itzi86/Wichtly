@@ -7,6 +7,7 @@
 @using Microsoft.EntityFrameworkCore
 
 @inject ApplicationDbContext Db
+@inject IJSRuntime JS
 
 <h3>Gruppen Verwaltung</h3>
 
@@ -33,7 +34,7 @@
                 <td>
                     <button class="btn btn-warning btn-sm"
                             @onclick="() => ResetDraw(g.GroupId)">
-                        Auslosung reset
+                        Reset Auslosung
                     </button>
 
                     <button class="btn btn-danger btn-sm ms-2"
@@ -65,11 +66,26 @@
 
     async Task ResetDraw(int groupId)
     {
-        var draws = Db.DrawResults.Where(d => d.GroupId == groupId);
+        var confirm = await JS.InvokeAsync<bool>(
+            "confirm",
+            "Auslosung wirklich zurücksetzen?");
+
+        if (!confirm)
+            return;
+
+        var draws = await Db.DrawResults
+            .Where(d => d.GroupId == groupId)
+            .ToListAsync();
 
         Db.DrawResults.RemoveRange(draws);
 
         await Db.SaveChangesAsync();
+
+        draws = await Db.DrawResults
+            .Include(d => d.Group)
+            .Include(d => d.GiverUser)
+            .Include(d => d.ReceiverUser)
+            .ToListAsync();
     }
 
     async Task DeleteGroup(int groupId)

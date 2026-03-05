@@ -1,11 +1,14 @@
 ﻿@page "/groups"
 @rendermode InteractiveServer
 
+@using Microsoft.AspNetCore.Authorization
 @using WichtelApp.Data
 @using Microsoft.EntityFrameworkCore
 
 @inject ApplicationDbContext Db
 @inject NavigationManager Nav
+
+@attribute [Authorize]
 
 <h3>Deine Gruppen</h3>
 

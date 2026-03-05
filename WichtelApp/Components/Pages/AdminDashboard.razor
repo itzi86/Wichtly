@@ -6,6 +6,9 @@
 @using WichtelApp.Data
 @using Microsoft.EntityFrameworkCore
 @using Microsoft.AspNetCore.Identity
+@inject UserManager<ApplicationUser> UserManager
+@inject AuthenticationStateProvider AuthStateProvider
+@inject IJSRuntime JS
 
 @inject ApplicationDbContext Db
 
@@ -19,7 +22,41 @@
     </li>
 </ul>
 
-<h5>Admin Seiten</h5>
+<h5>User Verwaltung</h5>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Email</th>
+            <th>Name</th>
+            <th>Aktion</th>
+        </tr>
+    </thead>
+
+    <tbody>
+
+        @foreach (var u in users)
+        {
+            <tr>
+                <td>@u.Email</td>
+                <td>@u.UserName</td>
+
+                <td>
+
+                    @if (u.Id != currentUserId)
+                    {
+                        <button class="btn btn-danger btn-sm"
+                                @onclick="() => DeleteUser(u.Id)">
+                            Löschen
+                        </button>
+                    }
+
+                </td>
+            </tr>
+        }
+
+    </tbody>
+</table>
 
 <ul>
     <li>
@@ -77,6 +114,8 @@
 
     private List<Group> groups = new();
     private List<DrawResult> draws = new();
+    private List<ApplicationUser> users = new();
+    private string? currentUserId;
 
     protected override async Task OnInitializedAsync()
     {
@@ -87,6 +126,55 @@
             .Include(d => d.GiverUser)
             .Include(d => d.ReceiverUser)
             .ToListAsync();
+
+        users = await Db.Users.ToListAsync();
+
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var currentUser = await UserManager.GetUserAsync(authState.User);
+        currentUserId = currentUser?.Id;
+    }
+
+    async Task ResetDraw(int groupId)
+    {
+        var confirm = await JS.InvokeAsync<bool>(
+            "confirm",
+            "Auslosung wirklich zurücksetzen?");
+
+        if (!confirm)
+            return;
+
+        var results = await Db.DrawResults
+            .Where(d => d.GroupId == groupId)
+            .ToListAsync();
+
+        Db.DrawResults.RemoveRange(results);
+
+        await Db.SaveChangesAsync();
+
+        draws = await Db.DrawResults
+            .Include(d => d.Group)
+            .Include(d => d.GiverUser)
+            .Include(d => d.ReceiverUser)
+            .ToListAsync();
+    }
+
+    async Task DeleteUser(string userId)
+    {
+        var confirm = await JS.InvokeAsync<bool>(
+            "confirm",
+            "User wirklich löschen?");
+
+        if (!confirm)
+            return;
+
+        var user = await UserManager.FindByIdAsync(userId);
+
+        if (user == null)
+            return;
+
+        await UserManager.DeleteAsync(user);
+
+        users = await Db.Users.ToListAsync();
     }
 
 }
