@@ -1,9 +1,142 @@
 ﻿@page "/"
 
-<PageTitle>
+@using Microsoft.AspNetCore.Components.Authorization
+@inject NavigationManager Nav
 
-</PageTitle>
+<div class="hero">
 
-<h1>Hello, world!</h1>
+    <h1>🎁 Wichtly</h1>
 
-Welcome to your new app.
+    <p class="lead">
+        Die einfachste Art, eine Wichtel-Auslosung
+        mit Familie und Freunden zu organisieren.
+    </p>
+
+    <AuthorizeView>
+
+        <Authorized>
+
+            <div class="hero-buttons">
+
+                <button class="btn btn-primary btn-lg"
+                        @onclick="GoGroups">
+
+                    Gruppen öffnen
+
+                </button>
+
+                <button class="btn btn-success btn-lg"
+                        @onclick="GoDraw">
+
+                    Mein Wichtel
+
+                </button>
+
+            </div>
+
+        </Authorized>
+
+        <NotAuthorized>
+
+            <div class="hero-buttons">
+
+                <button class="btn btn-primary btn-lg"
+                        @onclick="Login">
+
+                    Login
+
+                </button>
+
+                <button class="btn btn-outline-secondary btn-lg"
+                        @onclick="Register">
+
+                    Registrieren
+
+                </button>
+
+            </div>
+
+        </NotAuthorized>
+
+    </AuthorizeView>
+
+</div>
+
+<hr class="mt-5 mb-5" />
+
+<div class="container">
+
+    <div class="row text-center">
+
+        <div class="col-md-4">
+
+            <div class="feature-card">
+
+                <h3>👥 Gruppen</h3>
+
+                <p>
+                    Erstelle eine Gruppe für Familie,
+                    Freunde oder Kollegen.
+                </p>
+
+            </div>
+
+        </div>
+
+        <div class="col-md-4">
+
+            <div class="feature-card">
+
+                <h3>🎲 Auslosung</h3>
+
+                <p>
+                    Automatische Wichtel-Auslosung
+                    mit nur einem Klick.
+                </p>
+
+            </div>
+
+        </div>
+
+        <div class="col-md-4">
+
+            <div class="feature-card">
+
+                <h3>⭐ Wunschlisten</h3>
+
+                <p>
+                    Jeder kann Wünsche hinzufügen,
+                    damit das Geschenk perfekt wird.
+                </p>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+@code {
+
+    void GoGroups()
+    {
+        Nav.NavigateTo("/groups");
+    }
+
+    void GoDraw()
+    {
+        Nav.NavigateTo("/my-draw");
+    }
+
+    void Login()
+    {
+        Nav.NavigateTo("/Account/Login");
+    }
+
+    void Register()
+    {
+        Nav.NavigateTo("/Account/Register");
+    }
+
+}

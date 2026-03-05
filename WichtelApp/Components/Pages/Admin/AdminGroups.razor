@@ -3,71 +3,132 @@
 @attribute [Authorize(Roles = "Admin")]
 
 @using Microsoft.AspNetCore.Authorization
-@using WichtelApp.Data
 @using Microsoft.EntityFrameworkCore
+@using WichtelApp.Data
 
 @inject ApplicationDbContext Db
 @inject IJSRuntime JS
 
 <h3>Gruppen Verwaltung</h3>
 
-<table class="table">
-    <thead>
-        <tr>
-            <th>ID</th>
-            <th>Name</th>
-            <th>Invite Code</th>
-            <th>Mitglieder</th>
-            <th>Aktionen</th>
-        </tr>
-    </thead>
+@if (groups == null)
+{
+    <p>Lade Gruppen...</p>
+}
+else
+{
+    @foreach (var g in groups)
+    {
+        <div class="card mb-3 p-3">
 
-    <tbody>
-        @foreach (var g in groups)
-        {
-            <tr>
-                <td>@g.GroupId</td>
-                <td>@g.Name</td>
-                <td>@g.InviteCode</td>
-                <td>@g.MemberCount</td>
+            <h5>@g.Name</h5>
 
-                <td>
-                    <button class="btn btn-warning btn-sm"
-                            @onclick="() => ResetDraw(g.GroupId)">
-                        Reset Auslosung
-                    </button>
+            <p>
+                <b>ID:</b> @g.GroupId <br />
+                <b>Invite Code:</b> @g.InviteCode <br />
+                <b>Mitglieder:</b> @g.Members.Count
+            </p>
 
-                    <button class="btn btn-danger btn-sm ms-2"
-                            @onclick="() => DeleteGroup(g.GroupId)">
-                        Gruppe löschen
-                    </button>
-                </td>
-            </tr>
-        }
-    </tbody>
-</table>
+            <button class="btn btn-secondary btn-sm me-2"
+                    @onclick="() => ToggleMembers(g.GroupId)">
+                Mitglieder anzeigen
+            </button>
+
+            <button class="btn btn-warning btn-sm me-2"
+                    @onclick="() => ResetDraw(g.GroupId)">
+                Reset Auslosung
+            </button>
+
+            <button class="btn btn-info btn-sm me-2"
+                    @onclick="() => RegenerateInvite(g)">
+                Invite Code neu
+            </button>
+
+            <button class="btn btn-danger btn-sm"
+                    @onclick="() => DeleteGroup(g.GroupId)">
+                Gruppe löschen
+            </button>
+
+            @if (expandedGroupId == g.GroupId)
+            {
+                <div class="mt-3">
+
+                    <h6>Mitglieder</h6>
+
+                    <table class="table table-sm">
+
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            @foreach (var m in g.Members)
+                            {
+                                <tr>
+                                    <td>@m.User?.UserName</td>
+                                    <td>@m.User?.Email</td>
+
+                                    <td>
+                                        <button class="btn btn-outline-danger btn-sm"
+                                                @onclick="() => RemoveMember(g.GroupId, m.UserId)">
+                                            Entfernen
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+            }
+
+        </div>
+    }
+}
 
 @code {
 
     private List<GroupView> groups = new();
+    private int? expandedGroupId;
 
     protected override async Task OnInitializedAsync()
     {
+        await LoadGroups();
+    }
+
+    async Task LoadGroups()
+    {
         groups = await Db.Groups
+            .Include(g => g.Members)
+                .ThenInclude(m => m.User)
             .Select(g => new GroupView
             {
                 GroupId = g.GroupId,
                 Name = g.Name,
-                InviteCode = g.InviteCode,
-                MemberCount = Db.GroupMembers.Count(m => m.GroupId == g.GroupId)
+                InviteCode = g.InviteCode ?? "",
+                Members = g.Members.ToList()
             })
             .ToListAsync();
     }
 
+    void ToggleMembers(int groupId)
+    {
+        if (expandedGroupId == groupId)
+            expandedGroupId = null;
+        else
+            expandedGroupId = groupId;
+    }
+
     async Task ResetDraw(int groupId)
     {
-        var confirm = await JS.InvokeAsync<bool>(
-            "confirm",
+        var confirm = await JS.InvokeAsync<bool>("confirm",
             "Auslosung wirklich zurücksetzen?");
 
         if (!confirm)
@@ -80,32 +141,83 @@
         Db.DrawResults.RemoveRange(draws);
 
         await Db.SaveChangesAsync();
-
-        draws = await Db.DrawResults
-            .Include(d => d.Group)
-            .Include(d => d.GiverUser)
-            .Include(d => d.ReceiverUser)
-            .ToListAsync();
     }
 
     async Task DeleteGroup(int groupId)
     {
+        var confirm = await JS.InvokeAsync<bool>("confirm",
+            "Gruppe wirklich löschen?");
+
+        if (!confirm)
+            return;
+
         var group = await Db.Groups.FindAsync(groupId);
 
-        if (group != null)
-        {
-            Db.Groups.Remove(group);
-            await Db.SaveChangesAsync();
-        }
+        if (group == null)
+            return;
 
-        groups.RemoveAll(g => g.GroupId == groupId);
+        var members = await Db.GroupMembers
+            .Where(m => m.GroupId == groupId)
+            .ToListAsync();
+
+        Db.GroupMembers.RemoveRange(members);
+
+        var draws = await Db.DrawResults
+            .Where(d => d.GroupId == groupId)
+            .ToListAsync();
+
+        Db.DrawResults.RemoveRange(draws);
+
+        Db.Groups.Remove(group);
+
+        await Db.SaveChangesAsync();
+
+        await LoadGroups();
+    }
+
+    async Task RemoveMember(int groupId, string userId)
+    {
+        var member = await Db.GroupMembers
+            .FirstOrDefaultAsync(m =>
+                m.GroupId == groupId &&
+                m.UserId == userId);
+
+        if (member == null)
+            return;
+
+        Db.GroupMembers.Remove(member);
+
+        await Db.SaveChangesAsync();
+
+        await LoadGroups();
+    }
+
+    async Task RegenerateInvite(GroupView group)
+    {
+        var dbGroup = await Db.Groups.FindAsync(group.GroupId);
+
+        if (dbGroup == null)
+            return;
+
+        dbGroup.InviteCode = Guid.NewGuid()
+            .ToString("N")
+            .Substring(0, 6)
+            .ToUpper();
+
+        await Db.SaveChangesAsync();
+
+        await LoadGroups();
     }
 
     class GroupView
     {
         public int GroupId { get; set; }
-        public string Name { get; set; }
-        public string InviteCode { get; set; }
-        public int MemberCount { get; set; }
+
+        public string Name { get; set; } = "";
+
+        public string InviteCode { get; set; } = "";
+
+        public List<GroupMember> Members { get; set; } = new();
     }
+
 }

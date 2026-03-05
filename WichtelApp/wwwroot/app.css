@@ -49,3 +49,40 @@ h1:focus {
 .darker-border-checkbox.form-check-input {
     border-color: #929292;
 }
+
+.hero {
+    text-align: center;
+    padding: 80px 20px;
+}
+
+    .hero h1 {
+        font-size: 3.5rem;
+        font-weight: 700;
+    }
+
+    .hero p {
+        font-size: 1.3rem;
+        color: #666;
+    }
+
+.hero-buttons {
+    margin-top: 30px;
+}
+
+    .hero-buttons button {
+        margin: 10px;
+        min-width: 180px;
+    }
+
+.feature-card {
+    padding: 30px;
+    border-radius: 10px;
+    background: #f8f9fa;
+    margin-top: 20px;
+    transition: 0.2s;
+}
+
+    .feature-card:hover {
+        background: #f1f1f1;
+        transform: translateY(-3px);
+    }
