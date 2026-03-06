@@ -21,9 +21,89 @@
 <hr />
 
 <h4>
+    <i class="bi bi-person-plus me-2"></i>
+    Benutzer erstellen
+</h4>
+
+<div class="card p-3 mb-4">
+
+    <div class="row g-2">
+
+        <div class="col-md-4">
+            <input class="form-control"
+                   placeholder="Email"
+                   @bind="newUserEmail" />
+        </div>
+
+        <div class="col-md-3">
+            <input class="form-control"
+                   type="password"
+                   placeholder="Passwort"
+                   @bind="newUserPassword" />
+        </div>
+
+        <div class="col-md-3">
+            <input class="form-control"
+                   placeholder="Name"
+                   @bind="newUserName" />
+        </div>
+
+        <div class="col-md-2">
+            <button class="btn btn-success w-100"
+                    @onclick="CreateUser">
+                Erstellen
+            </button>
+        </div>
+
+    </div>
+
+</div>
+
+
+<h4>
     <i class="bi bi-people me-2"></i>
     User Verwaltung
 </h4>
+
+<div class="card p-3 mb-3">
+
+    <div class="row g-2">
+
+        <div class="col-md-4">
+            <input class="form-control"
+                   placeholder="Suche Email oder Name..."
+                   @bind="searchText"
+                   @bind:event="oninput" />
+        </div>
+
+        <div class="col-md-2">
+            <select class="form-select"
+                    @bind="pageSize">
+                <option value="10">10</option>
+                <option value="25">25</option>
+                <option value="50">50</option>
+                <option value="100">100</option>
+            </select>
+        </div>
+
+        <div class="col-md-3">
+            <select class="form-select"
+                    @bind="sortField">
+                <option value="Email">Sort: Email</option>
+                <option value="Name">Sort: Name</option>
+            </select>
+        </div>
+
+        <div class="col-md-3 text-end">
+            <span class="text-muted">
+                @filteredUsers.Count() Benutzer
+            </span>
+        </div>
+
+    </div>
+
+</div>
+
 
 <table class="table table-hover">
 
@@ -37,7 +117,7 @@
 
     <tbody>
 
-        @foreach (var u in users)
+        @foreach (var u in pagedUsers)
         {
             <tr>
 
@@ -50,10 +130,8 @@
                     {
                         <button class="btn btn-danger btn-sm"
                                 @onclick="() => DeleteUser(u.Id)">
-
                             <i class="bi bi-trash"></i>
                             Löschen
-
                         </button>
                     }
 
@@ -65,6 +143,27 @@
     </tbody>
 
 </table>
+
+<div class="d-flex justify-content-between align-items-center mt-3">
+
+    <button class="btn btn-outline-secondary"
+            disabled="@(currentPage == 1)"
+            @onclick="PrevPage">
+        ← Zurück
+    </button>
+
+    <span class="fw-semibold">
+        Seite @currentPage von @totalPages
+    </span>
+
+    <button class="btn btn-outline-secondary"
+            disabled="@(currentPage == totalPages)"
+            @onclick="NextPage">
+        Weiter →
+    </button>
+
+</div>
+
 
 <hr />
 
@@ -160,26 +259,6 @@
 
                             </ul>
 
-                            <h6>
-                                <i class="bi bi-gift me-2"></i>
-                                Auslosung
-                            </h6>
-
-                            @foreach (var d in groupDraws)
-                            {
-                                <div class="small mb-1">
-
-                                    <i class="bi bi-gift-fill text-success me-2"></i>
-
-                                    <b>@d.GiverUser?.UserName</b>
-
-                                    <span class="text-muted mx-1">→</span>
-
-                                    <b>@d.ReceiverUser?.UserName</b>
-
-                                </div>
-                            }
-
                         </div>
                     }
 
@@ -192,22 +271,25 @@
 
 </div>
 
+
 @code {
 
     private List<Group> groups = new();
     private List<DrawResult> draws = new();
     private List<ApplicationUser> users = new();
+
     private int? openedGroupId = null;
-
-    void ToggleGroup(int groupId)
-    {
-        if (openedGroupId == groupId)
-            openedGroupId = null;
-        else
-            openedGroupId = groupId;
-    }
-
     private string? currentUserId;
+
+    private string? newUserEmail;
+    private string? newUserPassword;
+    private string? newUserName;
+
+    private string searchText = "";
+    private int pageSize = 10;
+    private int currentPage = 1;
+    private string sortField = "Email";
+
 
     protected override async Task OnInitializedAsync()
     {
@@ -221,45 +303,123 @@
         currentUserId = currentUser?.Id;
     }
 
+
+    IEnumerable<ApplicationUser> filteredUsers
+    {
+        get
+        {
+            var query = users.AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                query = query.Where(u =>
+                    (u.Email ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
+                    (u.UserName ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase));
+            }
+
+            query = sortField == "Name"
+                ? query.OrderBy(u => u.UserName)
+                : query.OrderBy(u => u.Email);
+
+            return query;
+        }
+    }
+
+    IEnumerable<ApplicationUser> pagedUsers =>
+        filteredUsers
+        .Skip((currentPage - 1) * pageSize)
+        .Take(pageSize);
+
+    int totalPages =>
+        (int)Math.Ceiling((double)filteredUsers.Count() / pageSize);
+
+
+    void NextPage()
+    {
+        if (currentPage < totalPages)
+            currentPage++;
+    }
+
+    void PrevPage()
+    {
+        if (currentPage > 1)
+            currentPage--;
+    }
+
+
+    void ToggleGroup(int groupId)
+    {
+        openedGroupId = openedGroupId == groupId ? null : groupId;
+    }
+
+
+    async Task CreateUser()
+    {
+        if (string.IsNullOrWhiteSpace(newUserEmail) ||
+            string.IsNullOrWhiteSpace(newUserPassword))
+        {
+            await JS.InvokeVoidAsync("alert", "Email und Passwort erforderlich");
+            return;
+        }
+
+        var user = new ApplicationUser
+        {
+            UserName = newUserEmail,
+            Email = newUserEmail,
+            FullName = newUserName
+        };
+
+        var result = await UserManager.CreateAsync(user, newUserPassword);
+
+        if (!result.Succeeded)
+        {
+            var errors = string.Join("\n", result.Errors.Select(e => e.Description));
+            await JS.InvokeVoidAsync("alert", errors);
+            return;
+        }
+
+        users = await UserService.GetUsersAsync();
+
+        newUserEmail = "";
+        newUserPassword = "";
+        newUserName = "";
+
+        await JS.InvokeVoidAsync("alert", "User erstellt!");
+    }
+
+
     async Task DeleteUser(string userId)
     {
-        var confirm = await JS.InvokeAsync<bool>(
-            "confirm",
-            "User wirklich löschen?");
+        var confirm = await JS.InvokeAsync<bool>("confirm", "User wirklich löschen?");
 
         if (!confirm)
             return;
 
         await UserService.DeleteUserAsync(userId);
-
         users = await UserService.GetUsersAsync();
     }
 
+
     async Task DeleteGroup(int groupId)
     {
-        var confirm = await JS.InvokeAsync<bool>(
-            "confirm",
-            "Gruppe wirklich löschen?");
+        var confirm = await JS.InvokeAsync<bool>("confirm", "Gruppe wirklich löschen?");
 
         if (!confirm)
             return;
 
         await GroupService.DeleteGroupAsync(groupId);
-
         groups = await GroupService.GetGroupsAsync();
     }
 
+
     async Task ResetDraw(int groupId)
     {
-        var confirm = await JS.InvokeAsync<bool>(
-            "confirm",
-            "Auslosung wirklich zurücksetzen?");
+        var confirm = await JS.InvokeAsync<bool>("confirm", "Auslosung wirklich zurücksetzen?");
 
         if (!confirm)
             return;
 
         await DrawService.ResetDrawAsync(groupId);
-
         draws = await DrawService.GetDrawsAsync();
     }
 
