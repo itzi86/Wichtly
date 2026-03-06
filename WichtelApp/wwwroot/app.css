@@ -123,3 +123,25 @@ a, .btn-link {
         width: 100%;
     }
 }
+
+.invite-box {
+    max-width: 350px;
+    margin: auto;
+}
+
+    .invite-box input {
+        border-radius: 10px;
+    }
+
+    .invite-box button {
+        width: 100%;
+    }
+
+.card {
+    border-radius: 14px;
+    transition: 0.2s;
+}
+
+    .card:hover {
+        transform: translateY(-4px);
+    }

@@ -1,7 +1,6 @@
 ﻿@page "/"
 
 @using Microsoft.AspNetCore.Components.Authorization
-@inject NavigationManager Nav
 
 <section class="hero">
 
@@ -15,28 +14,43 @@
             Die moderne Art Wichtelgruppen zu organisieren
         </p>
 
+        <div class="invite-box mt-4">
+
+            <input class="form-control form-control-lg text-center"
+                   placeholder="Invite Code eingeben"
+                   @bind="inviteCode" />
+
+            <button class="btn btn-warning btn-lg mt-2"
+                    @onclick="JoinGroup">
+                Gruppe beitreten
+            </button>
+
+        </div>
+
         <AuthorizeView>
 
+            <!-- USER IST EINGELOGGT -->
+
             <Authorized>
-                <NotAuthorized>
 
-                    <div class="hero-actions">
+                <div class="hero-actions">
 
-                        <NavLink class="btn btn-primary btn-lg"
-                                 href="/Account/Login">
-                            Login
-                        </NavLink>
+                    <a class="btn btn-primary btn-lg"
+                       href="/groups">
+                        Gruppen öffnen
+                    </a>
 
-                        <NavLink class="btn btn-light btn-lg"
-                                 href="/Account/Register">
-                            Registrieren
-                        </NavLink>
+                    <a class="btn btn-success btn-lg"
+                       href="/my-draw">
+                        Mein Wichtel
+                    </a>
 
-                    </div>
-
-            </NotAuthorized>
+                </div>
 
             </Authorized>
+
+
+            <!-- USER IST NICHT EINGELOGGT -->
 
             <NotAuthorized>
 
@@ -84,6 +98,7 @@
 
         </div>
 
+
         <div class="col-md-4">
 
             <div class="feature-card">
@@ -100,6 +115,7 @@
             </div>
 
         </div>
+
 
         <div class="col-md-4">
 
@@ -122,26 +138,18 @@
 
 </div>
 
+@inject NavigationManager Nav
+
 @code {
 
-    void GoGroups()
-    {
-        Nav.NavigateTo("/groups");
-    }
+    private string inviteCode = "";
 
-    void GoDraw()
+    void JoinGroup()
     {
-        Nav.NavigateTo("/my-draw");
-    }
+        if (string.IsNullOrWhiteSpace(inviteCode))
+            return;
 
-    void Login()
-    {
-        Nav.NavigateTo("/Account/Login");
-    }
-
-    void Register()
-    {
-        Nav.NavigateTo("/Account/Register");
+        Nav.NavigateTo($"/join/{inviteCode}");
     }
 
 }

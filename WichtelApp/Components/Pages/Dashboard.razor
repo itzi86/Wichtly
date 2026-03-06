@@ -1,0 +1,31 @@
+﻿@page "/dashboard"
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+
+<h3>Mein Wichtel-Dashboard</h3>
+
+<p>Willkommen bei deiner Wichtel-App 🎅</p>
+
+<div class="mt-4">
+
+    <button class="btn btn-primary me-2" @onclick="CreateGroup">
+        Neue Wichtelgruppe
+    </button>
+
+    <button class="btn btn-outline-secondary">
+        Meine Gruppen
+    </button>
+
+</div>
+
+@code {
+
+    [Inject]
+    NavigationManager Navigation { get; set; }
+
+    void CreateGroup()
+    {
+        Navigation.NavigateTo("/groups/create");
+    }
+
+}

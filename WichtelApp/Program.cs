@@ -19,6 +19,7 @@ builder.Services.AddScoped<AuthenticationStateProvider, IdentityRevalidatingAuth
 builder.Services.AddScoped<GroupService>();
 builder.Services.AddScoped<DrawService>();
 builder.Services.AddScoped<UserService>();
+builder.Services.AddAuthorizationCore();
 
 builder.Services.AddAuthentication(options =>
 {

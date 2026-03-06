@@ -137,6 +137,8 @@ else
         Db.GroupMembers.Add(member);
         await Db.SaveChangesAsync();
 
+
+
         isMember = true;
 
         members = await Db.GroupMembers

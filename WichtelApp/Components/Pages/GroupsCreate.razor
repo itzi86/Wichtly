@@ -48,7 +48,18 @@
         Db.Groups.Add(groupModel);
         await Db.SaveChangesAsync();
 
-        Nav.NavigateTo("/groups");
+
+        // ⭐ Creator automatisch als Mitglied hinzufügen
+        Db.GroupMembers.Add(new GroupMember
+        {
+            GroupId = groupModel.GroupId,
+            UserId = user.Id
+        });
+
+        await Db.SaveChangesAsync();
+
+
+        Nav.NavigateTo($"/groups/{groupModel.GroupId}");
     }
 
     void Cancel()
@@ -58,6 +69,9 @@
 
     string GenerateInviteCode()
     {
-        return Guid.NewGuid().ToString("N").Substring(0, 6).ToUpper();
+        return Guid.NewGuid()
+            .ToString("N")
+            .Substring(0, 6)
+            .ToUpper();
     }
 }

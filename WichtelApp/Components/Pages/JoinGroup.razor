@@ -4,15 +4,13 @@
 @using WichtelApp.Data
 @using Microsoft.EntityFrameworkCore
 @using Microsoft.AspNetCore.Identity
-@using WichtelApp.Data
 
 @inject ApplicationDbContext Db
 @inject UserManager<ApplicationUser> UserManager
 @inject AuthenticationStateProvider AuthStateProvider
 @inject NavigationManager Nav
-@inject IJSRuntime JS
 
-<h3>Gruppe beitreten</h3>
+<h3>🎁 Einladung zur Wichtelgruppe</h3>
 
 @if (group == null)
 {
@@ -20,32 +18,48 @@
 }
 else
 {
-    <p>Du trittst der Gruppe <b>@group.Name</b> bei.</p>
-    <button class="btn btn-success" @onclick="Join">
-        Beitreten
-    </button>
+    <p>
+        Du wurdest eingeladen zur Gruppe
+        <b>@group.Name</b>
+    </p>
+
+    <p>Du trittst der Gruppe bei...</p>
 }
 
 @code {
 
     [Parameter]
-    public string Code { get; set; }
+    public string Code { get; set; } = "";
 
-    private Group group;
+    private Group? group;
 
     protected override async Task OnInitializedAsync()
     {
-        group = await Db.Groups.FirstOrDefaultAsync(g => g.InviteCode == Code);
-    }
+        // Gruppe laden
+        group = await Db.Groups
+            .FirstOrDefaultAsync(g => g.InviteCode == Code);
 
-    async Task Join()
-    {
-        await JS.InvokeVoidAsync("alert", "Join wird ausgeführt");
-
+        // User holen
         var authState = await AuthStateProvider.GetAuthenticationStateAsync();
         var user = await UserManager.GetUserAsync(authState.User);
 
-        if (user == null || group == null)
+        // Nicht eingeloggt → Login
+        if (user == null)
+        {
+            Nav.NavigateTo($"/Account/Login?returnUrl=/join/{Code}", true);
+            return;
+        }
+
+        // Gruppe existiert → automatisch join
+        if (group != null)
+        {
+            await Join(user);
+        }
+    }
+
+    async Task Join(ApplicationUser user)
+    {
+        if (group == null)
             return;
 
         var exists = await Db.GroupMembers
