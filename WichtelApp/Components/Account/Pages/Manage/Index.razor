@@ -16,24 +16,92 @@
 
 <div class="row">
     <div class="col-md-6">
+
         <EditForm Model="Input" FormName="profile" OnValidSubmit="OnValidSubmitAsync" method="post">
+
             <DataAnnotationsValidator />
             <ValidationSummary class="text-danger" role="alert" />
+
+            <!-- USERNAME -->
+
             <div class="form-floating mb-3">
-                <input type="text" value="@username" class="form-control" placeholder="Please choose your username." disabled />
-                <label for="username" class="form-label">Username</label>
+                <input type="text"
+                       value="@username"
+                       class="form-control"
+                       disabled />
+                <label>Username</label>
             </div>
+
+            <!-- PHONE -->
+
             <div class="form-floating mb-3">
-                <InputText @bind-Value="Input.PhoneNumber" class="form-control" placeholder="Please enter your phone number." />
-                <label for="phone-number" class="form-label">Phone number</label>
-                <ValidationMessage For="() => Input.PhoneNumber" class="text-danger" />
+                <InputText @bind-Value="Input.PhoneNumber"
+                           class="form-control"
+                           placeholder="Phone number" />
+                <label>Phone number</label>
+                <ValidationMessage For="() => Input.PhoneNumber"
+                                   class="text-danger" />
             </div>
-            <button type="submit" class="w-100 btn btn-lg btn-primary">Save</button>
+
+            <!-- NAME -->
+
+            <div class="form-floating mb-3">
+                <InputText @bind-Value="Input.FullName"
+                           class="form-control"
+                           placeholder="Name" />
+                <label>Name</label>
+            </div>
+
+            <!-- STREET -->
+
+            <div class="form-floating mb-3">
+                <InputText @bind-Value="Input.Street"
+                           class="form-control"
+                           placeholder="Street" />
+                <label>Straße</label>
+            </div>
+
+            <!-- POSTAL -->
+
+            <div class="form-floating mb-3">
+                <InputText @bind-Value="Input.PostalCode"
+                           class="form-control"
+                           placeholder="Postal Code" />
+                <label>PLZ</label>
+            </div>
+
+            <!-- CITY -->
+
+            <div class="form-floating mb-3">
+                <InputText @bind-Value="Input.City"
+                           class="form-control"
+                           placeholder="City" />
+                <label>Stadt</label>
+            </div>
+
+            <!-- COUNTRY -->
+
+            <div class="form-floating mb-3">
+                <InputText @bind-Value="Input.Country"
+                           class="form-control"
+                           placeholder="Country" />
+                <label>Land</label>
+            </div>
+
+            <button type="submit"
+                    class="w-100 btn btn-lg btn-primary">
+
+                Save
+
+            </button>
+
         </EditForm>
+
     </div>
 </div>
 
 @code {
+
     private ApplicationUser user = default!;
     private string? username;
     private string? phoneNumber;
@@ -46,32 +114,71 @@
 
     protected override async Task OnInitializedAsync()
     {
+
         user = await UserAccessor.GetRequiredUserAsync(HttpContext);
+
         username = await UserManager.GetUserNameAsync(user);
+
         phoneNumber = await UserManager.GetPhoneNumberAsync(user);
 
         Input.PhoneNumber ??= phoneNumber;
+
+        Input.FullName ??= user.FullName;
+        Input.Street ??= user.Street;
+        Input.PostalCode ??= user.PostalCode;
+        Input.City ??= user.City;
+        Input.Country ??= user.Country;
+
     }
 
     private async Task OnValidSubmitAsync()
     {
+
         if (Input.PhoneNumber != phoneNumber)
         {
-            var setPhoneResult = await UserManager.SetPhoneNumberAsync(user, Input.PhoneNumber);
+            var setPhoneResult =
+                await UserManager.SetPhoneNumberAsync(user, Input.PhoneNumber);
+
             if (!setPhoneResult.Succeeded)
             {
-                RedirectManager.RedirectToCurrentPageWithStatus("Error: Failed to set phone number.", HttpContext);
+                RedirectManager.RedirectToCurrentPageWithStatus(
+                    "Error: Failed to set phone number.",
+                    HttpContext);
             }
         }
 
+        user.FullName = Input.FullName;
+        user.Street = Input.Street;
+        user.PostalCode = Input.PostalCode;
+        user.City = Input.City;
+        user.Country = Input.Country;
+
+        await UserManager.UpdateAsync(user);
+
         await SignInManager.RefreshSignInAsync(user);
-        RedirectManager.RedirectToCurrentPageWithStatus("Your profile has been updated", HttpContext);
+
+        RedirectManager.RedirectToCurrentPageWithStatus(
+            "Your profile has been updated",
+            HttpContext);
+
     }
 
     private sealed class InputModel
     {
+
         [Phone]
         [Display(Name = "Phone number")]
         public string? PhoneNumber { get; set; }
+
+        public string? FullName { get; set; }
+
+        public string? Street { get; set; }
+
+        public string? PostalCode { get; set; }
+
+        public string? City { get; set; }
+
+        public string? Country { get; set; }
+
     }
 }

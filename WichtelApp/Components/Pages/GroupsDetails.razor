@@ -98,10 +98,6 @@ else
                 @group.Name
             </h4>
 
-            <p class="text-muted mb-1">
-                Budget: @(group.Budget?.ToString("C") ?? "Kein Budget")
-            </p>
-
             <p class="text-muted">
                 👑 Gruppenleiter: @creatorName
             </p>
@@ -160,15 +156,18 @@ else
                                     @(m.RealName ?? m.User?.UserName ?? "Unbekannt")
                                 </strong>
 
-                                @if (!string.IsNullOrWhiteSpace(m.Street))
+                                @if (CanSeeAddress(m))
                                 {
-                                    <div class="text-muted small">
+                                    @if (!string.IsNullOrWhiteSpace(m.Street))
+                                    {
+                                        <div class="text-muted small">
 
-                                        @m.Street <br>
-                                        @m.PostalCode @m.City <br>
-                                        @m.Country
+                                            @m.Street <br />
+                                            @m.PostalCode @m.City <br />
+                                            @m.Country
 
-                                    </div>
+                                        </div>
+                                    }
                                 }
 
                             </div>
@@ -212,44 +211,49 @@ else
     </div>
 
 
+    <!-- EDIT MEMBER -->
     @if (editingMember != null)
     {
+
         <div class="card shadow-sm mb-4">
 
             <div class="card-body">
 
-                <h5>Mitglied bearbeiten</h5>
+                <h5>
+                    <i class="bi bi-pencil me-2"></i>
+                    Adresse bearbeiten
+                </h5>
 
                 <div class="row g-2">
 
                     <div class="col-md-6">
                         <input class="form-control"
                                placeholder="Name"
-                               @bind="editingMember.RealName" />
+                               @bind="editModel.RealName" />
                     </div>
 
                     <div class="col-md-6">
                         <input class="form-control"
                                placeholder="Straße"
-                               @bind="editingMember.Street" />
+                               @bind="editModel.Street" />
                     </div>
 
                     <div class="col-md-3">
                         <input class="form-control"
                                placeholder="PLZ"
-                               @bind="editingMember.PostalCode" />
+                               @bind="editModel.PostalCode" />
                     </div>
 
                     <div class="col-md-5">
                         <input class="form-control"
                                placeholder="Stadt"
-                               @bind="editingMember.City" />
+                               @bind="editModel.City" />
                     </div>
 
                     <div class="col-md-4">
                         <input class="form-control"
                                placeholder="Land"
-                               @bind="editingMember.Country" />
+                               @bind="editModel.Country" />
                     </div>
 
                 </div>
@@ -257,12 +261,12 @@ else
                 <div class="mt-3 d-flex gap-2">
 
                     <button class="btn btn-success"
-                            @click="SaveMember">
+                            @onclick="SaveMember">
                         Speichern
                     </button>
 
                     <button class="btn btn-secondary"
-                            @click="CancelEdit">
+                            @onclick="CancelEdit">
                         Abbrechen
                     </button>
 
@@ -271,11 +275,13 @@ else
             </div>
 
         </div>
+
     }
 
 
     @if (isCreator)
     {
+
         <div class="card shadow-sm">
 
             <div class="card-body">
@@ -295,7 +301,7 @@ else
                 else
                 {
                     <div class="alert alert-success mt-3">
-                        🎁 Die Auslosung wurde bereits durchgeführt.
+                        🎁 Auslosung wurde durchgeführt
                     </div>
 
                     <button class="btn btn-warning"
@@ -307,6 +313,7 @@ else
             </div>
 
         </div>
+
     }
 
 }
@@ -326,11 +333,15 @@ else
     private List<GroupMember> members = new();
 
     private GroupMember? editingMember;
+    private GroupMember editModel = new();
+
+    private DrawResult? myDraw;
 
     private string InviteLink = "";
     private string creatorName = "";
 
     private ApplicationUser? currentUser;
+
 
     protected override async Task OnInitializedAsync()
     {
@@ -355,8 +366,7 @@ else
             return;
         }
 
-        group = await Db.Groups
-        .FirstOrDefaultAsync(g => g.GroupId == GroupId);
+        group = await Db.Groups.FirstOrDefaultAsync(g => g.GroupId == GroupId);
 
         if (group == null)
         {
@@ -369,8 +379,12 @@ else
         var creator = await UserManager.FindByIdAsync(group.CreatedByUserId);
         creatorName = creator?.UserName ?? "Unbekannt";
 
-        drawExists = await Db.DrawResults
-        .AnyAsync(d => d.GroupId == GroupId);
+        drawExists = await Db.DrawResults.AnyAsync(d => d.GroupId == GroupId);
+
+        myDraw = await Db.DrawResults
+        .FirstOrDefaultAsync(d =>
+        d.GroupId == GroupId &&
+        d.GiverUserId == currentUser.Id);
 
         if (string.IsNullOrEmpty(group.InviteCode))
         {
@@ -386,17 +400,57 @@ else
         .ToListAsync();
     }
 
+
+    bool CanSeeAddress(GroupMember member)
+    {
+
+        if (member.UserId == currentUser.Id)
+            return true;
+
+        if (isCreator || isAdmin)
+            return true;
+
+        if (myDraw != null && myDraw.ReceiverUserId == member.UserId)
+            return true;
+
+        return false;
+
+    }
+
+
     void EditMember(GroupMember member)
     {
+
         editingMember = member;
+
+        editModel = new GroupMember
+        {
+            Id = member.Id,
+            RealName = member.RealName,
+            Street = member.Street,
+            City = member.City,
+            PostalCode = member.PostalCode,
+            Country = member.Country
+        };
+
     }
+
 
     async Task SaveMember()
     {
-        if (editingMember == null)
+
+        var member = await Db.GroupMembers
+        .FirstOrDefaultAsync(m => m.Id == editModel.Id);
+
+        if (member == null)
             return;
 
-        Db.GroupMembers.Update(editingMember);
+        member.RealName = editModel.RealName;
+        member.Street = editModel.Street;
+        member.City = editModel.City;
+        member.PostalCode = editModel.PostalCode;
+        member.Country = editModel.Country;
+
         await Db.SaveChangesAsync();
 
         editingMember = null;
@@ -405,16 +459,22 @@ else
         .Where(m => m.GroupId == GroupId)
         .Include(m => m.User)
         .ToListAsync();
+
     }
+
 
     void CancelEdit()
     {
         editingMember = null;
     }
 
+
     async Task RemoveMember(string userId)
     {
-        var confirm = await JS.InvokeAsync<bool>("confirm", "Mitglied entfernen?");
+
+        var confirm = await JS.InvokeAsync<bool>(
+        "confirm",
+        "Mitglied entfernen?");
 
         if (!confirm)
             return;
@@ -428,17 +488,19 @@ else
             return;
 
         Db.GroupMembers.Remove(member);
-
         await Db.SaveChangesAsync();
 
         members = await Db.GroupMembers
         .Where(m => m.GroupId == GroupId)
         .Include(m => m.User)
         .ToListAsync();
+
     }
+
 
     async Task DrawLots()
     {
+
         if (members.Count < 2)
         {
             await JS.InvokeVoidAsync("alert", "Mindestens 2 Mitglieder nötig!");
@@ -471,11 +533,16 @@ else
         drawExists = true;
 
         await JS.InvokeVoidAsync("alert", "Auslosung abgeschlossen!");
+
     }
+
 
     async Task ResetDraw()
     {
-        var confirm = await JS.InvokeAsync<bool>("confirm", "Auslosung zurücksetzen?");
+
+        var confirm = await JS.InvokeAsync<bool>(
+        "confirm",
+        "Auslosung zurücksetzen?");
 
         if (!confirm)
             return;
@@ -488,13 +555,23 @@ else
         await Db.SaveChangesAsync();
 
         drawExists = false;
+
     }
+
 
     async Task CopyInviteLink()
     {
-        await JS.InvokeVoidAsync("navigator.clipboard.writeText", InviteLink);
-        await JS.InvokeVoidAsync("alert", "Link kopiert!");
+
+        await JS.InvokeVoidAsync(
+        "navigator.clipboard.writeText",
+        InviteLink);
+
+        await JS.InvokeVoidAsync(
+        "alert",
+        "Link kopiert!");
+
     }
+
 
     string GenerateInviteCode()
     {
