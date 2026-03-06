@@ -1,10 +1,14 @@
 ﻿@inherits LayoutComponentBase
 @using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Identity
+@using WichtelApp.Data
 @inject NavigationManager Navigation
+@inject SignInManager<ApplicationUser> SignInManager
+
 
 <div class="page">
     <div class="sidebar">
-        <NavMenu />
+        <NavMenu @rendermode="InteractiveServer" />
     </div>
 
     <main>
@@ -57,9 +61,10 @@
         Navigation.NavigateTo("/login");
     }
 
-    void Logout()
+    async Task Logout()
     {
-        Navigation.NavigateTo("/logout");
+        await SignInManager.SignOutAsync();
+        Navigation.NavigateTo("/", true);
     }
 
 }

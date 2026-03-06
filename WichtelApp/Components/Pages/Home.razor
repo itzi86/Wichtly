@@ -1,155 +1,179 @@
 ﻿@page "/"
+@rendermode InteractiveServer
 
 @using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.EntityFrameworkCore
+@using Microsoft.AspNetCore.Identity
+@using WichtelApp.Data
 
-<section class="hero">
-
-    <div class="hero-content">
-
-        <h1 class="wichtly-logo">
-            🎁 Wichtly
-        </h1>
-
-        <p class="wichtly-tagline">
-            Die moderne Art Wichtelgruppen zu organisieren
-        </p>
-
-        <div class="invite-box mt-4">
-
-            <input class="form-control form-control-lg text-center"
-                   placeholder="Invite Code eingeben"
-                   @bind="inviteCode" />
-
-            <button class="btn btn-warning btn-lg mt-2"
-                    @onclick="JoinGroup">
-                Gruppe beitreten
-            </button>
-
-        </div>
-
-        <AuthorizeView>
-
-            <!-- USER IST EINGELOGGT -->
-
-            <Authorized>
-
-                <div class="hero-actions">
-
-                    <a class="btn btn-primary btn-lg"
-                       href="/groups">
-                        Gruppen öffnen
-                    </a>
-
-                    <a class="btn btn-success btn-lg"
-                       href="/my-draw">
-                        Mein Wichtel
-                    </a>
-
-                </div>
-
-            </Authorized>
-
-
-            <!-- USER IST NICHT EINGELOGGT -->
-
-            <NotAuthorized>
-
-                <div class="hero-actions">
-
-                    <a class="btn btn-primary btn-lg"
-                       href="/Account/Login">
-                        Login
-                    </a>
-
-                    <a class="btn btn-light btn-lg"
-                       href="/Account/Register">
-                        Registrieren
-                    </a>
-
-                </div>
-
-            </NotAuthorized>
-
-        </AuthorizeView>
-
-    </div>
-
-</section>
-
-
-<div class="container mt-5">
-
-    <div class="row">
-
-        <div class="col-md-4">
-
-            <div class="feature-card">
-
-                <div class="feature-icon">👥</div>
-
-                <h5>Gruppen</h5>
-
-                <p>
-                    Erstelle Gruppen für Familie,
-                    Freunde oder Kollegen.
-                </p>
-
-            </div>
-
-        </div>
-
-
-        <div class="col-md-4">
-
-            <div class="feature-card">
-
-                <div class="feature-icon">🎲</div>
-
-                <h5>Auslosung</h5>
-
-                <p>
-                    Automatische Wichtel-Auslosung
-                    mit nur einem Klick.
-                </p>
-
-            </div>
-
-        </div>
-
-
-        <div class="col-md-4">
-
-            <div class="feature-card">
-
-                <div class="feature-icon">⭐</div>
-
-                <h5>Wunschliste</h5>
-
-                <p>
-                    Jeder kann Wünsche hinzufügen,
-                    damit das Geschenk perfekt wird.
-                </p>
-
-            </div>
-
-        </div>
-
-    </div>
-
-</div>
-
+@inject ApplicationDbContext Db
+@inject UserManager<ApplicationUser> UserManager
+@inject AuthenticationStateProvider AuthStateProvider
 @inject NavigationManager Nav
+
+<h3 class="mb-4">Dashboard</h3>
+
+@if (!isLoggedIn)
+{
+    <div class="hero">
+
+        <div class="hero-content">
+
+            <h1 class="wichtly-logo">
+                🎁 Wichtly
+            </h1>
+
+            <p class="wichtly-tagline">
+                Die moderne Art Wichtelgruppen zu organisieren
+            </p>
+
+            <div class="hero-actions">
+
+                <NavLink class="btn btn-primary btn-lg"
+                         href="/Account/Login">
+                    Login
+                </NavLink>
+
+                <NavLink class="btn btn-light btn-lg"
+                         href="/Account/Register">
+                    Registrieren
+                </NavLink>
+
+            </div>
+
+        </div>
+
+    </div>
+}
+else
+{
+    <div class="row g-4">
+
+        <!-- MEIN WICHTEL -->
+
+        <div class="col-md-4">
+
+            <div class="card dashboard-card"
+                 @onclick="GoDraw">
+
+                <div class="card-body">
+
+                    <h4>🎁 Mein Wichtel</h4>
+
+                    @if (draw == null)
+                    {
+                        <p class="text-muted">
+                            Noch nicht ausgelost
+                        </p>
+                    }
+                    else
+                    {
+                        <p>
+                            Du beschenkst
+                            <b>@draw.ReceiverUser?.UserName</b>
+                        </p>
+                    }
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- GRUPPEN -->
+
+        <div class="col-md-4">
+
+            <div class="card dashboard-card"
+                 @onclick="GoGroups">
+
+                <div class="card-body">
+
+                    <h4>👥 Gruppen</h4>
+
+                    <p>
+                        @groupCount Gruppen
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- WUNSCHLISTE -->
+
+        <div class="col-md-4">
+
+            <div class="card dashboard-card"
+                 @onclick="GoWishlist">
+
+                <div class="card-body">
+
+                    <h4>⭐ Wunschliste</h4>
+
+                    <p>
+                        @wishCount Wünsche
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+}
 
 @code {
 
-    private string inviteCode = "";
+    private bool isLoggedIn;
 
-    void JoinGroup()
+    private int groupCount;
+    private int wishCount;
+
+    private DrawResult? draw;
+
+    protected override async Task OnInitializedAsync()
     {
-        if (string.IsNullOrWhiteSpace(inviteCode))
-            return;
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var user = await UserManager.GetUserAsync(authState.User);
 
-        Nav.NavigateTo($"/join/{inviteCode}");
+        if (user == null)
+        {
+            isLoggedIn = false;
+            return;
+        }
+
+        isLoggedIn = true;
+
+        groupCount = await Db.GroupMembers
+            .CountAsync(x => x.UserId == user.Id);
+
+        wishCount = await Db.Wishes
+            .CountAsync(x => x.UserId == user.Id);
+
+        draw = await Db.DrawResults
+            .Include(d => d.ReceiverUser)
+            .FirstOrDefaultAsync(d => d.GiverUserId == user.Id);
+    }
+
+
+    void GoDraw()
+    {
+        Nav.NavigateTo("/my-draw");
+    }
+
+    void GoGroups()
+    {
+        Nav.NavigateTo("/groups");
+    }
+
+    void GoWishlist()
+    {
+        Nav.NavigateTo("/wishlist");
     }
 
 }

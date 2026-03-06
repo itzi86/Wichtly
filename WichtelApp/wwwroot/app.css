@@ -1,4 +1,6 @@
-/* ---------- GLOBAL ---------- */
+/* ======================================================
+GLOBAL
+====================================================== */
 
 html, body {
     font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
@@ -7,14 +9,18 @@ html, body {
 }
 
 
-/* ---------- LINKS ---------- */
+/* ======================================================
+LINKS
+====================================================== */
 
 a, .btn-link {
     color: #7c3aed;
 }
 
 
-/* ---------- BUTTONS ---------- */
+/* ======================================================
+BUTTONS
+====================================================== */
 
 .btn-primary {
     background-color: #7c3aed;
@@ -27,7 +33,9 @@ a, .btn-link {
     }
 
 
-/* ---------- HERO ---------- */
+/* ======================================================
+HERO SECTION
+====================================================== */
 
 .hero {
     min-height: 70vh;
@@ -80,7 +88,9 @@ a, .btn-link {
 }
 
 
-/* ---------- FEATURE CARDS ---------- */
+/* ======================================================
+FEATURE CARDS
+====================================================== */
 
 .feature-card {
     background: white;
@@ -102,7 +112,166 @@ a, .btn-link {
 }
 
 
-/* ---------- MOBILE ---------- */
+/* ======================================================
+CARDS
+====================================================== */
+
+.card {
+    border-radius: 14px;
+    transition: 0.2s;
+}
+
+    .card:hover {
+        transform: translateY(-4px);
+    }
+
+
+/* ======================================================
+INVITE BOX
+====================================================== */
+
+.invite-box {
+    max-width: 350px;
+    margin: auto;
+}
+
+    .invite-box input {
+        border-radius: 10px;
+    }
+
+    .invite-box button {
+        width: 100%;
+    }
+
+
+/* ======================================================
+SIDEBAR LAYOUT
+====================================================== */
+
+.sidebar {
+    padding: 20px 10px;
+}
+
+
+/* LOGO */
+
+.sidebar-logo {
+    font-size: 1.4rem;
+    font-weight: 700;
+    margin-bottom: 25px;
+    padding-left: 10px;
+}
+
+
+/* SECTION TITLES */
+
+.sidebar-title {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    color: #9ca3af;
+    margin-top: 25px;
+    margin-bottom: 8px;
+    padding-left: 10px;
+}
+
+
+/* ======================================================
+SIDEBAR LINKS
+====================================================== */
+
+.nav-link.sidebar-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    transition: background 0.15s ease;
+}
+
+
+    /* ICON */
+
+    .nav-link.sidebar-link i {
+        width: 22px;
+        text-align: center;
+        font-size: 1.1rem;
+        flex-shrink: 0;
+        line-height: 1;
+        opacity: 0.9;
+    }
+
+
+    /* TEXT */
+
+    .nav-link.sidebar-link span {
+        display: flex;
+        align-items: center;
+    }
+
+
+    /* HOVER */
+
+    .nav-link.sidebar-link:hover {
+        background: rgba(255,255,255,0.08);
+    }
+
+
+    /* ACTIVE */
+
+    .nav-link.sidebar-link.active {
+        background: #6d28d9;
+        color: white !important;
+    }
+
+/* =========================================
+DISABLED NAV ITEMS
+========================================= */
+
+.nav-link.disabled,
+.nav-link[disabled] {
+    pointer-events: none;
+    opacity: 0.5;
+    cursor: default;
+}
+
+.nav-link.disabled {
+    pointer-events: none;
+    opacity: 0.45;
+}
+
+/* =========================================
+DASHBOARD
+========================================= */
+
+.dashboard-card {
+    cursor: pointer;
+    border-radius: 14px;
+    transition: all 0.2s ease;
+}
+
+    .dashboard-card:hover {
+        transform: translateY(-6px);
+        box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+    }
+p
+
+.logout-button:hover {
+    color: #ef4444;
+}
+
+.sidebar form {
+    margin: 0;
+}
+
+    .sidebar form button {
+        width: 100%;
+        text-align: left;
+    }
+
+
+/* ======================================================
+MOBILE
+====================================================== */
 
 @media (max-width:768px) {
 
@@ -123,25 +292,3 @@ a, .btn-link {
         width: 100%;
     }
 }
-
-.invite-box {
-    max-width: 350px;
-    margin: auto;
-}
-
-    .invite-box input {
-        border-radius: 10px;
-    }
-
-    .invite-box button {
-        width: 100%;
-    }
-
-.card {
-    border-radius: 14px;
-    transition: 0.2s;
-}
-
-    .card:hover {
-        transform: translateY(-4px);
-    }
