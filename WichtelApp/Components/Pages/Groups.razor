@@ -115,7 +115,14 @@
 
     protected override async Task OnInitializedAsync()
     {
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        var user = await UserManager.GetUserAsync(authState.User);
+
+        if (user == null)
+            return;
+
         groups = await Db.Groups
+            .Where(g => g.Members.Any(m => m.UserId == user.Id))
             .Include(g => g.Members)
             .ToListAsync();
     }

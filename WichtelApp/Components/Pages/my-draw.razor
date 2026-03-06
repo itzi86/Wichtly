@@ -4,70 +4,105 @@
 @using WichtelApp.Data
 @using Microsoft.EntityFrameworkCore
 @using Microsoft.AspNetCore.Identity
-@using WichtelApp.Data.WichtelApp.Data
 
 @inject ApplicationDbContext Db
 @inject UserManager<ApplicationUser> UserManager
 @inject AuthenticationStateProvider AuthStateProvider
 
-<h3>🎁 Mein Wichtel</h3>
+<h3 class="mb-4">
+    🎁 Meine Wichtel
+</h3>
 
-@if (result == null)
+@if (loading)
 {
-    <div class="alert alert-info mt-3">
-        Du wurdest noch nicht ausgelost.
+    <p>Lade Auslosungen...</p>
+}
+else if (!draws.Any())
+{
+    <div class="alert alert-info">
+        In keiner deiner Gruppen wurde bisher ausgelost.
     </div>
 }
 else
 {
-    <div class="card shadow-sm p-4 mt-3">
+    <div class="row">
 
-        <h5 class="text-muted">Du hast gezogen</h5>
-
-        <h2 class="mt-2">
-            🎁 @result.ReceiverUser.UserName
-        </h2>
-
-        <p class="text-muted">
-            Gruppe: @result.Group.Name
-        </p>
-
-        <hr />
-
-        <h5>⭐ Wunschliste</h5>
-
-        @if (!wishes.Any())
+        @foreach (var draw in draws)
         {
-            <p class="text-muted">
-                Keine Wünsche eingetragen.
-            </p>
-        }
-        else
-        {
-            <ul class="list-group mt-2">
+            <div class="col-md-6 mb-4">
 
-                @foreach (var wish in wishes)
-                {
-                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                <div class="card shadow-sm h-100">
 
-                        <span>
-                            🎁 @wish.Title
-                        </span>
+                    <div class="card-body">
 
-                        @if (!string.IsNullOrEmpty(wish.Link))
+                        <h6 class="text-muted">
+                            Gruppe: @draw.Group?.Name
+                        </h6>
+
+                        <div class="d-flex align-items-center gap-3 mt-2">
+
+                            <div class="avatar">
+                                @draw.ReceiverUser?.UserName?.Substring(0, 1).ToUpper()
+                            </div>
+
+                            <div>
+
+                                <h4 class="mb-0">
+                                    @draw.ReceiverUser?.UserName
+                                </h4>
+
+                                <small class="text-muted">
+                                    Dein Wichtel
+                                </small>
+
+                            </div>
+
+                        </div>
+
+                        <hr />
+
+                        <h6>⭐ Wunschliste</h6>
+
+                        @if (!draw.Wishes.Any())
                         {
-                            <a href="@wish.Link"
-                               target="_blank"
-                               class="btn btn-sm btn-outline-primary">
+                            <p class="text-muted">
+                                Keine Wünsche eingetragen.
+                            </p>
+                        }
+                        else
+                        {
+                            <ul class="list-group mt-2">
 
-                                Link öffnen
-                            </a>
+                                @foreach (var wish in draw.Wishes)
+                                {
+                                    <li class="list-group-item d-flex justify-content-between align-items-center">
+
+                                        <span>
+                                            🎁 @wish.Title
+                                        </span>
+
+                                        @if (!string.IsNullOrWhiteSpace(wish.Link))
+                                        {
+                                            <a href="@wish.Link"
+                                               target="_blank"
+                                               class="btn btn-sm btn-outline-primary">
+
+                                                <i class="bi bi-box-arrow-up-right"></i>
+                                                Öffnen
+                                            </a>
+                                        }
+
+                                    </li>
+                                }
+
+                            </ul>
                         }
 
-                    </li>
-                }
+                    </div>
 
-            </ul>
+                </div>
+
+            </div>
         }
 
     </div>
@@ -75,27 +110,52 @@ else
 
 @code {
 
-    private DrawResult? result;
-    private List<Wish> wishes = new();
+    private List<DrawViewModel> draws = new();
+    private bool loading = true;
 
     protected override async Task OnInitializedAsync()
     {
-        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
-        var user = await UserManager.GetUserAsync(authState.User);
-
-        if (user == null)
-            return;
-
-        result = await Db.DrawResults
-            .Include(d => d.ReceiverUser)
-            .Include(d => d.Group)
-            .FirstOrDefaultAsync(d => d.GiverUserId == user.Id);
-
-        if (result != null)
+        try
         {
-            wishes = await Db.Wishes
-                .Where(w => w.UserId == result.ReceiverUserId)
+            var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+            var user = await UserManager.GetUserAsync(authState.User);
+
+            if (user == null)
+                return;
+
+            var results = await Db.DrawResults
+                .Include(d => d.ReceiverUser)
+                .Include(d => d.Group)
+                .Where(d => d.GiverUserId == user.Id)
                 .ToListAsync();
+
+            foreach (var r in results)
+            {
+                var wishes = await Db.Wishes
+                    .Where(w => w.UserId == r.ReceiverUserId)
+                    .ToListAsync();
+
+                draws.Add(new DrawViewModel
+                {
+                    Group = r.Group,
+                    ReceiverUser = r.ReceiverUser,
+                    Wishes = wishes
+                });
+            }
         }
+        catch
+        {
+            // verhindert UI Fehler
+        }
+
+        loading = false;
+    }
+
+
+    public class DrawViewModel
+    {
+        public Group? Group { get; set; }
+        public ApplicationUser? ReceiverUser { get; set; }
+        public List<Data.WichtelApp.Data.Wish> Wishes { get; set; } = new();
     }
 }
