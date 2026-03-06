@@ -2,12 +2,14 @@
 
 @using System.ComponentModel.DataAnnotations
 @using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
 @using WichtelApp.Data
 
 @inject UserManager<ApplicationUser> UserManager
 @inject SignInManager<ApplicationUser> SignInManager
 @inject IdentityUserAccessor UserAccessor
 @inject IdentityRedirectManager RedirectManager
+@inject ApplicationDbContext Db
 
 <PageTitle>Profile</PageTitle>
 
@@ -155,6 +157,21 @@
 
         await UserManager.UpdateAsync(user);
 
+        var memberships = await Db.GroupMembers
+            .Where(m => m.UserId == user.Id)
+            .ToListAsync();
+
+        foreach (var m in memberships)
+        {
+            m.RealName = user.FullName;
+            m.Street = user.Street;
+            m.City = user.City;
+            m.PostalCode = user.PostalCode;
+            m.Country = user.Country;
+        }
+
+        await Db.SaveChangesAsync();
+
         await SignInManager.RefreshSignInAsync(user);
 
         RedirectManager.RedirectToCurrentPageWithStatus(
@@ -181,4 +198,5 @@
         public string? Country { get; set; }
 
     }
+
 }

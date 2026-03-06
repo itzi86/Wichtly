@@ -280,6 +280,31 @@ p
         box-shadow: 0 12px 30px rgba(0,0,0,0.15);
     }
 
+.auth-container {
+    min-height: 80vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.auth-card {
+    width: 420px;
+    padding: 40px;
+    border-radius: 14px;
+    background: white;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+}
+
+.wichtly-logo {
+    font-size: 2.2rem;
+    font-weight: 700;
+}
+
+.auth-links p {
+    margin-bottom: 5px;
+    text-align: center;
+}
+
 /* ======================================================
 MOBILE
 ====================================================== */
