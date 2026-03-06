@@ -29,7 +29,18 @@ else if (group == null)
 else
 {
     <p><b>Name:</b> @group.Name</p>
-    <p><b>Budget:</b> @(group.Budget?.ToString("C") ?? "Kein Budget")</p>
+
+    <p>
+        <b>Budget:</b>
+        @(group.Budget?.ToString("C") ?? "Kein Budget")
+    </p>
+
+    <p>
+        <b>Gruppenleiter:</b>
+        👑 @creatorName
+    </p>
+
+    <hr />
 
     <p>
         <b>Einladungslink:</b>
@@ -44,25 +55,43 @@ else
         </button>
     </p>
 
+    <hr />
+
     <h5>Mitglieder</h5>
 
     <ul>
         @foreach (var m in members)
         {
-            <li>@(m.User?.UserName ?? "Unbekannter Benutzer")</li>
+            <li>
+                @(m.User?.UserName ?? "Unbekannter Benutzer")
+
+                @if (m.UserId == group.CreatedByUserId)
+                {
+                    <span class="text-warning"> 👑</span>
+                }
+            </li>
         }
     </ul>
 
     @if (!isMember)
     {
-        <button class="btn btn-primary" @onclick="AddMe">
+        <button class="btn btn-primary"
+                @onclick="AddMe">
             Mich hinzufügen
         </button>
     }
 
-    <button class="btn btn-success ms-2" @onclick="DrawLots">
-        Auslosung starten
-    </button>
+    <hr />
+
+    @if (isCreator)
+    {
+        <button class="btn btn-success"
+                @onclick="DrawLots">
+
+            🎁 Auslosung starten
+
+        </button>
+    }
 }
 
 @code {
@@ -71,12 +100,15 @@ else
     public int GroupId { get; set; }
 
     private bool accessDenied = false;
+    private bool isMember = false;
+    private bool isCreator = false;
 
     private Group? group;
     private List<GroupMember> members = new();
-    private string InviteLink = "";
 
-    private bool isMember = false;
+    private string InviteLink = "";
+    private string creatorName = "";
+
     private ApplicationUser? currentUser;
 
     protected override async Task OnInitializedAsync()
@@ -109,6 +141,11 @@ else
             Nav.NavigateTo("/groups");
             return;
         }
+
+        isCreator = group.CreatedByUserId == currentUser.Id;
+
+        var creator = await UserManager.FindByIdAsync(group.CreatedByUserId);
+        creatorName = creator?.UserName ?? "Unbekannt";
 
         if (string.IsNullOrEmpty(group.InviteCode))
         {
@@ -144,8 +181,6 @@ else
         Db.GroupMembers.Add(member);
         await Db.SaveChangesAsync();
 
-
-
         isMember = true;
 
         members = await Db.GroupMembers
@@ -156,6 +191,12 @@ else
 
     async Task DrawLots()
     {
+        if (!isCreator)
+        {
+            await JS.InvokeVoidAsync("alert", "Nur der Gruppenleiter darf auslosen.");
+            return;
+        }
+
         if (members.Count < 2)
         {
             await JS.InvokeVoidAsync("alert", "Mindestens 2 Mitglieder nötig!");
