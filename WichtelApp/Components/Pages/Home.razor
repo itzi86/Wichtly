@@ -11,7 +11,10 @@
 @inject AuthenticationStateProvider AuthStateProvider
 @inject NavigationManager Nav
 
-<h3 class="mb-4">Dashboard</h3>
+<h3 class="mb-4">
+    <i class="bi bi-speedometer2 me-2"></i>
+    Dashboard
+</h3>
 
 @if (!isLoggedIn)
 {
@@ -31,12 +34,16 @@
 
                 <NavLink class="btn btn-primary btn-lg"
                          href="/Account/Login">
+
                     Login
+
                 </NavLink>
 
                 <NavLink class="btn btn-light btn-lg"
                          href="/Account/Register">
+
                     Registrieren
+
                 </NavLink>
 
             </div>
@@ -47,53 +54,83 @@
 }
 else
 {
-    <div class="row g-4">
 
-        <!-- MEIN WICHTEL -->
+    <!-- =========================
+    STATISTICS
+    ========================= -->
+
+    <div class="row g-4 mb-4">
 
         <div class="col-md-4">
+            <div class="card shadow-sm text-center dashboard-stat">
+
+                <div class="card-body">
+
+                    <i class="bi bi-people stat-icon"></i>
+
+                    <h5 class="mt-2">Gruppen</h5>
+
+                    <h2>@groupCount</h2>
+
+                </div>
+
+            </div>
+        </div>
+
+
+        <div class="col-md-4">
+            <div class="card shadow-sm text-center dashboard-stat">
+
+                <div class="card-body">
+
+                    <i class="bi bi-gift stat-icon"></i>
+
+                    <h5 class="mt-2">Auslosungen</h5>
+
+                    <h2>@drawCount</h2>
+
+                </div>
+
+            </div>
+        </div>
+
+
+        <div class="col-md-4">
+            <div class="card shadow-sm text-center dashboard-stat">
+
+                <div class="card-body">
+
+                    <i class="bi bi-star stat-icon"></i>
+
+                    <h5 class="mt-2">Wünsche</h5>
+
+                    <h2>@wishCount</h2>
+
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+
+    <!-- =========================
+    ACTIONS
+    ========================= -->
+
+    <div class="row g-4">
+
+        <div class="col-md-3">
 
             <div class="card dashboard-card"
                  @onclick="GoDraw">
 
                 <div class="card-body">
 
-                    <h4>🎁 Mein Wichtel</h4>
+                    <h5>🎁 Mein Wichtel</h5>
 
-                    @if (draw == null)
-                    {
-                        <p class="text-muted">
-                            Noch nicht ausgelost
-                        </p>
-                    }
-                    else
-                    {
-                        <p>
-                            Du beschenkst
-                            <b>@draw.ReceiverUser?.UserName</b>
-                        </p>
-                    }
-
-                </div>
-
-            </div>
-
-        </div>
-
-
-        <!-- GRUPPEN -->
-
-        <div class="col-md-4">
-
-            <div class="card dashboard-card"
-                 @onclick="GoGroups">
-
-                <div class="card-body">
-
-                    <h4>👥 Gruppen</h4>
-
-                    <p>
-                        @groupCount Gruppen
+                    <p class="text-muted">
+                        Deine Auslosungen ansehen
                     </p>
 
                 </div>
@@ -103,19 +140,57 @@ else
         </div>
 
 
-        <!-- WUNSCHLISTE -->
+        <div class="col-md-3">
 
-        <div class="col-md-4">
+            <div class="card dashboard-card"
+                 @onclick="GoGroups">
+
+                <div class="card-body">
+
+                    <h5>👥 Gruppen</h5>
+
+                    <p class="text-muted">
+                        Gruppen verwalten
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-md-3">
 
             <div class="card dashboard-card"
                  @onclick="GoWishlist">
 
                 <div class="card-body">
 
-                    <h4>⭐ Wunschliste</h4>
+                    <h5>⭐ Wunschliste</h5>
 
-                    <p>
-                        @wishCount Wünsche
+                    <p class="text-muted">
+                        Wünsche bearbeiten
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-md-3">
+
+            <div class="card dashboard-card"
+                 @onclick="CreateGroup">
+
+                <div class="card-body">
+
+                    <h5>➕ Neue Gruppe</h5>
+
+                    <p class="text-muted">
+                        Wichtelrunde starten
                     </p>
 
                 </div>
@@ -125,6 +200,7 @@ else
         </div>
 
     </div>
+
 }
 
 @code {
@@ -133,8 +209,7 @@ else
 
     private int groupCount;
     private int wishCount;
-
-    private DrawResult? draw;
+    private int drawCount;
 
     protected override async Task OnInitializedAsync()
     {
@@ -155,9 +230,8 @@ else
         wishCount = await Db.Wishes
             .CountAsync(x => x.UserId == user.Id);
 
-        draw = await Db.DrawResults
-            .Include(d => d.ReceiverUser)
-            .FirstOrDefaultAsync(d => d.GiverUserId == user.Id);
+        drawCount = await Db.DrawResults
+            .CountAsync(x => x.GiverUserId == user.Id);
     }
 
 
@@ -174,6 +248,11 @@ else
     void GoWishlist()
     {
         Nav.NavigateTo("/wishlist");
+    }
+
+    void CreateGroup()
+    {
+        Nav.NavigateTo("/groups/create");
     }
 
 }
