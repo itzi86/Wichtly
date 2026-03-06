@@ -10,97 +10,224 @@
 @inject IdentityUserAccessor UserAccessor
 @inject IdentityRedirectManager RedirectManager
 @inject ApplicationDbContext Db
+@inject IJSRuntime JS
 
 <PageTitle>Profile</PageTitle>
 
-<h3>Profile</h3>
+<h3 class="mb-4">
+    <i class="bi bi-person-circle me-2"></i>
+    Mein Profil
+</h3>
+
 <StatusMessage />
 
 <div class="row">
-    <div class="col-md-6">
 
-        <EditForm Model="Input" FormName="profile" OnValidSubmit="OnValidSubmitAsync" method="post">
+    <!-- PROFILE CARD -->
 
-            <DataAnnotationsValidator />
-            <ValidationSummary class="text-danger" role="alert" />
+    <div class="col-md-4">
 
-            <!-- USERNAME -->
+        <div class="card shadow-sm mb-4">
 
-            <div class="form-floating mb-3">
-                <input type="text"
-                       value="@username"
-                       class="form-control"
-                       disabled />
-                <label>Username</label>
+            <div class="card-body text-center">
+
+                <div class="avatar mx-auto mb-3">
+                    @Initials
+                </div>
+
+                <h5>@username</h5>
+
+                @if (!string.IsNullOrWhiteSpace(Input.PhoneNumber))
+                {
+                    <p class="text-muted small">
+                        <i class="bi bi-telephone me-1"></i>
+                        @Input.PhoneNumber
+                    </p>
+
+                    <button class="btn btn-outline-secondary btn-sm"
+                            @onclick="CopyPhone">
+
+                        Copy Number
+
+                    </button>
+                }
+
             </div>
 
-            <!-- PHONE -->
+        </div>
 
-            <div class="form-floating mb-3">
-                <InputText @bind-Value="Input.PhoneNumber"
-                           class="form-control"
-                           placeholder="Phone number" />
-                <label>Phone number</label>
-                <ValidationMessage For="() => Input.PhoneNumber"
-                                   class="text-danger" />
+
+        <!-- ADDRESS PREVIEW -->
+
+        <div class="card shadow-sm">
+
+            <div class="card-body">
+
+                <h6 class="mb-3">
+                    <i class="bi bi-geo-alt me-2"></i>
+                    Lieferadresse
+                </h6>
+
+                @if (!string.IsNullOrWhiteSpace(Input.Street))
+                {
+                    <p class="small">
+
+                        @Input.FullName <br />
+
+                        @Input.Street <br />
+
+                        @Input.PostalCode @Input.City <br />
+
+                        @Input.Country
+
+                    </p>
+                }
+                else
+                {
+                    <p class="text-muted small">
+                        Keine Adresse hinterlegt
+                    </p>
+                }
+
             </div>
 
-            <!-- NAME -->
-
-            <div class="form-floating mb-3">
-                <InputText @bind-Value="Input.FullName"
-                           class="form-control"
-                           placeholder="Name" />
-                <label>Name</label>
-            </div>
-
-            <!-- STREET -->
-
-            <div class="form-floating mb-3">
-                <InputText @bind-Value="Input.Street"
-                           class="form-control"
-                           placeholder="Street" />
-                <label>Straße</label>
-            </div>
-
-            <!-- POSTAL -->
-
-            <div class="form-floating mb-3">
-                <InputText @bind-Value="Input.PostalCode"
-                           class="form-control"
-                           placeholder="Postal Code" />
-                <label>PLZ</label>
-            </div>
-
-            <!-- CITY -->
-
-            <div class="form-floating mb-3">
-                <InputText @bind-Value="Input.City"
-                           class="form-control"
-                           placeholder="City" />
-                <label>Stadt</label>
-            </div>
-
-            <!-- COUNTRY -->
-
-            <div class="form-floating mb-3">
-                <InputText @bind-Value="Input.Country"
-                           class="form-control"
-                           placeholder="Country" />
-                <label>Land</label>
-            </div>
-
-            <button type="submit"
-                    class="w-100 btn btn-lg btn-primary">
-
-                Save
-
-            </button>
-
-        </EditForm>
+        </div>
 
     </div>
+
+
+    <!-- PROFILE FORM -->
+
+    <div class="col-md-8">
+
+        <div class="card shadow-sm">
+
+            <div class="card-body">
+
+                <EditForm Model="Input"
+                          FormName="profile"
+                          OnValidSubmit="OnValidSubmitAsync"
+                          method="post">
+
+                    <DataAnnotationsValidator />
+                    <ValidationSummary class="text-danger" />
+
+                    <!-- USERNAME -->
+
+                    <div class="form-floating mb-3">
+
+                        <input type="text"
+                               value="@username"
+                               class="form-control"
+                               disabled />
+
+                        <label>Username</label>
+
+                    </div>
+
+
+                    <!-- PHONE -->
+
+                    <div class="form-floating mb-3">
+
+                        <InputText @bind-Value="Input.PhoneNumber"
+                                   class="form-control"
+                                   placeholder="Telefonnummer" />
+
+                        <label>Telefonnummer (optional)</label>
+
+                        <ValidationMessage For="() => Input.PhoneNumber"
+                                           class="text-danger" />
+
+                        <div class="form-text">
+                            Wird nur für Versand genutzt.
+                        </div>
+
+                    </div>
+
+
+                    <!-- NAME -->
+
+                    <div class="form-floating mb-3">
+
+                        <InputText @bind-Value="Input.FullName"
+                                   class="form-control"
+                                   placeholder="Name" />
+
+                        <label>Name</label>
+
+                    </div>
+
+
+                    <!-- STREET -->
+
+                    <div class="form-floating mb-3">
+
+                        <InputText @bind-Value="Input.Street"
+                                   class="form-control"
+                                   placeholder="Street" />
+
+                        <label>Straße</label>
+
+                    </div>
+
+
+                    <!-- POSTAL -->
+
+                    <div class="form-floating mb-3">
+
+                        <InputText @bind-Value="Input.PostalCode"
+                                   class="form-control"
+                                   placeholder="Postal Code" />
+
+                        <label>PLZ</label>
+
+                    </div>
+
+
+                    <!-- CITY -->
+
+                    <div class="form-floating mb-3">
+
+                        <InputText @bind-Value="Input.City"
+                                   class="form-control"
+                                   placeholder="City" />
+
+                        <label>Stadt</label>
+
+                    </div>
+
+
+                    <!-- COUNTRY -->
+
+                    <div class="form-floating mb-4">
+
+                        <InputText @bind-Value="Input.Country"
+                                   class="form-control"
+                                   placeholder="Country" />
+
+                        <label>Land</label>
+
+                    </div>
+
+
+                    <button type="submit"
+                            class="btn btn-primary btn-lg w-100">
+
+                        Profil speichern
+
+                    </button>
+
+                </EditForm>
+
+            </div>
+
+        </div>
+
+    </div>
+
 </div>
+
 
 @code {
 
@@ -114,13 +241,20 @@
     [SupplyParameterFromForm]
     private InputModel Input { get; set; } = new();
 
+    string Initials =>
+        string.IsNullOrWhiteSpace(Input.FullName)
+        ? username?.Substring(0, 1).ToUpper() ?? "U"
+        : string.Join("", Input.FullName
+            .Split(" ")
+            .Select(x => x[0]))
+            .ToUpper();
+
+
     protected override async Task OnInitializedAsync()
     {
-
         user = await UserAccessor.GetRequiredUserAsync(HttpContext);
 
         username = await UserManager.GetUserNameAsync(user);
-
         phoneNumber = await UserManager.GetPhoneNumberAsync(user);
 
         Input.PhoneNumber ??= phoneNumber;
@@ -130,11 +264,21 @@
         Input.PostalCode ??= user.PostalCode;
         Input.City ??= user.City;
         Input.Country ??= user.Country;
-
     }
+
+
+    private async Task CopyPhone()
+    {
+        await JS.InvokeVoidAsync("navigator.clipboard.writeText", Input.PhoneNumber);
+    }
+
 
     private async Task OnValidSubmitAsync()
     {
+        Input.PhoneNumber = Input.PhoneNumber?
+            .Replace(" ", "")
+            .Replace("-", "")
+            .Replace("/", "");
 
         if (Input.PhoneNumber != phoneNumber)
         {
@@ -177,14 +321,13 @@
         RedirectManager.RedirectToCurrentPageWithStatus(
             "Your profile has been updated",
             HttpContext);
-
     }
+
 
     private sealed class InputModel
     {
 
         [Phone]
-        [Display(Name = "Phone number")]
         public string? PhoneNumber { get; set; }
 
         public string? FullName { get; set; }

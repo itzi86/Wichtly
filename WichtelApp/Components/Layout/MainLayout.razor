@@ -1,39 +1,80 @@
 ﻿@inherits LayoutComponentBase
-@using Microsoft.AspNetCore.Components.Authorization
-@using Microsoft.AspNetCore.Identity
-@using WichtelApp.Data
-@inject NavigationManager Navigation
-@inject SignInManager<ApplicationUser> SignInManager
 
+@using Microsoft.AspNetCore.Components.Authorization
+@using WichtelApp.Data
+
+@inject NavigationManager Navigation
 
 <div class="page">
+
+    <!-- SIDEBAR -->
+
     <div class="sidebar">
         <NavMenu @rendermode="InteractiveServer" />
     </div>
 
+    <!-- MAIN CONTENT -->
+
     <main>
-        <div class="top-row px-4">
+
+        <!-- TOP BAR -->
+
+        <div class="top-row px-4 d-flex justify-content-end align-items-center">
 
             <AuthorizeView Context="authState">
 
+                <!-- =========================
+                LOGGED IN USER
+                ========================== -->
+
                 <Authorized>
+
                     <div class="d-flex gap-3 align-items-center">
 
-                        <span>Hallo @authState.User.Identity?.Name</span>
+                        <span class="text-muted">
+                            Hallo <b>@authState.User.Identity?.Name</b>
+                        </span>
 
-                        <button class="btn btn-outline-primary btn-sm"
-                                @onclick="Logout">
-                            Logout
-                        </button>
+                        <!-- LOGOUT VIA IDENTITY ENDPOINT -->
+
+                        <form action="/Account/Logout"
+                              method="post"
+                              class="d-inline"
+                              data-enhance-nav="false">
+
+                            <AntiforgeryToken />
+
+                            <input type="hidden"
+                                   name="returnUrl"
+                                   value="/" />
+
+                            <button type="submit"
+                                    class="btn btn-outline-primary btn-sm">
+
+                                <i class="bi bi-box-arrow-right me-1"></i>
+                                Logout
+
+                            </button>
+
+                        </form>
 
                     </div>
+
                 </Authorized>
+
+
+                <!-- =========================
+                NOT LOGGED IN
+                ========================== -->
 
                 <NotAuthorized>
 
                     <button class="btn btn-primary btn-sm"
                             @onclick="Login">
+
+                        <i class="bi bi-box-arrow-in-right me-1"></i>
                         Login
+
                     </button>
 
                 </NotAuthorized>
@@ -42,29 +83,38 @@
 
         </div>
 
+
+        <!-- PAGE CONTENT -->
+
         <article class="content px-4">
+
             @Body
+
         </article>
+
     </main>
+
 </div>
 
+
+<!-- ERROR UI -->
+
 <div id="blazor-error-ui">
+
     An unhandled error has occurred.
+
     <a href="" class="reload">Reload</a>
+
     <a class="dismiss">🗙</a>
+
 </div>
+
 
 @code {
 
     void Login()
     {
-        Navigation.NavigateTo("/login");
-    }
-
-    async Task Logout()
-    {
-        await SignInManager.SignOutAsync();
-        Navigation.NavigateTo("/", true);
+        Navigation.NavigateTo("/Account/Login");
     }
 
 }
