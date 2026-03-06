@@ -32,553 +32,335 @@ else if (group == null)
 else
 {
 
-    <!-- DASHBOARD -->
+<div class="card shadow-sm mb-4">
 
-    <div class="row mb-4">
+<div class="card-body">
 
-        <div class="col-md-4">
-            <div class="card shadow-sm text-center">
-                <div class="card-body">
+<h5>
+<i class="bi bi-person-lines-fill me-2"></i>
+Mitglieder (@members.Count)
+</h5>
 
-                    <h6 class="text-muted">
-                        <i class="bi bi-people"></i> Mitglieder
-                    </h6>
+<ul class="list-group mt-3">
 
-                    <h3>@members.Count</h3>
+@foreach (var m in members)
+{
+<li class="list-group-item">
 
-                </div>
-            </div>
-        </div>
+<div class="d-flex justify-content-between align-items-start">
 
-        <div class="col-md-4">
-            <div class="card shadow-sm text-center">
-                <div class="card-body">
+<div class="d-flex gap-3">
 
-                    <h6 class="text-muted">
-                        <i class="bi bi-gift"></i> Auslosung
-                    </h6>
+<!-- AVATAR -->
 
-                    @if (drawExists)
-                    {
-                        <h4 class="text-success">✔ erfolgt</h4>
-                    }
-                    else
-                    {
-                        <h4 class="text-warning">offen</h4>
-                    }
+<div class="avatar">
+@(GetInitial(m))
+</div>
 
-                </div>
-            </div>
-        </div>
+<div>
 
-        <div class="col-md-4">
-            <div class="card shadow-sm text-center">
-                <div class="card-body">
+<strong>
+@(m.RealName ?? m.User?.UserName ?? "Unbekannt")
+</strong>
 
-                    <h6 class="text-muted">
-                        <i class="bi bi-cash"></i> Budget
-                    </h6>
+@if (CanSeeAddress(m) && HasAddress(m))
+{
+<div class="text-muted small mt-1">
 
-                    <h4>@(group.Budget?.ToString("C") ?? "—")</h4>
+@if (!string.IsNullOrWhiteSpace(m.Street))
+{
+@m.Street <br />
+}
 
-                </div>
-            </div>
-        </div>
+@if (!string.IsNullOrWhiteSpace(m.PostalCode) ||
+!string.IsNullOrWhiteSpace(m.City))
+{
+@($"{m.PostalCode} {m.City}") <br />
+}
 
-    </div>
+@if (!string.IsNullOrWhiteSpace(m.Country))
+{
+@m.Country
+}
 
+</div>
+}
 
-    <!-- GROUP INFO -->
+</div>
 
-    <div class="card shadow-sm mb-4">
-        <div class="card-body">
+</div>
 
-            <h4>
-                <i class="bi bi-people-fill me-2"></i>
-                @group.Name
-            </h4>
+<div class="d-flex gap-2">
 
-            <p class="text-muted">
-                👑 Gruppenleiter: @creatorName
-            </p>
+@if (m.UserId == group.CreatedByUserId)
+{
+<span class="badge bg-warning text-dark">
+👑 Leiter
+</span>
+}
 
-        </div>
-    </div>
+@if (m.UserId == currentUser?.Id || isCreator || isAdmin)
+{
+<button class="btn btn-sm btn-outline-primary"
+@onclick="() => EditMember(m)">
+<i class="bi bi-pencil"></i>
+</button>
+}
 
+@if ((isCreator || isAdmin) &&
+m.UserId != group.CreatedByUserId)
+{
+<button class="btn btn-sm btn-outline-danger"
+@onclick="() => RemoveMember(m.UserId)">
+<i class="bi bi-x-lg"></i>
+</button>
+}
 
-    <!-- INVITE -->
+</div>
 
-    <div class="card shadow-sm mb-4">
-        <div class="card-body">
+</div>
 
-            <h5>
-                <i class="bi bi-link-45deg me-2"></i>
-                Einladung
-            </h5>
+</li>
+}
 
-            <input class="form-control"
-                   value="@InviteLink"
-                   readonly />
+</ul>
 
-            <button class="btn btn-outline-secondary btn-sm mt-2"
-                    @onclick="CopyInviteLink">
+@if (isCreator || isAdmin)
+{
 
-                Link kopieren
+<div class="mt-4">
 
-            </button>
+<h6 class="text-muted">
+<i class="bi bi-person-plus me-2"></i>
+Mitglied hinzufügen
+</h6>
 
-        </div>
-    </div>
+<div class="d-flex gap-2">
 
+<select class="form-select"
+@bind="selectedUserId">
 
-    <!-- MEMBERS -->
+<option value="">User auswählen</option>
 
-    <div class="card shadow-sm mb-4">
+@foreach (var u in availableUsers)
+{
+<option value="@u.Id">
+@u.Email
+</option>
+}
 
-        <div class="card-body">
+</select>
 
-            <h5>
-                <i class="bi bi-person-lines-fill me-2"></i>
-                Mitglieder (@members.Count)
-            </h5>
+<button class="btn btn-success"
+@onclick="AddMember">
 
-            <ul class="list-group mt-3">
+Hinzufügen
 
-                @foreach (var m in members)
-                {
-                    <li class="list-group-item">
+</button>
 
-                        <div class="d-flex justify-content-between">
+</div>
 
-                            <div>
+</div>
 
-                                <strong>
-                                    @(m.RealName ?? m.User?.UserName ?? "Unbekannt")
-                                </strong>
+}
 
-                                @if (CanSeeAddress(m))
-                                {
-                                    @if (!string.IsNullOrWhiteSpace(m.Street))
-                                    {
-                                        <div class="text-muted small">
+</div>
 
-                                            @m.Street <br />
-                                            @m.PostalCode @m.City <br />
-                                            @m.Country
-
-                                        </div>
-                                    }
-                                }
-
-                            </div>
-
-                            <div class="d-flex gap-2">
-
-                                @if (m.UserId == group.CreatedByUserId)
-                                {
-                                    <span class="badge bg-warning text-dark">
-                                        👑 Leiter
-                                    </span>
-                                }
-
-                                @if (m.UserId == currentUser.Id || isCreator || isAdmin)
-                                {
-                                    <button class="btn btn-sm btn-outline-primary"
-                                            @onclick="() => EditMember(m)">
-                                        <i class="bi bi-pencil"></i>
-                                    </button>
-                                }
-
-                                @if ((isCreator || isAdmin) && m.UserId != group.CreatedByUserId)
-                                {
-                                    <button class="btn btn-sm btn-outline-danger"
-                                            @onclick="() => RemoveMember(m.UserId)">
-                                        <i class="bi bi-x-lg"></i>
-                                    </button>
-                                }
-
-                            </div>
-
-                        </div>
-
-                    </li>
-                }
-
-            </ul>
-
-        </div>
-
-    </div>
-
-
-    <!-- EDIT MEMBER -->
-    @if (editingMember != null)
-    {
-
-        <div class="card shadow-sm mb-4">
-
-            <div class="card-body">
-
-                <h5>
-                    <i class="bi bi-pencil me-2"></i>
-                    Adresse bearbeiten
-                </h5>
-
-                <div class="row g-2">
-
-                    <div class="col-md-6">
-                        <input class="form-control"
-                               placeholder="Name"
-                               @bind="editModel.RealName" />
-                    </div>
-
-                    <div class="col-md-6">
-                        <input class="form-control"
-                               placeholder="Straße"
-                               @bind="editModel.Street" />
-                    </div>
-
-                    <div class="col-md-3">
-                        <input class="form-control"
-                               placeholder="PLZ"
-                               @bind="editModel.PostalCode" />
-                    </div>
-
-                    <div class="col-md-5">
-                        <input class="form-control"
-                               placeholder="Stadt"
-                               @bind="editModel.City" />
-                    </div>
-
-                    <div class="col-md-4">
-                        <input class="form-control"
-                               placeholder="Land"
-                               @bind="editModel.Country" />
-                    </div>
-
-                </div>
-
-                <div class="mt-3 d-flex gap-2">
-
-                    <button class="btn btn-success"
-                            @onclick="SaveMember">
-                        Speichern
-                    </button>
-
-                    <button class="btn btn-secondary"
-                            @onclick="CancelEdit">
-                        Abbrechen
-                    </button>
-
-                </div>
-
-            </div>
-
-        </div>
-
-    }
-
-
-    @if (isCreator)
-    {
-
-        <div class="card shadow-sm">
-
-            <div class="card-body">
-
-                <h5>
-                    <i class="bi bi-gift me-2"></i>
-                    Auslosung
-                </h5>
-
-                @if (!drawExists)
-                {
-                    <button class="btn btn-success"
-                            @onclick="DrawLots">
-                        🎁 Auslosung starten
-                    </button>
-                }
-                else
-                {
-                    <div class="alert alert-success mt-3">
-                        🎁 Auslosung wurde durchgeführt
-                    </div>
-
-                    <button class="btn btn-warning"
-                            @onclick="ResetDraw">
-                        🔄 Neu auslosen
-                    </button>
-                }
-
-            </div>
-
-        </div>
-
-    }
+</div>
 
 }
 
 @code {
 
-    [Parameter]
-    public int GroupId { get; set; }
+[Parameter]
+public int GroupId { get; set; }
 
-    private bool accessDenied;
-    private bool isMember;
-    private bool isCreator;
-    private bool isAdmin;
-    private bool drawExists;
+private bool accessDenied;
+private bool isMember;
+private bool isCreator;
+private bool isAdmin;
 
-    private Group? group;
-    private List<GroupMember> members = new();
+private Group? group;
 
-    private GroupMember? editingMember;
-    private GroupMember editModel = new();
+private List<GroupMember> members = new();
+private List<ApplicationUser> availableUsers = new();
 
-    private DrawResult? myDraw;
+private string? selectedUserId;
 
-    private string InviteLink = "";
-    private string creatorName = "";
+private ApplicationUser? currentUser;
 
-    private ApplicationUser? currentUser;
+protected override async Task OnInitializedAsync()
+{
 
+var authState =
+await AuthStateProvider.GetAuthenticationStateAsync();
 
-    protected override async Task OnInitializedAsync()
-    {
+currentUser =
+await UserManager.GetUserAsync(authState.User);
 
-        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
-        currentUser = await UserManager.GetUserAsync(authState.User);
+if (currentUser == null)
+{
+Nav.NavigateTo("/Account/Login");
+return;
+}
 
-        if (currentUser == null)
-        {
-            Nav.NavigateTo("/login");
-            return;
-        }
+isAdmin =
+await UserManager.IsInRoleAsync(currentUser,"Admin");
 
-        isAdmin = await UserManager.IsInRoleAsync(currentUser, "Admin");
+isMember =
+await Db.GroupMembers
+.AnyAsync(m =>
+m.GroupId == GroupId &&
+m.UserId == currentUser.Id);
 
-        isMember = await Db.GroupMembers
-        .AnyAsync(m => m.GroupId == GroupId && m.UserId == currentUser.Id);
+if (!isMember && !isAdmin)
+{
+accessDenied = true;
+return;
+}
 
-        if (!isMember && !isAdmin)
-        {
-            accessDenied = true;
-            return;
-        }
+group =
+await Db.Groups
+.FirstOrDefaultAsync(g => g.GroupId == GroupId);
 
-        group = await Db.Groups.FirstOrDefaultAsync(g => g.GroupId == GroupId);
+if (group == null)
+{
+Nav.NavigateTo("/groups");
+return;
+}
 
-        if (group == null)
-        {
-            Nav.NavigateTo("/groups");
-            return;
-        }
+isCreator =
+group.CreatedByUserId == currentUser.Id;
 
-        isCreator = group.CreatedByUserId == currentUser.Id;
+members =
+await Db.GroupMembers
+.Where(m => m.GroupId == GroupId)
+.Include(m => m.User)
+.ToListAsync();
 
-        var creator = await UserManager.FindByIdAsync(group.CreatedByUserId);
-        creatorName = creator?.UserName ?? "Unbekannt";
+await LoadAvailableUsers();
 
-        drawExists = await Db.DrawResults.AnyAsync(d => d.GroupId == GroupId);
+}
 
-        myDraw = await Db.DrawResults
-        .FirstOrDefaultAsync(d =>
-        d.GroupId == GroupId &&
-        d.GiverUserId == currentUser.Id);
+async Task LoadAvailableUsers()
+{
 
-        if (string.IsNullOrEmpty(group.InviteCode))
-        {
-            group.InviteCode = GenerateInviteCode();
-            await Db.SaveChangesAsync();
-        }
+var allUsers =
+await UserManager.Users.ToListAsync();
 
-        InviteLink = $"{Nav.BaseUri}join/{group.InviteCode}";
+availableUsers =
+allUsers
+.Where(u =>
+!members.Any(m =>
+m.UserId == u.Id))
+.ToList();
 
-        members = await Db.GroupMembers
-        .Where(m => m.GroupId == GroupId)
-        .Include(m => m.User)
-        .ToListAsync();
-    }
+}
 
+async Task AddMember()
+{
 
-    bool CanSeeAddress(GroupMember member)
-    {
+if (string.IsNullOrWhiteSpace(selectedUserId))
+return;
 
-        if (member.UserId == currentUser.Id)
-            return true;
+var exists =
+await Db.GroupMembers.AnyAsync(m =>
+m.GroupId == GroupId &&
+m.UserId == selectedUserId);
 
-        if (isCreator || isAdmin)
-            return true;
+if (exists)
+return;
 
-        if (myDraw != null && myDraw.ReceiverUserId == member.UserId)
-            return true;
+Db.GroupMembers.Add(new GroupMember
+{
+GroupId = GroupId,
+UserId = selectedUserId
+});
 
-        return false;
+await Db.SaveChangesAsync();
 
-    }
+members =
+await Db.GroupMembers
+.Where(m => m.GroupId == GroupId)
+.Include(m => m.User)
+.ToListAsync();
 
+await LoadAvailableUsers();
 
-    void EditMember(GroupMember member)
-    {
+selectedUserId = null;
 
-        editingMember = member;
+}
 
-        editModel = new GroupMember
-        {
-            Id = member.Id,
-            RealName = member.RealName,
-            Street = member.Street,
-            City = member.City,
-            PostalCode = member.PostalCode,
-            Country = member.Country
-        };
+async Task RemoveMember(string userId)
+{
 
-    }
+var confirm =
+await JS.InvokeAsync<bool>(
+"confirm",
+"Mitglied entfernen?");
 
+if (!confirm)
+return;
 
-    async Task SaveMember()
-    {
+var member =
+await Db.GroupMembers
+.FirstOrDefaultAsync(m =>
+m.GroupId == GroupId &&
+m.UserId == userId);
 
-        var member = await Db.GroupMembers
-        .FirstOrDefaultAsync(m => m.Id == editModel.Id);
+if (member == null)
+return;
 
-        if (member == null)
-            return;
+Db.GroupMembers.Remove(member);
 
-        member.RealName = editModel.RealName;
-        member.Street = editModel.Street;
-        member.City = editModel.City;
-        member.PostalCode = editModel.PostalCode;
-        member.Country = editModel.Country;
+await Db.SaveChangesAsync();
 
-        await Db.SaveChangesAsync();
+members =
+await Db.GroupMembers
+.Where(m => m.GroupId == GroupId)
+.Include(m => m.User)
+.ToListAsync();
 
-        editingMember = null;
+await LoadAvailableUsers();
 
-        members = await Db.GroupMembers
-        .Where(m => m.GroupId == GroupId)
-        .Include(m => m.User)
-        .ToListAsync();
+}
 
-    }
+bool HasAddress(GroupMember m)
+{
+return
+!string.IsNullOrWhiteSpace(m.Street) ||
+!string.IsNullOrWhiteSpace(m.City) ||
+!string.IsNullOrWhiteSpace(m.PostalCode) ||
+!string.IsNullOrWhiteSpace(m.Country);
+}
 
+bool CanSeeAddress(GroupMember member)
+{
 
-    void CancelEdit()
-    {
-        editingMember = null;
-    }
+if (member.UserId == currentUser?.Id)
+return true;
 
+if (isCreator || isAdmin)
+return true;
 
-    async Task RemoveMember(string userId)
-    {
+return false;
 
-        var confirm = await JS.InvokeAsync<bool>(
-        "confirm",
-        "Mitglied entfernen?");
+}
 
-        if (!confirm)
-            return;
+string GetInitial(GroupMember m)
+{
 
-        var member = await Db.GroupMembers
-        .FirstOrDefaultAsync(m =>
-        m.GroupId == GroupId &&
-        m.UserId == userId);
+var name =
+m.RealName ??
+m.User?.UserName ??
+"?";
 
-        if (member == null)
-            return;
+return name.Substring(0,1).ToUpper();
 
-        Db.GroupMembers.Remove(member);
-        await Db.SaveChangesAsync();
+}
 
-        members = await Db.GroupMembers
-        .Where(m => m.GroupId == GroupId)
-        .Include(m => m.User)
-        .ToListAsync();
-
-    }
-
-
-    async Task DrawLots()
-    {
-
-        if (members.Count < 2)
-        {
-            await JS.InvokeVoidAsync("alert", "Mindestens 2 Mitglieder nötig!");
-            return;
-        }
-
-        var rnd = new Random();
-        var shuffled = members.OrderBy(x => rnd.Next()).ToList();
-
-        Db.DrawResults.RemoveRange(
-        Db.DrawResults.Where(d => d.GroupId == GroupId));
-
-        await Db.SaveChangesAsync();
-
-        for (int i = 0; i < shuffled.Count; i++)
-        {
-            var giver = shuffled[i];
-            var receiver = shuffled[(i + 1) % shuffled.Count];
-
-            Db.DrawResults.Add(new DrawResult
-            {
-                GroupId = GroupId,
-                GiverUserId = giver.UserId,
-                ReceiverUserId = receiver.UserId
-            });
-        }
-
-        await Db.SaveChangesAsync();
-
-        drawExists = true;
-
-        await JS.InvokeVoidAsync("alert", "Auslosung abgeschlossen!");
-
-    }
-
-
-    async Task ResetDraw()
-    {
-
-        var confirm = await JS.InvokeAsync<bool>(
-        "confirm",
-        "Auslosung zurücksetzen?");
-
-        if (!confirm)
-            return;
-
-        var results = await Db.DrawResults
-        .Where(d => d.GroupId == GroupId)
-        .ToListAsync();
-
-        Db.DrawResults.RemoveRange(results);
-        await Db.SaveChangesAsync();
-
-        drawExists = false;
-
-    }
-
-
-    async Task CopyInviteLink()
-    {
-
-        await JS.InvokeVoidAsync(
-        "navigator.clipboard.writeText",
-        InviteLink);
-
-        await JS.InvokeVoidAsync(
-        "alert",
-        "Link kopiert!");
-
-    }
-
-
-    string GenerateInviteCode()
-    {
-        return Guid.NewGuid()
-        .ToString("N")
-        .Substring(0, 6)
-        .ToUpper();
-    }
+void EditMember(GroupMember m)
+{
+}
 
 }

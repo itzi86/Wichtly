@@ -39,27 +39,21 @@
                 </div>
 
                 <NavLink class="sidebar-link" href="groups">
-
                     <i class="bi bi-people"></i>
                     <span>Gruppen</span>
-
                 </NavLink>
 
 
                 @if (isMemberOfGroup)
                 {
                     <NavLink class="sidebar-link" href="my-draw">
-
                         <i class="bi bi-gift"></i>
                         <span>Mein Wichtel</span>
-
                     </NavLink>
 
                     <NavLink class="sidebar-link" href="wishlist">
-
                         <i class="bi bi-stars"></i>
                         <span>Wunschliste</span>
-
                     </NavLink>
                 }
 
@@ -72,10 +66,8 @@
                     </div>
 
                     <NavLink class="sidebar-link" href="admin">
-
                         <i class="bi bi-speedometer2"></i>
                         <span>Dashboard</span>
-
                     </NavLink>
                 }
 
@@ -99,9 +91,15 @@
 
                 <form action="/Account/Logout"
                       method="post"
-                      data-enhance-nav="false">
+                      data-enhance-nav="false"
+                      class="sidebar-form">
 
                     <AntiforgeryToken />
+
+                    <!-- FIX: returnUrl für Identity Logout -->
+                    <input type="hidden"
+                           name="returnUrl"
+                           value="@Nav.Uri" />
 
                     <button type="submit"
                             class="sidebar-link logout-button">
@@ -115,6 +113,8 @@
 
             </Authorized>
 
+
+            <!-- NOT LOGGED IN -->
 
             <NotAuthorized>
 
