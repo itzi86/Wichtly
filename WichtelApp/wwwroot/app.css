@@ -1,5 +1,5 @@
 /* ======================================================
-GLOBAL
+1 GLOBAL
 ====================================================== */
 
 html, body {
@@ -10,16 +10,17 @@ html, body {
 
 
 /* ======================================================
-LINKS
+2 LINKS
 ====================================================== */
 
-a, .btn-link {
+a,
+.btn-link {
     color: #7c3aed;
 }
 
 
 /* ======================================================
-BUTTONS
+3 BUTTONS
 ====================================================== */
 
 .btn-primary {
@@ -34,7 +35,7 @@ BUTTONS
 
 
 /* ======================================================
-HERO SECTION
+4 HERO SECTION
 ====================================================== */
 
 .hero {
@@ -50,18 +51,12 @@ HERO SECTION
     color: white;
 }
 
-
-/* HERO BOX */
-
 .hero-content {
     backdrop-filter: blur(6px);
     background: rgba(0,0,0,0.25);
     padding: 50px;
     border-radius: 18px;
 }
-
-
-/* TITLE */
 
 .wichtly-logo {
     font-size: 4.5rem;
@@ -70,17 +65,11 @@ HERO SECTION
     text-shadow: 0 8px 30px rgba(0,0,0,0.6), 0 0 30px rgba(255,255,255,0.2);
 }
 
-
-/* TAGLINE */
-
 .wichtly-tagline {
     font-size: 1.3rem;
     opacity: 0.9;
     margin-bottom: 30px;
 }
-
-
-/* BUTTON AREA */
 
 .hero-actions button {
     margin: 10px;
@@ -89,7 +78,7 @@ HERO SECTION
 
 
 /* ======================================================
-FEATURE CARDS
+5 FEATURE CARDS
 ====================================================== */
 
 .feature-card {
@@ -113,7 +102,7 @@ FEATURE CARDS
 
 
 /* ======================================================
-CARDS
+6 CARDS
 ====================================================== */
 
 .card {
@@ -127,7 +116,32 @@ CARDS
 
 
 /* ======================================================
-INVITE BOX
+7 DASHBOARD
+====================================================== */
+
+.dashboard-card {
+    cursor: pointer;
+    border-radius: 14px;
+    transition: all 0.2s ease;
+}
+
+    .dashboard-card:hover {
+        transform: translateY(-6px);
+        box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+    }
+
+.dashboard-stat {
+    padding: 10px;
+}
+
+.stat-icon {
+    font-size: 30px;
+    color: #6c757d;
+}
+
+
+/* ======================================================
+8 INVITE BOX
 ====================================================== */
 
 .invite-box {
@@ -145,140 +159,8 @@ INVITE BOX
 
 
 /* ======================================================
-SIDEBAR LAYOUT
+9 AUTH (LOGIN / REGISTER)
 ====================================================== */
-
-.sidebar {
-    padding: 20px 10px;
-}
-
-
-/* LOGO */
-
-.sidebar-logo {
-    font-size: 1.4rem;
-    font-weight: 700;
-    margin-bottom: 25px;
-    padding-left: 10px;
-}
-
-
-/* SECTION TITLES */
-
-.sidebar-title {
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    color: #9ca3af;
-    margin-top: 25px;
-    margin-bottom: 8px;
-    padding-left: 10px;
-}
-
-
-/* ======================================================
-SIDEBAR LINKS
-====================================================== */
-
-.nav-link.sidebar-link {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 10px 14px;
-    border-radius: 8px;
-    transition: background 0.15s ease;
-}
-
-
-    /* ICON */
-
-    .nav-link.sidebar-link i {
-        width: 22px;
-        text-align: center;
-        font-size: 1.1rem;
-        flex-shrink: 0;
-        line-height: 1;
-        opacity: 0.9;
-    }
-
-
-    /* TEXT */
-
-    .nav-link.sidebar-link span {
-        display: flex;
-        align-items: center;
-    }
-
-
-    /* HOVER */
-
-    .nav-link.sidebar-link:hover {
-        background: rgba(255,255,255,0.08);
-    }
-
-
-    /* ACTIVE */
-
-    .nav-link.sidebar-link.active {
-        background: #6d28d9;
-        color: white !important;
-    }
-
-/* =========================================
-DISABLED NAV ITEMS
-========================================= */
-
-.nav-link.disabled,
-.nav-link[disabled] {
-    pointer-events: none;
-    opacity: 0.5;
-    cursor: default;
-}
-
-.nav-link.disabled {
-    pointer-events: none;
-    opacity: 0.45;
-}
-
-/* =========================================
-DASHBOARD
-========================================= */
-
-.dashboard-card {
-    cursor: pointer;
-    border-radius: 14px;
-    transition: all 0.2s ease;
-}
-
-    .dashboard-card:hover {
-        transform: translateY(-6px);
-        box-shadow: 0 10px 25px rgba(0,0,0,0.1);
-    }
-p
-
-.logout-button:hover {
-    color: #ef4444;
-}
-
-.sidebar form {
-    margin: 0;
-}
-
-    .sidebar form button {
-        width: 100%;
-        text-align: left;
-    }
-
-/* WICHTEL CARD */
-
-.wichtel-card {
-    border-radius: 16px;
-    transition: all 0.2s ease;
-}
-
-    .wichtel-card:hover {
-        transform: translateY(-6px);
-        box-shadow: 0 12px 30px rgba(0,0,0,0.15);
-    }
 
 .auth-container {
     min-height: 80vh;
@@ -295,18 +177,148 @@ p
     box-shadow: 0 10px 25px rgba(0,0,0,0.08);
 }
 
-.wichtly-logo {
-    font-size: 2.2rem;
-    font-weight: 700;
-}
-
 .auth-links p {
     margin-bottom: 5px;
     text-align: center;
 }
 
+
 /* ======================================================
-MOBILE
+10 USER AVATAR
+====================================================== */
+
+.avatar {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: #7c3aed;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 18px;
+}
+
+
+/* ======================================================
+11 SIDEBAR LAYOUT
+====================================================== */
+
+.sidebar-container {
+    background: #1f2937;
+    height: 100vh;
+    padding: 20px 10px;
+}
+
+.sidebar-header {
+    font-size: 22px;
+    font-weight: 600;
+    color: white;
+    margin-bottom: 25px;
+    padding-left: 10px;
+}
+
+.sidebar {
+    display: flex;
+    flex-direction: column;
+}
+
+.sidebar-title {
+    font-size: 12px;
+    text-transform: uppercase;
+    color: #9ca3af;
+    margin-top: 20px;
+    margin-bottom: 5px;
+    padding-left: 10px;
+}
+
+
+/* ======================================================
+12 SIDEBAR LINKS
+====================================================== */
+
+.sidebar-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    color: #e5e7eb;
+    text-decoration: none;
+    border-radius: 8px;
+    margin-bottom: 4px;
+    transition: all 0.2s ease;
+}
+
+    .sidebar-link:hover {
+        background: #374151;
+        color: white;
+    }
+
+    .sidebar-link.active {
+        background: #2563eb;
+        color: white;
+    }
+
+    .sidebar-link i {
+        font-size: 18px;
+    }
+
+
+/* ======================================================
+13 NAV DISABLED
+====================================================== */
+
+.nav-link.disabled,
+.nav-link[disabled] {
+    pointer-events: none;
+    opacity: 0.45;
+    cursor: default;
+}
+
+
+/* ======================================================
+14 LOGOUT BUTTON
+====================================================== */
+
+.logout-button {
+    background: none;
+    border: none;
+    width: 100%;
+    text-align: left;
+}
+
+    .logout-button:hover {
+        color: #ef4444;
+    }
+
+.sidebar form {
+    margin: 0;
+}
+
+    .sidebar form button {
+        width: 100%;
+        text-align: left;
+    }
+
+
+/* ======================================================
+15 WICHTEL CARD
+====================================================== */
+
+.wichtel-card {
+    border-radius: 16px;
+    transition: all 0.2s ease;
+}
+
+    .wichtel-card:hover {
+        transform: translateY(-6px);
+        box-shadow: 0 12px 30px rgba(0,0,0,0.15);
+    }
+
+
+/* ======================================================
+16 MOBILE
 ====================================================== */
 
 @media (max-width:768px) {
@@ -327,38 +339,4 @@ MOBILE
     .hero-actions button {
         width: 100%;
     }
-}
-
-.dashboard-card {
-    cursor: pointer;
-    transition: 0.2s;
-}
-
-    .dashboard-card:hover {
-        transform: translateY(-3px);
-        box-shadow: 0 8px 18px rgba(0,0,0,0.15);
-    }
-
-.dashboard-stat {
-    padding: 10px;
-}
-
-.stat-icon {
-    font-size: 30px;
-    color: #6c757d;
-}
-
-/* USER AVATAR */
-
-.avatar {
-    width: 42px;
-    height: 42px;
-    border-radius: 50%;
-    background: #7c3aed;
-    color: white;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: bold;
-    font-size: 18px;
 }

@@ -9,24 +9,17 @@
 @inject NavigationManager Nav
 @inject SignInManager<ApplicationUser> SignInManager
 
-<div class="top-row ps-3 navbar navbar-dark bg-dark">
-    <div class="container-fluid">
-        <a class="navbar-brand" href="">
-            ⭐ Wichtly
-        </a>
+<div class="sidebar-container">
+
+    <div class="sidebar-header">
+        🎁 <span>Wichtly</span>
     </div>
-</div>
-
-<input type="checkbox" class="navbar-toggler" />
-
-<div class="nav-scrollable"
-     onclick="document.querySelector('.navbar-toggler').click()">
 
     <nav class="sidebar">
 
         <!-- HOME -->
 
-        <NavLink class="nav-link sidebar-link"
+        <NavLink class="sidebar-link"
                  href=""
                  Match="NavLinkMatch.All">
 
@@ -35,12 +28,7 @@
 
         </NavLink>
 
-
         <AuthorizeView Context="authContext">
-
-            <!-- ===============================
-            AUTHORIZED USER
-            =============================== -->
 
             <Authorized>
 
@@ -50,7 +38,7 @@
                     Wichtelrunde
                 </div>
 
-                <NavLink class="nav-link sidebar-link" href="groups">
+                <NavLink class="sidebar-link" href="groups">
 
                     <i class="bi bi-people"></i>
                     <span>Gruppen</span>
@@ -60,16 +48,16 @@
 
                 @if (isMemberOfGroup)
                 {
-                    <NavLink class="nav-link sidebar-link" href="my-draw">
+                    <NavLink class="sidebar-link" href="my-draw">
 
                         <i class="bi bi-gift"></i>
                         <span>Mein Wichtel</span>
 
                     </NavLink>
 
-                    <NavLink class="nav-link sidebar-link" href="wishlist">
+                    <NavLink class="sidebar-link" href="wishlist">
 
-                        <i class="bi bi-list-check"></i>
+                        <i class="bi bi-stars"></i>
                         <span>Wunschliste</span>
 
                     </NavLink>
@@ -83,7 +71,7 @@
                         Admin
                     </div>
 
-                    <NavLink class="nav-link sidebar-link" href="admin">
+                    <NavLink class="sidebar-link" href="admin">
 
                         <i class="bi bi-speedometer2"></i>
                         <span>Dashboard</span>
@@ -98,10 +86,10 @@
                     Account
                 </div>
 
-                <NavLink class="nav-link sidebar-link"
+                <NavLink class="sidebar-link"
                          href="Account/Manage">
 
-                    <i class="bi bi-person"></i>
+                    <i class="bi bi-person-circle"></i>
                     <span>@authContext.User.Identity?.Name</span>
 
                 </NavLink>
@@ -115,25 +103,18 @@
 
                     <AntiforgeryToken />
 
-                    <input type="hidden"
-                           name="returnUrl"
-                           value="" />
-
                     <button type="submit"
-                            class="nav-link sidebar-link btn btn-link">
+                            class="sidebar-link logout-button">
+
                         <i class="bi bi-box-arrow-right"></i>
                         Logout
+
                     </button>
 
                 </form>
 
-
             </Authorized>
 
-
-            <!-- ===============================
-            NOT AUTHORIZED
-            =============================== -->
 
             <NotAuthorized>
 
@@ -141,7 +122,7 @@
                     Account
                 </div>
 
-                <NavLink class="nav-link sidebar-link"
+                <NavLink class="sidebar-link"
                          href="Account/Login">
 
                     <i class="bi bi-box-arrow-in-right"></i>
@@ -149,7 +130,7 @@
 
                 </NavLink>
 
-                <NavLink class="nav-link sidebar-link"
+                <NavLink class="sidebar-link"
                          href="Account/Register">
 
                     <i class="bi bi-person-plus"></i>
@@ -194,17 +175,6 @@
         {
             // verhindert Sidebar Fehler bei Auth Race Conditions
         }
-    }
-
-    async Task Logout()
-    {
-        await SignInManager.SignOutAsync();
-        Nav.NavigateTo("/", true);
-    }
-
-    void Login()
-    {
-        Nav.NavigateTo("/Account/Login");
     }
 
 }
