@@ -2,8 +2,8 @@
 @rendermode InteractiveServer
 
 @using Microsoft.AspNetCore.Authorization
-@using Microsoft.EntityFrameworkCore
 @using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
 @using WichtelApp.Data
 
 @inject ApplicationDbContext Db
@@ -14,6 +14,7 @@
 
 @attribute [Authorize]
 
+<!-- Page title -->
 <h3 class="mb-4">
     <i class="bi bi-people-fill me-2"></i>
     Gruppen-Details
@@ -21,346 +22,396 @@
 
 @if (accessDenied)
 {
+    <!-- User is authenticated but not a member of this group -->
     <div class="alert alert-danger">
         Du bist kein Mitglied dieser Gruppe.
     </div>
 }
 else if (group == null)
 {
+    <!-- Group is still loading -->
     <p>Lade Gruppe...</p>
 }
 else
 {
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
 
-<div class="card shadow-sm mb-4">
+            <!-- Members header -->
+            <h5>
+                <i class="bi bi-person-lines-fill me-2"></i>
+                Mitglieder (@members.Count)
+            </h5>
 
-<div class="card-body">
+            <ul class="list-group mt-3">
 
-<h5>
-<i class="bi bi-person-lines-fill me-2"></i>
-Mitglieder (@members.Count)
-</h5>
+                @foreach (var m in members)
+                {
+                    <li class="list-group-item">
 
-<ul class="list-group mt-3">
+                        <div class="d-flex justify-content-between align-items-start">
 
-@foreach (var m in members)
-{
-<li class="list-group-item">
+                            <!-- Left side: Avatar + name + address -->
+                            <div class="d-flex gap-3">
 
-<div class="d-flex justify-content-between align-items-start">
+                                <!-- Simple avatar using first letter -->
+                                <div class="avatar">
+                                    @(GetInitial(m))
+                                </div>
 
-<div class="d-flex gap-3">
+                                <div>
 
-<!-- AVATAR -->
+                                    <!-- Display real name or fallback to username -->
+                                    <strong>
+                                        @(m.RealName ?? m.User?.UserName ?? "Unbekannt")
+                                    </strong>
 
-<div class="avatar">
-@(GetInitial(m))
-</div>
+                                    <!-- Address is only visible if user has permission -->
+                                    @if (CanSeeAddress(m) && HasAddress(m))
+                                    {
+                                        <div class="text-muted small mt-1">
 
-<div>
+                                            @if (!string.IsNullOrWhiteSpace(m.Street))
+                                            {
+                                                @m.Street <br />
+                                            }
 
-<strong>
-@(m.RealName ?? m.User?.UserName ?? "Unbekannt")
-</strong>
+                                            @if (!string.IsNullOrWhiteSpace(m.PostalCode) ||
+                                                 !string.IsNullOrWhiteSpace(m.City))
+                                            {
+                                                @($"{m.PostalCode} {m.City}") <br />
+                                            }
 
-@if (CanSeeAddress(m) && HasAddress(m))
-{
-<div class="text-muted small mt-1">
+                                            @if (!string.IsNullOrWhiteSpace(m.Country))
+                                            {
+                                                @m.Country
+                                            }
 
-@if (!string.IsNullOrWhiteSpace(m.Street))
-{
-@m.Street <br />
-}
+                                        </div>
+                                    }
 
-@if (!string.IsNullOrWhiteSpace(m.PostalCode) ||
-!string.IsNullOrWhiteSpace(m.City))
-{
-@($"{m.PostalCode} {m.City}") <br />
-}
+                                </div>
 
-@if (!string.IsNullOrWhiteSpace(m.Country))
-{
-@m.Country
-}
+                            </div>
 
-</div>
-}
+                            <!-- Right side: actions -->
+                            <div class="d-flex gap-2">
 
-</div>
+                                <!-- Show group leader badge -->
+                                @if (m.UserId == group.CreatedByUserId)
+                                {
+                                    <span class="badge bg-warning text-dark">
+                                        👑 Leiter
+                                    </span>
+                                }
 
-</div>
+                                <!-- Edit button:
+                                     visible for the user himself,
+                                     the group creator or admins -->
+                                @if (m.UserId == currentUser?.Id || isCreator || isAdmin)
+                                {
+                                    <button class="btn btn-sm btn-outline-primary"
+                                            @onclick="() => EditMember(m)">
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
+                                }
 
-<div class="d-flex gap-2">
+                                <!-- Remove member button:
+                                     only creator or admin and not the group creator -->
+                                @if ((isCreator || isAdmin) &&
+                                     m.UserId != group.CreatedByUserId)
+                                {
+                                    <button class="btn btn-sm btn-outline-danger"
+                                            @onclick="() => RemoveMember(m.UserId)">
+                                        <i class="bi bi-x-lg"></i>
+                                    </button>
+                                }
 
-@if (m.UserId == group.CreatedByUserId)
-{
-<span class="badge bg-warning text-dark">
-👑 Leiter
-</span>
-}
+                            </div>
 
-@if (m.UserId == currentUser?.Id || isCreator || isAdmin)
-{
-<button class="btn btn-sm btn-outline-primary"
-@onclick="() => EditMember(m)">
-<i class="bi bi-pencil"></i>
-</button>
-}
+                        </div>
 
-@if ((isCreator || isAdmin) &&
-m.UserId != group.CreatedByUserId)
-{
-<button class="btn btn-sm btn-outline-danger"
-@onclick="() => RemoveMember(m.UserId)">
-<i class="bi bi-x-lg"></i>
-</button>
-}
+                    </li>
+                }
 
-</div>
+            </ul>
 
-</div>
+            <!-- Add new member section -->
+            @if (isCreator || isAdmin)
+            {
+                <div class="mt-4">
 
-</li>
-}
+                    <h6 class="text-muted">
+                        <i class="bi bi-person-plus me-2"></i>
+                        Mitglied hinzufügen
+                    </h6>
 
-</ul>
+                    <div class="d-flex gap-2">
 
-@if (isCreator || isAdmin)
-{
+                        <!-- Dropdown with users not already in the group -->
+                        <select class="form-select"
+                                @bind="selectedUserId">
 
-<div class="mt-4">
+                            <option value="">User auswählen</option>
 
-<h6 class="text-muted">
-<i class="bi bi-person-plus me-2"></i>
-Mitglied hinzufügen
-</h6>
+                            @foreach (var u in availableUsers)
+                            {
+                                <option value="@u.Id">
+                                    @u.Email
+                                </option>
+                            }
 
-<div class="d-flex gap-2">
+                        </select>
 
-<select class="form-select"
-@bind="selectedUserId">
+                        <!-- Add member button -->
+                        <button class="btn btn-success"
+                                @onclick="AddMember">
+                            Hinzufügen
+                        </button>
 
-<option value="">User auswählen</option>
+                    </div>
 
-@foreach (var u in availableUsers)
-{
-<option value="@u.Id">
-@u.Email
-</option>
-}
+                </div>
+            }
 
-</select>
-
-<button class="btn btn-success"
-@onclick="AddMember">
-
-Hinzufügen
-
-</button>
-
-</div>
-
-</div>
-
-}
-
-</div>
-
-</div>
-
+        </div>
+    </div>
 }
 
 @code {
 
-[Parameter]
-public int GroupId { get; set; }
+    // Route parameter (group id from URL)
+    [Parameter]
+    public int GroupId { get; set; }
 
-private bool accessDenied;
-private bool isMember;
-private bool isCreator;
-private bool isAdmin;
+    // Access control flags
+    private bool accessDenied;
+    private bool isMember;
+    private bool isCreator;
+    private bool isAdmin;
 
-private Group? group;
+    // Loaded group
+    private Group? group;
 
-private List<GroupMember> members = new();
-private List<ApplicationUser> availableUsers = new();
+    // Group members
+    private List<GroupMember> members = new();
 
-private string? selectedUserId;
+    // Users that can be added to the group
+    private List<ApplicationUser> availableUsers = new();
 
-private ApplicationUser? currentUser;
+    // Selected user from dropdown
+    private string? selectedUserId;
 
-protected override async Task OnInitializedAsync()
-{
+    // Currently logged in user
+    private ApplicationUser? currentUser;
 
-var authState =
-await AuthStateProvider.GetAuthenticationStateAsync();
 
-currentUser =
-await UserManager.GetUserAsync(authState.User);
+    /// <summary>
+    /// Initializes the page:
+    /// - checks authentication
+    /// - verifies membership
+    /// - loads group data and members
+    /// </summary>
+    protected override async Task OnInitializedAsync()
+    {
+        var authState =
+            await AuthStateProvider.GetAuthenticationStateAsync();
 
-if (currentUser == null)
-{
-Nav.NavigateTo("/Account/Login");
-return;
-}
+        currentUser =
+            await UserManager.GetUserAsync(authState.User);
 
-isAdmin =
-await UserManager.IsInRoleAsync(currentUser,"Admin");
+        // If no user is logged in redirect to login
+        if (currentUser == null)
+        {
+            Nav.NavigateTo("/Account/Login");
+            return;
+        }
 
-isMember =
-await Db.GroupMembers
-.AnyAsync(m =>
-m.GroupId == GroupId &&
-m.UserId == currentUser.Id);
+        // Check if the user has admin role
+        isAdmin =
+            await UserManager.IsInRoleAsync(currentUser, "Admin");
 
-if (!isMember && !isAdmin)
-{
-accessDenied = true;
-return;
-}
+        // Check if user is a member of the group
+        isMember =
+            await Db.GroupMembers
+                .AnyAsync(m =>
+                    m.GroupId == GroupId &&
+                    m.UserId == currentUser.Id);
 
-group =
-await Db.Groups
-.FirstOrDefaultAsync(g => g.GroupId == GroupId);
+        // If user is not member and not admin → deny access
+        if (!isMember && !isAdmin)
+        {
+            accessDenied = true;
+            return;
+        }
 
-if (group == null)
-{
-Nav.NavigateTo("/groups");
-return;
-}
+        // Load group
+        group =
+            await Db.Groups
+                .FirstOrDefaultAsync(g => g.GroupId == GroupId);
 
-isCreator =
-group.CreatedByUserId == currentUser.Id;
+        // If group does not exist redirect
+        if (group == null)
+        {
+            Nav.NavigateTo("/groups");
+            return;
+        }
 
-members =
-await Db.GroupMembers
-.Where(m => m.GroupId == GroupId)
-.Include(m => m.User)
-.ToListAsync();
+        // Check if current user is group creator
+        isCreator =
+            group.CreatedByUserId == currentUser.Id;
 
-await LoadAvailableUsers();
+        // Load group members including user info
+        members =
+            await Db.GroupMembers
+                .Where(m => m.GroupId == GroupId)
+                .Include(m => m.User)
+                .ToListAsync();
 
-}
+        await LoadAvailableUsers();
+    }
 
-async Task LoadAvailableUsers()
-{
 
-var allUsers =
-await UserManager.Users.ToListAsync();
+    /// <summary>
+    /// Loads all users that are not already members of the group.
+    /// Used for the "Add member" dropdown.
+    /// </summary>
+    async Task LoadAvailableUsers()
+    {
+        var allUsers =
+            await UserManager.Users.ToListAsync();
 
-availableUsers =
-allUsers
-.Where(u =>
-!members.Any(m =>
-m.UserId == u.Id))
-.ToList();
+        availableUsers =
+            allUsers
+                .Where(u =>
+                    !members.Any(m =>
+                        m.UserId == u.Id))
+                .ToList();
+    }
 
-}
 
-async Task AddMember()
-{
+    /// <summary>
+    /// Adds a new member to the group.
+    /// </summary>
+    async Task AddMember()
+    {
+        if (string.IsNullOrWhiteSpace(selectedUserId))
+            return;
 
-if (string.IsNullOrWhiteSpace(selectedUserId))
-return;
+        // Prevent duplicates
+        var exists =
+            await Db.GroupMembers.AnyAsync(m =>
+                m.GroupId == GroupId &&
+                m.UserId == selectedUserId);
 
-var exists =
-await Db.GroupMembers.AnyAsync(m =>
-m.GroupId == GroupId &&
-m.UserId == selectedUserId);
+        if (exists)
+            return;
 
-if (exists)
-return;
+        Db.GroupMembers.Add(new GroupMember
+        {
+            GroupId = GroupId,
+            UserId = selectedUserId
+        });
 
-Db.GroupMembers.Add(new GroupMember
-{
-GroupId = GroupId,
-UserId = selectedUserId
-});
+        await Db.SaveChangesAsync();
 
-await Db.SaveChangesAsync();
+        // Reload members
+        members =
+            await Db.GroupMembers
+                .Where(m => m.GroupId == GroupId)
+                .Include(m => m.User)
+                .ToListAsync();
 
-members =
-await Db.GroupMembers
-.Where(m => m.GroupId == GroupId)
-.Include(m => m.User)
-.ToListAsync();
+        await LoadAvailableUsers();
 
-await LoadAvailableUsers();
+        selectedUserId = null;
+    }
 
-selectedUserId = null;
 
-}
+    /// <summary>
+    /// Removes a member from the group after confirmation.
+    /// </summary>
+    async Task RemoveMember(string userId)
+    {
+        var confirm =
+            await JS.InvokeAsync<bool>(
+                "confirm",
+                "Mitglied entfernen?");
 
-async Task RemoveMember(string userId)
-{
+        if (!confirm)
+            return;
 
-var confirm =
-await JS.InvokeAsync<bool>(
-"confirm",
-"Mitglied entfernen?");
+        var member =
+            await Db.GroupMembers
+                .FirstOrDefaultAsync(m =>
+                    m.GroupId == GroupId &&
+                    m.UserId == userId);
 
-if (!confirm)
-return;
+        if (member == null)
+            return;
 
-var member =
-await Db.GroupMembers
-.FirstOrDefaultAsync(m =>
-m.GroupId == GroupId &&
-m.UserId == userId);
+        Db.GroupMembers.Remove(member);
 
-if (member == null)
-return;
+        await Db.SaveChangesAsync();
 
-Db.GroupMembers.Remove(member);
+        // Reload members
+        members =
+            await Db.GroupMembers
+                .Where(m => m.GroupId == GroupId)
+                .Include(m => m.User)
+                .ToListAsync();
 
-await Db.SaveChangesAsync();
+        await LoadAvailableUsers();
+    }
 
-members =
-await Db.GroupMembers
-.Where(m => m.GroupId == GroupId)
-.Include(m => m.User)
-.ToListAsync();
 
-await LoadAvailableUsers();
+    /// <summary>
+    /// Checks if a member has any address information.
+    /// </summary>
+    bool HasAddress(GroupMember m)
+    {
+        return
+            !string.IsNullOrWhiteSpace(m.Street) ||
+            !string.IsNullOrWhiteSpace(m.City) ||
+            !string.IsNullOrWhiteSpace(m.PostalCode) ||
+            !string.IsNullOrWhiteSpace(m.Country);
+    }
 
-}
 
-bool HasAddress(GroupMember m)
-{
-return
-!string.IsNullOrWhiteSpace(m.Street) ||
-!string.IsNullOrWhiteSpace(m.City) ||
-!string.IsNullOrWhiteSpace(m.PostalCode) ||
-!string.IsNullOrWhiteSpace(m.Country);
-}
+    /// <summary>
+    /// Determines whether the current user is allowed to see the address.
+    /// </summary>
+    bool CanSeeAddress(GroupMember member)
+    {
+        if (member.UserId == currentUser?.Id)
+            return true;
 
-bool CanSeeAddress(GroupMember member)
-{
+        if (isCreator || isAdmin)
+            return true;
 
-if (member.UserId == currentUser?.Id)
-return true;
+        return false;
+    }
 
-if (isCreator || isAdmin)
-return true;
 
-return false;
+    /// <summary>
+    /// Returns the first letter of the user's name for the avatar.
+    /// </summary>
+    string GetInitial(GroupMember m)
+    {
+        var name =
+            m.RealName ??
+            m.User?.UserName ??
+            "?";
 
-}
+        return name.Substring(0, 1).ToUpper();
+    }
 
-string GetInitial(GroupMember m)
-{
 
-var name =
-m.RealName ??
-m.User?.UserName ??
-"?";
-
-return name.Substring(0,1).ToUpper();
-
-}
-
-void EditMember(GroupMember m)
-{
-}
+    /// <summary>
+    /// Opens edit UI for a member (not implemented yet).
+    /// </summary>
+    void EditMember(GroupMember m)
+    {
+    }
 
 }
