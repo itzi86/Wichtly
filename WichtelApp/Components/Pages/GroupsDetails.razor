@@ -146,6 +146,14 @@ else
         Auslosung
     </h5>
 
+    @if (isCreator || isAdmin)
+{
+    <button class="btn btn-warning mb-3"
+            @onclick="DrawLots">
+        🎲 Neu ziehen
+    </button>
+}
+
     @if (drawResults.Any())
     {
         <div class="table-responsive">
@@ -483,5 +491,24 @@ else
     void EditMember(GroupMember m)
     {
     }
+
+    async Task DrawLots()
+{
+    var confirm = await JS.InvokeAsync<bool>(
+        "confirm",
+        "Neue Auslosung durchführen? Alte Ergebnisse werden gelöscht.");
+
+    if (!confirm)
+        return;
+
+    await DrawService.DrawGroupAsync(GroupId);
+
+    drawResults =
+        await Db.DrawResults
+            .Where(d => d.GroupId == GroupId)
+            .Include(d => d.GiverUser)
+            .Include(d => d.ReceiverUser)
+            .ToListAsync();
+}
 
 }
