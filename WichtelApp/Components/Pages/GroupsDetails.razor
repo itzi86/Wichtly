@@ -1,6 +1,7 @@
 ﻿@page "/groups/{GroupId:int}"
 @rendermode InteractiveServer
 
+@using System.Linq
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Identity
 @using Microsoft.EntityFrameworkCore
@@ -15,7 +16,6 @@
 
 @attribute [Authorize]
 
-<!-- Page title -->
 <h3 class="mb-4">
     <i class="bi bi-people-fill me-2"></i>
     Gruppen-Details
@@ -23,14 +23,12 @@
 
 @if (accessDenied)
 {
-    <!-- User is authenticated but not a member of this group -->
     <div class="alert alert-danger">
         Du bist kein Mitglied dieser Gruppe.
     </div>
 }
 else if (group == null)
 {
-    <!-- Group is still loading -->
     <p>Lade Gruppe...</p>
 }
 else
@@ -38,7 +36,19 @@ else
     <div class="card shadow-sm mb-4">
         <div class="card-body">
 
-            <!-- Members header -->
+            <!-- GROUP INFO -->
+
+            <h5>@group.Name</h5>
+
+            @if (group.Budget != null)
+            {
+                <div class="text-muted mb-3">
+                    Budget: @group.Budget €
+                </div>
+            }
+
+            <!-- MEMBERS -->
+
             <h5>
                 <i class="bi bi-person-lines-fill me-2"></i>
                 Mitglieder (@members.Count)
@@ -52,22 +62,18 @@ else
 
                         <div class="d-flex justify-content-between align-items-start">
 
-                            <!-- Left side: Avatar + name + address -->
                             <div class="d-flex gap-3">
 
-                                <!-- Simple avatar using first letter -->
                                 <div class="avatar">
                                     @(GetInitial(m))
                                 </div>
 
                                 <div>
 
-                                    <!-- Display real name or fallback to username -->
                                     <strong>
                                         @(m.RealName ?? m.User?.UserName ?? "Unbekannt")
                                     </strong>
 
-                                    <!-- Address is only visible if user has permission -->
                                     @if (CanSeeAddress(m) && HasAddress(m))
                                     {
                                         <div class="text-muted small mt-1">
@@ -95,10 +101,8 @@ else
 
                             </div>
 
-                            <!-- Right side: actions -->
                             <div class="d-flex gap-2">
 
-                                <!-- Show group leader badge -->
                                 @if (m.UserId == group.CreatedByUserId)
                                 {
                                     <span class="badge bg-warning text-dark">
@@ -106,9 +110,6 @@ else
                                     </span>
                                 }
 
-                                <!-- Edit button:
-                                     visible for the user himself,
-                                     the group creator or admins -->
                                 @if (m.UserId == currentUser?.Id || isCreator || isAdmin)
                                 {
                                     <button class="btn btn-sm btn-outline-primary"
@@ -117,8 +118,6 @@ else
                                     </button>
                                 }
 
-                                <!-- Remove member button:
-                                     only creator or admin and not the group creator -->
                                 @if ((isCreator || isAdmin) &&
                                      m.UserId != group.CreatedByUserId)
                                 {
@@ -139,7 +138,7 @@ else
 
             <!-- DRAW RESULTS -->
 
-<div class="mt-4">
+            <div class="mt-4">
 
     <h5>
         <i class="bi bi-gift me-2"></i>
@@ -147,66 +146,107 @@ else
     </h5>
 
     @if (isCreator || isAdmin)
-{
-    <button class="btn btn-warning mb-3"
-            @onclick="DrawLots">
-        🎲 Neu ziehen
-    </button>
-}
-
-    @if (drawResults.Any())
     {
-        <div class="table-responsive">
-
-            <table class="table table-sm table-bordered align-middle">
-
-                <thead class="table-light">
-                    <tr>
-                        <th>Schenker</th>
-                        <th style="width:50px;"></th>
-                        <th>Beschenkter</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-
-                    @foreach (var d in drawResults)
-                    {
-                        <tr>
-
-                            <td>
-                                <i class="bi bi-person-circle me-2"></i>
-                                @d.GiverUser?.UserName
-                            </td>
-
-                            <td class="text-center">
-                                🎁
-                            </td>
-
-                            <td>
-                                <i class="bi bi-person-circle me-2"></i>
-                                @d.ReceiverUser?.UserName
-                            </td>
-
-                        </tr>
-                    }
-
-                </tbody>
-
-            </table>
-
-        </div>
+        <button class="btn btn-warning mb-3"
+                @onclick="DrawLots">
+            🎲 Neu ziehen
+        </button>
     }
-    else
+
+    @if (!drawResults.Any())
     {
         <div class="text-muted small">
             Noch keine Auslosung vorhanden
         </div>
     }
 
+    else if (isAdmin || isCreator)
+    {
+        <!-- Admin / Creator sees full table -->
+
+        <table class="table table-sm table-bordered">
+
+            <thead>
+                <tr>
+                    <th>Schenker</th>
+                    <th></th>
+                    <th>Beschenkter</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                @foreach (var d in drawResults)
+                {
+                    <tr>
+
+                        <td>@d.GiverUser?.UserName</td>
+
+                        <td class="text-center">🎁</td>
+
+                        <td>@d.ReceiverUser?.UserName</td>
+
+                    </tr>
+                }
+
+            </tbody>
+
+        </table>
+    }
+
+    else
+    {
+        var myDraw = MyDraw();
+
+        if (myDraw == null)
+        {
+            <div class="text-muted">
+                Dein Wichtel wurde noch nicht gezogen.
+            </div>
+        }
+        else
+        {
+            <div class="card text-center shadow-sm mt-3">
+
+                <div class="card-body">
+
+                    <h5 class="mb-3">
+                        🎁 Dein Wichtel wurde gezogen!
+                    </h5>
+
+                    @if (!showMySecret)
+                    {
+                        <button class="btn btn-primary"
+                                @onclick="() => showMySecret = true">
+                            Wichtel anzeigen
+                        </button>
+                    }
+                    else
+                    {
+                        <div class="display-6 mt-3">
+
+                            @(
+                                myDraw.ReceiverUser?.UserName
+                                ?? myDraw.ReceiverUser?.Email
+                            )
+
+                        </div>
+
+                        <div class="text-muted small mt-2">
+                            Das bleibt natürlich geheim 🤫
+                        </div>
+                    }
+
+                </div>
+
+            </div>
+        }
+    }
+
 </div>
 
-            <!-- Add new member section -->
+            <!-- ADD MEMBER -->
+
             @if (isCreator || isAdmin)
             {
                 <div class="mt-4">
@@ -218,7 +258,6 @@ else
 
                     <div class="d-flex gap-2">
 
-                        <!-- Dropdown with users not already in the group -->
                         <select class="form-select"
                                 @bind="selectedUserId">
 
@@ -233,7 +272,6 @@ else
 
                         </select>
 
-                        <!-- Add member button -->
                         <button class="btn btn-success"
                                 @onclick="AddMember">
                             Hinzufügen
@@ -250,39 +288,24 @@ else
 
 @code {
 
-    // Route parameter (group id from URL)
     [Parameter]
     public int GroupId { get; set; }
 
-    // Access control flags
     private bool accessDenied;
     private bool isMember;
     private bool isCreator;
     private bool isAdmin;
+
+    private Group? group;
+    private List<GroupMember> members = new();
+    private List<ApplicationUser> availableUsers = new();
     private List<DrawResult> drawResults = new();
 
-    // Loaded group
-    private Group? group;
-
-    // Group members
-    private List<GroupMember> members = new();
-
-    // Users that can be added to the group
-    private List<ApplicationUser> availableUsers = new();
-
-    // Selected user from dropdown
     private string? selectedUserId;
-
-    // Currently logged in user
     private ApplicationUser? currentUser;
 
+    bool showMySecret = false;
 
-    /// <summary>
-    /// Initializes the page:
-    /// - checks authentication
-    /// - verifies membership
-    /// - loads group data and members
-    /// </summary>
     protected override async Task OnInitializedAsync()
     {
         var authState =
@@ -291,69 +314,56 @@ else
         currentUser =
             await UserManager.GetUserAsync(authState.User);
 
-        // If no user is logged in redirect to login
         if (currentUser == null)
         {
             Nav.NavigateTo("/Account/Login");
             return;
         }
 
-        // Check if the user has admin role
         isAdmin =
             await UserManager.IsInRoleAsync(currentUser, "Admin");
 
-        // Check if user is a member of the group
         isMember =
             await Db.GroupMembers
                 .AnyAsync(m =>
                     m.GroupId == GroupId &&
                     m.UserId == currentUser.Id);
 
-        // If user is not member and not admin → deny access
         if (!isMember && !isAdmin)
         {
             accessDenied = true;
             return;
         }
 
-        // Load group
         group =
             await Db.Groups
                 .FirstOrDefaultAsync(g => g.GroupId == GroupId);
 
-        // If group does not exist redirect
         if (group == null)
         {
             Nav.NavigateTo("/groups");
             return;
         }
 
-        // Check if current user is group creator
         isCreator =
             group.CreatedByUserId == currentUser.Id;
 
-        // Load group members including user info
         members =
             await Db.GroupMembers
                 .Where(m => m.GroupId == GroupId)
                 .Include(m => m.User)
                 .ToListAsync();
 
-                drawResults =
-    await Db.DrawResults
-        .Where(d => d.GroupId == GroupId)
-        .Include(d => d.GiverUser)
-        .Include(d => d.ReceiverUser)
-        .ToListAsync();
+        drawResults =
+            await Db.DrawResults
+                .Where(d => d.GroupId == GroupId)
+                .Include(d => d.GiverUser)
+                .Include(d => d.ReceiverUser)
+                .ToListAsync();
 
         await LoadAvailableUsers();
     }
 
-
-    /// <summary>
-    /// Loads all users that are not already members of the group.
-    /// Used for the "Add member" dropdown.
-    /// </summary>
     async Task LoadAvailableUsers()
     {
         var allUsers =
@@ -367,16 +377,11 @@ else
                 .ToList();
     }
 
-
-    /// <summary>
-    /// Adds a new member to the group.
-    /// </summary>
     async Task AddMember()
     {
         if (string.IsNullOrWhiteSpace(selectedUserId))
             return;
 
-        // Prevent duplicates
         var exists =
             await Db.GroupMembers.AnyAsync(m =>
                 m.GroupId == GroupId &&
@@ -393,7 +398,6 @@ else
 
         await Db.SaveChangesAsync();
 
-        // Reload members
         members =
             await Db.GroupMembers
                 .Where(m => m.GroupId == GroupId)
@@ -405,10 +409,6 @@ else
         selectedUserId = null;
     }
 
-
-    /// <summary>
-    /// Removes a member from the group after confirmation.
-    /// </summary>
     async Task RemoveMember(string userId)
     {
         var confirm =
@@ -432,7 +432,6 @@ else
 
         await Db.SaveChangesAsync();
 
-        // Reload members
         members =
             await Db.GroupMembers
                 .Where(m => m.GroupId == GroupId)
@@ -442,10 +441,6 @@ else
         await LoadAvailableUsers();
     }
 
-
-    /// <summary>
-    /// Checks if a member has any address information.
-    /// </summary>
     bool HasAddress(GroupMember m)
     {
         return
@@ -455,10 +450,6 @@ else
             !string.IsNullOrWhiteSpace(m.Country);
     }
 
-
-    /// <summary>
-    /// Determines whether the current user is allowed to see the address.
-    /// </summary>
     bool CanSeeAddress(GroupMember member)
     {
         if (member.UserId == currentUser?.Id)
@@ -470,10 +461,6 @@ else
         return false;
     }
 
-
-    /// <summary>
-    /// Returns the first letter of the user's name for the avatar.
-    /// </summary>
     string GetInitial(GroupMember m)
     {
         var name =
@@ -484,31 +471,45 @@ else
         return name.Substring(0, 1).ToUpper();
     }
 
-
-    /// <summary>
-    /// Opens edit UI for a member (not implemented yet).
-    /// </summary>
     void EditMember(GroupMember m)
     {
     }
 
     async Task DrawLots()
-{
-    var confirm = await JS.InvokeAsync<bool>(
-        "confirm",
-        "Neue Auslosung durchführen? Alte Ergebnisse werden gelöscht.");
+    {
+        var confirm = await JS.InvokeAsync<bool>(
+            "confirm",
+            "Neue Auslosung durchführen? Alte Ergebnisse werden gelöscht.");
 
-    if (!confirm)
-        return;
+        if (!confirm)
+            return;
 
-    await DrawService.DrawGroupAsync(GroupId);
+        await DrawService.DrawGroupAsync(GroupId);
 
-    drawResults =
-        await Db.DrawResults
-            .Where(d => d.GroupId == GroupId)
-            .Include(d => d.GiverUser)
-            .Include(d => d.ReceiverUser)
-            .ToListAsync();
-}
+        drawResults =
+            await Db.DrawResults
+                .Where(d => d.GroupId == GroupId)
+                .Include(d => d.GiverUser)
+                .Include(d => d.ReceiverUser)
+                .ToListAsync();
+    }
+
+        IEnumerable<DrawResult> VisibleDrawResults()
+    {
+        // Admins und Creator sehen alles
+        if (isAdmin || isCreator)
+            return drawResults;
+
+        // Normaler User sieht nur seinen eigenen Wichtel
+        return drawResults
+            .Where(d => d.GiverUserId == currentUser?.Id);
+    }
+
+    DrawResult? MyDraw()
+    {
+        return drawResults
+            .FirstOrDefault(d => d.GiverUserId == currentUser?.Id);
+    }
+
 
 }
