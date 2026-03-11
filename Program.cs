@@ -4,7 +4,6 @@ using Microsoft.EntityFrameworkCore;
 using WichtelApp.Components;
 using WichtelApp.Components.Account;
 using WichtelApp.Data;
-using static System.Formats.Asn1.AsnWriter;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -48,6 +47,14 @@ builder.Services.AddIdentityCore<ApplicationUser>(options => options.SignIn.Requ
 builder.Services.AddSingleton<IEmailSender<ApplicationUser>, IdentityNoOpEmailSender>();
 
 var app = builder.Build();
+
+
+// Apply pending migrations at startup
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+    db.Database.Migrate();
+}
 
 // Configure the HTTP request pipeline
 if (app.Environment.IsDevelopment())
@@ -98,6 +105,7 @@ using (var scope = app.Services.CreateScope())
 
     if (user != null && !await userManager.IsInRoleAsync(user, "Admin"))
     {
+        await userManager.AddToRoleAsync(user, "Admin");
         await userManager.AddToRoleAsync(user, "Admin");
     }
 }
