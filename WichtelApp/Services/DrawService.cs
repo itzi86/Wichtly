@@ -10,6 +10,10 @@ public class DrawService
         _db = db;
     }
 
+    // =========================================
+    // GET ALL DRAWS
+    // =========================================
+
     public async Task<List<DrawResult>> GetDrawsAsync()
     {
         return await _db.DrawResults
@@ -19,6 +23,10 @@ public class DrawService
             .ToListAsync();
     }
 
+    // =========================================
+    // RESET DRAW FOR A GROUP
+    // =========================================
+
     public async Task ResetDrawAsync(int groupId)
     {
         var results = await _db.DrawResults
@@ -26,6 +34,55 @@ public class DrawService
             .ToListAsync();
 
         _db.DrawResults.RemoveRange(results);
+
+        await _db.SaveChangesAsync();
+    }
+
+    // =========================================
+    // DRAW LOTS FOR GROUP
+    // Nobody can draw themselves
+    // =========================================
+
+    public async Task DrawGroupAsync(int groupId)
+    {
+        var members = await _db.GroupMembers
+            .Where(m => m.GroupId == groupId)
+            .ToListAsync();
+
+        if (members.Count < 2)
+            throw new Exception("At least two members required.");
+
+        var rnd = new Random();
+        List<GroupMember> shuffled;
+
+        // Shuffle until no one draws themselves
+        do
+        {
+            shuffled = members
+                .OrderBy(x => rnd.Next())
+                .ToList();
+
+        } while (members
+            .Zip(shuffled)
+            .Any(x => x.First.UserId == x.Second.UserId));
+
+        // Remove old draw
+        var oldResults = await _db.DrawResults
+            .Where(d => d.GroupId == groupId)
+            .ToListAsync();
+
+        _db.DrawResults.RemoveRange(oldResults);
+
+        // Create new draw
+        for (int i = 0; i < members.Count; i++)
+        {
+            _db.DrawResults.Add(new DrawResult
+            {
+                GroupId = groupId,
+                GiverUserId = members[i].UserId,
+                ReceiverUserId = shuffled[i].UserId
+            });
+        }
 
         await _db.SaveChangesAsync();
     }

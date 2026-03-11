@@ -11,6 +11,7 @@
 @inject UserManager<ApplicationUser> UserManager
 @inject AuthenticationStateProvider AuthStateProvider
 @inject IJSRuntime JS
+@inject DrawService DrawService
 
 @attribute [Authorize]
 
@@ -136,6 +137,67 @@ else
 
             </ul>
 
+            <!-- DRAW RESULTS -->
+
+<div class="mt-4">
+
+    <h5>
+        <i class="bi bi-gift me-2"></i>
+        Auslosung
+    </h5>
+
+    @if (drawResults.Any())
+    {
+        <div class="table-responsive">
+
+            <table class="table table-sm table-bordered align-middle">
+
+                <thead class="table-light">
+                    <tr>
+                        <th>Schenker</th>
+                        <th style="width:50px;"></th>
+                        <th>Beschenkter</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    @foreach (var d in drawResults)
+                    {
+                        <tr>
+
+                            <td>
+                                <i class="bi bi-person-circle me-2"></i>
+                                @d.GiverUser?.UserName
+                            </td>
+
+                            <td class="text-center">
+                                🎁
+                            </td>
+
+                            <td>
+                                <i class="bi bi-person-circle me-2"></i>
+                                @d.ReceiverUser?.UserName
+                            </td>
+
+                        </tr>
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+    }
+    else
+    {
+        <div class="text-muted small">
+            Noch keine Auslosung vorhanden
+        </div>
+    }
+
+</div>
+
             <!-- Add new member section -->
             @if (isCreator || isAdmin)
             {
@@ -189,6 +251,7 @@ else
     private bool isMember;
     private bool isCreator;
     private bool isAdmin;
+    private List<DrawResult> drawResults = new();
 
     // Loaded group
     private Group? group;
@@ -267,6 +330,13 @@ else
                 .Where(m => m.GroupId == GroupId)
                 .Include(m => m.User)
                 .ToListAsync();
+
+                drawResults =
+    await Db.DrawResults
+        .Where(d => d.GroupId == GroupId)
+        .Include(d => d.GiverUser)
+        .Include(d => d.ReceiverUser)
+        .ToListAsync();
 
         await LoadAvailableUsers();
     }
