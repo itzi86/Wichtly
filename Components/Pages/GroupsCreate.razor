@@ -48,32 +48,23 @@
         if (user == null)
             return;
 
-        bool isAdmin = await UserManager.IsInRoleAsync(user, "Admin");
-
-        // Creator nur setzen wenn kein Admin
-        if (!isAdmin)
-        {
-            groupModel.CreatedByUserId = userId;
-        }
+        // Creator setzen
+        groupModel.CreatedByUserId = userId;
 
         // InviteCode erzeugen
         groupModel.InviteCode = GenerateInviteCode();
 
         db.Groups.Add(groupModel);
-
         await db.SaveChangesAsync();
 
-        // Creator automatisch als Mitglied hinzufügen (nur wenn kein Admin)
-        if (!isAdmin)
+        // Creator immer Mitglied
+        db.GroupMembers.Add(new GroupMember
         {
-            db.GroupMembers.Add(new GroupMember
-            {
-                GroupId = groupModel.GroupId,
-                UserId = userId
-            });
+            GroupId = groupModel.GroupId,
+            UserId = userId
+        });
 
-            await db.SaveChangesAsync();
-        }
+        await db.SaveChangesAsync();
 
         Nav.NavigateTo($"/groups/{groupModel.GroupId}");
     }

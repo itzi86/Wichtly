@@ -153,6 +153,56 @@ else
         Auslosung
     </h5>
 
+    
+
+@if (isCreator || isAdmin)
+{
+    <button class="btn btn-warning mb-3"
+            @onclick="DrawLots">
+        🎲 Neu ziehen
+    </button>
+}
+
+@if (isAdmin && !isMember)
+{
+    <button class="btn btn-outline-primary mb-3"
+            @onclick="JoinGroup">
+        Selbst zur Gruppe hinzufügen
+    </button>
+}
+
+@if (isCreator || isAdmin)
+{
+    <button class="btn btn-warning mb-3"
+            @onclick="DrawLots">
+        🎲 Neu ziehen
+    </button>
+}
+
+@if (isAdmin && !isMember)
+{
+    <button class="btn btn-outline-primary mb-3"
+            @onclick="JoinGroup">
+        Selbst zur Gruppe hinzufügen
+    </button>
+}
+
+@if (isCreator || isAdmin)
+{
+    <button class="btn btn-warning mb-3"
+            @onclick="DrawLots">
+        🎲 Neu ziehen
+    </button>
+}
+
+@if (isAdmin && !isMember)
+{
+    <button class="btn btn-outline-primary mb-3"
+            @onclick="JoinGroup">
+        Selbst zur Gruppe hinzufügen
+    </button>
+}
+
     @if (isAdmin && !isMember)
     {
         <button class="btn btn-outline-primary mb-3"
