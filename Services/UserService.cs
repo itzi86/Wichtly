@@ -3,40 +3,44 @@ using WichtelApp.Data;
 
 public class UserService
 {
-    private readonly ApplicationDbContext _db;
+    private readonly IDbContextFactory<ApplicationDbContext> _dbFactory;
 
-    public UserService(ApplicationDbContext db)
+    public UserService(IDbContextFactory<ApplicationDbContext> dbFactory)
     {
-        _db = db;
+        _dbFactory = dbFactory;
     }
 
     public async Task<List<ApplicationUser>> GetUsersAsync()
     {
-        return await _db.Users.ToListAsync();
+        using var db = await _dbFactory.CreateDbContextAsync();
+
+        return await db.Users.ToListAsync();
     }
 
     public async Task DeleteUserAsync(string userId)
     {
-        var memberships = _db.GroupMembers
+        using var db = await _dbFactory.CreateDbContextAsync();
+
+        var memberships = db.GroupMembers
             .Where(x => x.UserId == userId);
 
-        _db.GroupMembers.RemoveRange(memberships);
+        db.GroupMembers.RemoveRange(memberships);
 
-        var draws = _db.DrawResults
+        var draws = db.DrawResults
             .Where(x => x.GiverUserId == userId || x.ReceiverUserId == userId);
 
-        _db.DrawResults.RemoveRange(draws);
+        db.DrawResults.RemoveRange(draws);
 
-        var wishes = _db.Wishes
+        var wishes = db.Wishes
             .Where(x => x.UserId == userId);
 
-        _db.Wishes.RemoveRange(wishes);
+        db.Wishes.RemoveRange(wishes);
 
-        var user = await _db.Users.FindAsync(userId);
+        var user = await db.Users.FindAsync(userId);
 
         if (user != null)
-            _db.Users.Remove(user);
+            db.Users.Remove(user);
 
-        await _db.SaveChangesAsync();
+        await db.SaveChangesAsync();
     }
 }

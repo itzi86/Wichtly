@@ -1,13 +1,12 @@
 ﻿@page "/groups/create"
 @rendermode InteractiveServer
 
+@using Microsoft.EntityFrameworkCore
 @using WichtelApp.Data
-@using Microsoft.AspNetCore.Identity
 
-@inject ApplicationDbContext Db
+@inject IDbContextFactory<ApplicationDbContext> DbFactory
+@inject UserContextService UserContext
 @inject NavigationManager Nav
-@inject UserManager<ApplicationUser> UserManager
-@inject AuthenticationStateProvider AuthStateProvider
 
 <h3>Neue Gruppe erstellen</h3>
 
@@ -34,30 +33,28 @@
 
     async Task SaveGroup()
     {
-        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
-        var user = await UserManager.GetUserAsync(authState.User);
+        var userId = await UserContext.GetUserIdAsync();
 
-        if (user == null)
+        if (userId == null)
             return;
 
-        groupModel.CreatedByUserId = user.Id;
+        groupModel.CreatedByUserId = userId;
 
         // InviteCode erzeugen
         groupModel.InviteCode = GenerateInviteCode();
 
-        Db.Groups.Add(groupModel);
-        await Db.SaveChangesAsync();
+        using var db = await DbFactory.CreateDbContextAsync();
 
+        db.Groups.Add(groupModel);
 
         // ⭐ Creator automatisch als Mitglied hinzufügen
-        Db.GroupMembers.Add(new GroupMember
+        db.GroupMembers.Add(new GroupMember
         {
-            GroupId = groupModel.GroupId,
-            UserId = user.Id
+            Group = groupModel,
+            UserId = userId
         });
 
-        await Db.SaveChangesAsync();
-
+        await db.SaveChangesAsync();
 
         Nav.NavigateTo($"/groups/{groupModel.GroupId}");
     }

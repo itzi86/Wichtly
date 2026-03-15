@@ -7,10 +7,11 @@
 @using Microsoft.EntityFrameworkCore
 @using WichtelApp.Data
 
-@inject ApplicationDbContext Db
+@inject IDbContextFactory<ApplicationDbContext> DbFactory
 @inject NavigationManager Nav
 @inject UserManager<ApplicationUser> UserManager
 @inject AuthenticationStateProvider AuthStateProvider
+@inject UserContextService UserContext
 @inject IJSRuntime JS
 @inject DrawService DrawService
 
@@ -110,7 +111,7 @@ else
                                     </span>
                                 }
 
-                                @if (m.UserId == currentUser?.Id || isCreator || isAdmin)
+                                @if (m.UserId == currentUserId || isCreator || isAdmin)
                                 {
                                     <button class="btn btn-sm btn-outline-primary"
                                             @onclick="() => EditMember(m)">
@@ -302,104 +303,111 @@ else
     private List<DrawResult> drawResults = new();
 
     private string? selectedUserId;
-    private ApplicationUser? currentUser;
+    string? currentUserId;
 
     bool showMySecret = false;
 
     protected override async Task OnInitializedAsync()
+{
+    var authState =
+        await AuthStateProvider.GetAuthenticationStateAsync();
+
+    var userId =
+        authState.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+    if (userId == null)
     {
-        var authState =
-            await AuthStateProvider.GetAuthenticationStateAsync();
-
-        currentUser =
-            await UserManager.GetUserAsync(authState.User);
-
-        if (currentUser == null)
-        {
-            Nav.NavigateTo("/Account/Login");
-            return;
-        }
-
-        isAdmin =
-            await UserManager.IsInRoleAsync(currentUser, "Admin");
-
-        isMember =
-            await Db.GroupMembers
-                .AnyAsync(m =>
-                    m.GroupId == GroupId &&
-                    m.UserId == currentUser.Id);
-
-        if (!isMember && !isAdmin)
-        {
-            accessDenied = true;
-            return;
-        }
-
-        group =
-            await Db.Groups
-                .FirstOrDefaultAsync(g => g.GroupId == GroupId);
-
-        if (group == null)
-        {
-            Nav.NavigateTo("/groups");
-            return;
-        }
-
-        isCreator =
-            group.CreatedByUserId == currentUser.Id;
-
-        members =
-            await Db.GroupMembers
-                .Where(m => m.GroupId == GroupId)
-                .Include(m => m.User)
-                .ToListAsync();
-
-        drawResults =
-            await Db.DrawResults
-                .Where(d => d.GroupId == GroupId)
-                .Include(d => d.GiverUser)
-                .Include(d => d.ReceiverUser)
-                .ToListAsync();
-
-        await LoadAvailableUsers();
+        Nav.NavigateTo("/Account/Login");
+        return;
     }
+
+    currentUserId = userId;
+
+    using var db = await DbFactory.CreateDbContextAsync();
+
+    // Rolle prüfen
+    isAdmin = authState.User.IsInRole("Admin");
+
+    // Mitglied prüfen
+    isMember =
+        await db.GroupMembers
+            .AnyAsync(m =>
+                m.GroupId == GroupId &&
+                m.UserId == userId);
+
+    if (!isMember && !isAdmin)
+    {
+        accessDenied = true;
+        return;
+    }
+
+    group =
+        await db.Groups
+            .FirstOrDefaultAsync(g => g.GroupId == GroupId);
+
+    if (group == null)
+    {
+        Nav.NavigateTo("/groups");
+        return;
+    }
+
+    isCreator =
+        group.CreatedByUserId == userId;
+
+    members =
+        await db.GroupMembers
+            .Where(m => m.GroupId == GroupId)
+            .Include(m => m.User)
+            .ToListAsync();
+
+    drawResults =
+        await db.DrawResults
+            .Where(d => d.GroupId == GroupId)
+            .Include(d => d.GiverUser)
+            .Include(d => d.ReceiverUser)
+            .ToListAsync();
+
+    await LoadAvailableUsers();
+}
 
     async Task LoadAvailableUsers()
-    {
-        var allUsers =
-            await UserManager.Users.ToListAsync();
+{
+    using var db = await DbFactory.CreateDbContextAsync();
 
-        availableUsers =
-            allUsers
-                .Where(u =>
-                    !members.Any(m =>
-                        m.UserId == u.Id))
-                .ToList();
-    }
+    var memberIds = members
+        .Select(m => m.UserId)
+        .ToList();
+
+    availableUsers = await db.Users
+        .Where(u => !memberIds.Contains(u.Id))
+        .ToListAsync();
+}
 
     async Task AddMember()
     {
         if (string.IsNullOrWhiteSpace(selectedUserId))
             return;
 
+        using var db = await DbFactory.CreateDbContextAsync();
+
         var exists =
-            await Db.GroupMembers.AnyAsync(m =>
+            await db.GroupMembers.AnyAsync(m =>
                 m.GroupId == GroupId &&
                 m.UserId == selectedUserId);
 
         if (exists)
             return;
 
-        Db.GroupMembers.Add(new GroupMember
+        db.GroupMembers.Add(new GroupMember
         {
             GroupId = GroupId,
             UserId = selectedUserId
         });
 
-        await Db.SaveChangesAsync();
+        await db.SaveChangesAsync();
 
         members =
-            await Db.GroupMembers
+            await db.GroupMembers
                 .Where(m => m.GroupId == GroupId)
                 .Include(m => m.User)
                 .ToListAsync();
@@ -419,8 +427,10 @@ else
         if (!confirm)
             return;
 
+            using var db = await DbFactory.CreateDbContextAsync();
+
         var member =
-            await Db.GroupMembers
+            await db.GroupMembers
                 .FirstOrDefaultAsync(m =>
                     m.GroupId == GroupId &&
                     m.UserId == userId);
@@ -428,12 +438,12 @@ else
         if (member == null)
             return;
 
-        Db.GroupMembers.Remove(member);
+        db.GroupMembers.Remove(member);
 
-        await Db.SaveChangesAsync();
+        await db.SaveChangesAsync();
 
         members =
-            await Db.GroupMembers
+            await db.GroupMembers
                 .Where(m => m.GroupId == GroupId)
                 .Include(m => m.User)
                 .ToListAsync();
@@ -452,7 +462,7 @@ else
 
     bool CanSeeAddress(GroupMember member)
     {
-        if (member.UserId == currentUser?.Id)
+        if (member.UserId == currentUserId)
             return true;
 
         if (isCreator || isAdmin)
@@ -477,24 +487,36 @@ else
 
     async Task DrawLots()
     {
-        var confirm = await JS.InvokeAsync<bool>(
-            "confirm",
-            "Neue Auslosung durchführen? Alte Ergebnisse werden gelöscht.");
 
-        if (!confirm)
+        if (members.Count < 2)
+        {
+            await JS.InvokeVoidAsync("alert", "Mindestens 2 Mitglieder erforderlich.");
             return;
+        }
+
+        if (drawResults.Any())
+        {
+            var confirm = await JS.InvokeAsync<bool>(
+                "confirm",
+                "Es existiert bereits eine Auslosung. Wirklich neu ziehen?");
+
+            if (!confirm)
+                return;
+        }
 
         await DrawService.DrawGroupAsync(GroupId);
 
+        using var db = await DbFactory.CreateDbContextAsync();
+
         drawResults =
-            await Db.DrawResults
+            await db.DrawResults
                 .Where(d => d.GroupId == GroupId)
                 .Include(d => d.GiverUser)
                 .Include(d => d.ReceiverUser)
                 .ToListAsync();
     }
 
-        IEnumerable<DrawResult> VisibleDrawResults()
+    IEnumerable<DrawResult> VisibleDrawResults()
     {
         // Admins und Creator sehen alles
         if (isAdmin || isCreator)
@@ -502,13 +524,13 @@ else
 
         // Normaler User sieht nur seinen eigenen Wichtel
         return drawResults
-            .Where(d => d.GiverUserId == currentUser?.Id);
+            .Where(d => d.GiverUserId == currentUserId);
     }
 
     DrawResult? MyDraw()
     {
         return drawResults
-            .FirstOrDefault(d => d.GiverUserId == currentUser?.Id);
+            .FirstOrDefault(d => d.GiverUserId == currentUserId);
     }
 
 

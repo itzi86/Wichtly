@@ -5,10 +5,9 @@
 @using Microsoft.AspNetCore.Identity
 @using Microsoft.EntityFrameworkCore
 
-@inject ApplicationDbContext Db
+@inject IDbContextFactory<ApplicationDbContext> DbFactory
 @inject NavigationManager Nav
-@inject AuthenticationStateProvider AuthStateProvider
-@inject UserManager<ApplicationUser> UserManager
+@inject UserContextService UserContext
 @inject IJSRuntime JS
 
 <h3 class="mb-4">
@@ -115,14 +114,15 @@
 
     protected override async Task OnInitializedAsync()
     {
-        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
-        var user = await UserManager.GetUserAsync(authState.User);
+        var userId = await UserContext.GetUserIdAsync();
 
-        if (user == null)
+        if (userId == null)
             return;
 
-        groups = await Db.Groups
-            .Where(g => g.Members.Any(m => m.UserId == user.Id))
+        using var db = await DbFactory.CreateDbContextAsync();
+
+        groups = await db.Groups
+            .Where(g => g.Members.Any(m => m.UserId == userId))
             .Include(g => g.Members)
             .ToListAsync();
     }

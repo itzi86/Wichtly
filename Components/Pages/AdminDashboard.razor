@@ -7,7 +7,7 @@
 @using WichtelApp.Data
 @using Microsoft.EntityFrameworkCore
 
-@inject ApplicationDbContext Db
+@inject IDbContextFactory<ApplicationDbContext> DbFactory
 @inject GroupService GroupService
 @inject DrawService DrawService
 @inject UserService UserService
@@ -774,7 +774,9 @@
             return;
         }
 
-        var exists = await Db.GroupMembers
+        using var db = await DbFactory.CreateDbContextAsync();
+
+        var exists = await db.GroupMembers
             .AnyAsync(m => m.GroupId == groupId && m.UserId == selectedUserId);
 
         if (exists)
@@ -783,13 +785,13 @@
             return;
         }
 
-        Db.GroupMembers.Add(new GroupMember
+        db.GroupMembers.Add(new GroupMember
         {
             GroupId = groupId,
             UserId = selectedUserId
         });
 
-        await Db.SaveChangesAsync();
+        await db.SaveChangesAsync();
 
         groups = await GroupService.GetGroupsAsync();
 
@@ -805,15 +807,17 @@
         if (!confirm)
             return;
 
-        var member = await Db.GroupMembers
+        using var db = await DbFactory.CreateDbContextAsync();
+
+        var member = await db.GroupMembers
             .FirstOrDefaultAsync(m => m.GroupId == groupId && m.UserId == userId);
 
         if (member == null)
             return;
 
-        Db.GroupMembers.Remove(member);
+        db.GroupMembers.Remove(member);
 
-        await Db.SaveChangesAsync();
+        await db.SaveChangesAsync();
 
         groups = await GroupService.GetGroupsAsync();
     }
