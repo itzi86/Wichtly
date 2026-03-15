@@ -428,6 +428,20 @@ else
     await LoadAvailableUsers();
 }
 
+string DisplayName(ApplicationUser? user, GroupMember? member = null)
+{
+    if (member != null && !string.IsNullOrWhiteSpace(member.RealName))
+        return member.RealName;
+
+    if (user != null && !string.IsNullOrWhiteSpace(user.FullName))
+        return user.FullName;
+
+    if (user != null && !string.IsNullOrWhiteSpace(user.UserName))
+        return user.UserName;
+
+    return user?.Email ?? "Unbekannt";
+}
+
     async Task LoadAvailableUsers()
 {
     using var db = await DbFactory.CreateDbContextAsync();
