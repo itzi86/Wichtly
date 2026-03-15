@@ -9,7 +9,7 @@
 @inject SignInManager<ApplicationUser> SignInManager
 @inject IdentityUserAccessor UserAccessor
 @inject IdentityRedirectManager RedirectManager
-@inject ApplicationDbContext Db
+@inject IDbContextFactory<ApplicationDbContext> DbFactory
 @inject IJSRuntime JS
 
 <PageTitle>Profile</PageTitle>
@@ -301,7 +301,9 @@
 
         await UserManager.UpdateAsync(user);
 
-        var memberships = await Db.GroupMembers
+        using var db = await DbFactory.CreateDbContextAsync();
+
+        var memberships = await db.GroupMembers
             .Where(m => m.UserId == user.Id)
             .ToListAsync();
 
@@ -314,7 +316,7 @@
             m.Country = user.Country;
         }
 
-        await Db.SaveChangesAsync();
+        await db.SaveChangesAsync();
 
         await SignInManager.RefreshSignInAsync(user);
 

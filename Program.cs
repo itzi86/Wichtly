@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using WichtelApp.Components;
 using WichtelApp.Components.Account;
 using WichtelApp.Data;
+using WichtelApp.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -18,6 +19,7 @@ builder.Services.AddScoped<AuthenticationStateProvider, IdentityRevalidatingAuth
 builder.Services.AddScoped<GroupService>();
 builder.Services.AddScoped<DrawService>();
 builder.Services.AddScoped<UserService>();
+builder.Services.AddScoped<UserContextService>();
 builder.Services.AddAuthorizationCore();
 
 builder.Services.AddAuthentication(options =>
@@ -31,8 +33,16 @@ builder.Services.AddAuthentication(options =>
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
 
+connectionString =
+"Host=dpg-d6ovac95pdvs739o19og-a.frankfurt-postgres.render.com;Port=5432;Database=wichtly_db;Username=wichtly_db_user;Password=NYxZGfyI5JOiQkd5HVuJVsQ1xfKs8jT5;Ssl Mode=Require";
+
+Console.WriteLine("ConnectionString:");
+Console.WriteLine(connectionString);
+
+Console.WriteLine("ConnectionString: " + connectionString);
+
 // DbContext
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
+builder.Services.AddDbContextFactory<ApplicationDbContext>(options =>
     options.UseNpgsql(connectionString));
 
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
@@ -49,12 +59,15 @@ builder.Services.AddSingleton<IEmailSender<ApplicationUser>, IdentityNoOpEmailSe
 var app = builder.Build();
 
 
+
 // Migration and seeding
 using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;
 
-    var db = services.GetRequiredService<ApplicationDbContext>();
+    var dbFactory = services.GetRequiredService<IDbContextFactory<ApplicationDbContext>>();
+    using var db = dbFactory.CreateDbContext();
+
     db.Database.Migrate();
 
     var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();

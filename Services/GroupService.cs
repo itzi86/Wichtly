@@ -3,16 +3,18 @@ using WichtelApp.Data;
 
 public class GroupService
 {
-    private readonly ApplicationDbContext _db;
+    private readonly IDbContextFactory<ApplicationDbContext> _dbFactory;
 
-    public GroupService(ApplicationDbContext db)
+    public GroupService(IDbContextFactory<ApplicationDbContext> dbFactory)
     {
-        _db = db;
+        _dbFactory = dbFactory;
     }
 
     public async Task<List<Group>> GetGroupsAsync()
     {
-        return await _db.Groups
+        using var db = await _dbFactory.CreateDbContextAsync();
+
+        return await db.Groups
             .Include(g => g.Members)
             .ThenInclude(m => m.User)
             .OrderBy(g => g.Name)
@@ -21,7 +23,9 @@ public class GroupService
 
     public async Task<Group?> GetGroupAsync(int id)
     {
-        return await _db.Groups
+        using var db = await _dbFactory.CreateDbContextAsync();
+
+        return await db.Groups
             .Include(g => g.Members)
             .ThenInclude(m => m.User)
             .FirstOrDefaultAsync(g => g.GroupId == id);
@@ -29,21 +33,23 @@ public class GroupService
 
     public async Task DeleteGroupAsync(int groupId)
     {
-        var members = _db.GroupMembers
+        using var db = await _dbFactory.CreateDbContextAsync();
+
+        var members = db.GroupMembers
             .Where(x => x.GroupId == groupId);
 
-        _db.GroupMembers.RemoveRange(members);
+        db.GroupMembers.RemoveRange(members);
 
-        var draws = _db.DrawResults
+        var draws = db.DrawResults
             .Where(x => x.GroupId == groupId);
 
-        _db.DrawResults.RemoveRange(draws);
+        db.DrawResults.RemoveRange(draws);
 
-        var group = await _db.Groups.FindAsync(groupId);
+        var group = await db.Groups.FindAsync(groupId);
 
         if (group != null)
-            _db.Groups.Remove(group);
+            db.Groups.Remove(group);
 
-        await _db.SaveChangesAsync();
+        await db.SaveChangesAsync();
     }
 }

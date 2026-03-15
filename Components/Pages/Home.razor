@@ -1,14 +1,16 @@
 ﻿@page "/"
 @rendermode InteractiveServer
 
-@using Microsoft.AspNetCore.Components.Authorization
+@* @using Microsoft.AspNetCore.Components.Authorization *@
 @using Microsoft.EntityFrameworkCore
 @using Microsoft.AspNetCore.Identity
 @using WichtelApp.Data
+@using WichtelApp.Services
 
-@inject ApplicationDbContext Db
-@inject UserManager<ApplicationUser> UserManager
-@inject AuthenticationStateProvider AuthStateProvider
+@inject IDbContextFactory<ApplicationDbContext> DbFactory
+@inject UserContextService UserContext
+@* @inject UserManager<ApplicationUser> UserManager *@
+@* @inject AuthenticationStateProvider AuthStateProvider *@
 @inject NavigationManager Nav
 
 <h3 class="mb-4">
@@ -213,25 +215,23 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
-        var user = await UserManager.GetUserAsync(authState.User);
+        var userId = await UserContext.GetUserIdAsync();
 
-        if (user == null)
-        {
-            isLoggedIn = false;
+        isLoggedIn = userId != null;
+
+        if (!isLoggedIn)
             return;
-        }
 
-        isLoggedIn = true;
+        using var db = await DbFactory.CreateDbContextAsync();
 
-        groupCount = await Db.GroupMembers
-            .CountAsync(x => x.UserId == user.Id);
+        groupCount = await db.GroupMembers
+            .CountAsync(x => x.UserId == userId);
 
-        wishCount = await Db.Wishes
-            .CountAsync(x => x.UserId == user.Id);
+        wishCount = await db.Wishes
+            .CountAsync(x => x.UserId == userId);
 
-        drawCount = await Db.DrawResults
-            .CountAsync(x => x.GiverUserId == user.Id);
+        drawCount = await db.DrawResults
+            .CountAsync(x => x.GiverUserId == userId);
     }
 
 

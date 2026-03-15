@@ -5,7 +5,7 @@
 @using Microsoft.EntityFrameworkCore
 @using Microsoft.AspNetCore.Identity
 
-@inject ApplicationDbContext Db
+@inject IDbContextFactory<ApplicationDbContext> DbFactory
 @inject UserManager<ApplicationUser> UserManager
 @inject AuthenticationStateProvider AuthStateProvider
 @inject NavigationManager Nav
@@ -35,8 +35,11 @@ else
 
     protected override async Task OnInitializedAsync()
     {
+
+        using var db = await DbFactory.CreateDbContextAsync();
+
         // Gruppe laden
-        group = await Db.Groups
+        group = await db.Groups
             .FirstOrDefaultAsync(g => g.InviteCode == Code);
 
         // User holen
@@ -62,18 +65,20 @@ else
         if (group == null)
             return;
 
-        var exists = await Db.GroupMembers
+        using var db = await DbFactory.CreateDbContextAsync();
+
+        var exists = await db.GroupMembers
             .AnyAsync(m => m.GroupId == group.GroupId && m.UserId == user.Id);
 
         if (!exists)
         {
-            Db.GroupMembers.Add(new GroupMember
+            db.GroupMembers.Add(new GroupMember
             {
                 GroupId = group.GroupId,
                 UserId = user.Id
             });
 
-            await Db.SaveChangesAsync();
+            await db.SaveChangesAsync();
         }
 
         Nav.NavigateTo($"/groups/{group.GroupId}");

@@ -335,9 +335,9 @@ namespace WichtelApp.Migrations
                     b.ToTable("Groups");
                 });
 
-            modelBuilder.Entity("WichtelApp.Data.WichtelApp.Data.Wish", b =>
-                {
-                    b.Property<int>("WishId")
+            modelBuilder.Entity("WichtelApp.Data.Wish", b =>
+            {
+                b.Property<int>("WishId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer");
 
@@ -472,8 +472,8 @@ namespace WichtelApp.Migrations
                     b.Navigation("CreatedByUser");
                 });
 
-            modelBuilder.Entity("WichtelApp.Data.WichtelApp.Data.Wish", b =>
-                {
+            modelBuilder.Entity("WichtelApp.Data.Wish", b =>
+            {
                     b.HasOne("WichtelApp.Data.ApplicationUser", "User")
                         .WithMany("Wishes")
                         .HasForeignKey("UserId")

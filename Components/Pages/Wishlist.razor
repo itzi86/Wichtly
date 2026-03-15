@@ -4,11 +4,13 @@
 @using WichtelApp.Data
 @using Microsoft.EntityFrameworkCore
 @using Microsoft.AspNetCore.Identity
-@using WichtelApp.Data.WichtelApp.Data
+@using WichtelApp.Data
+@using System.Security.Claims
+@using WichtelApp.Services
 
-@inject ApplicationDbContext Db
-@inject UserManager<ApplicationUser> UserManager
+@inject IDbContextFactory<ApplicationDbContext> DbFactory
 @inject AuthenticationStateProvider AuthStateProvider
+@inject UserContextService UserContext
 
 <h3>Meine Wunschliste</h3>
 
@@ -47,28 +49,36 @@
     protected override async Task OnInitializedAsync()
     {
         var authState = await AuthStateProvider.GetAuthenticationStateAsync();
-        var user = await UserManager.GetUserAsync(authState.User);
 
-        if (user == null)
+        var userId =
+            authState.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+        if (userId == null)
             return;
 
-        wishes = await Db.Wishes
-            .Where(w => w.UserId == user.Id)
+        using var db = await DbFactory.CreateDbContextAsync();
+
+        wishes = await db.Wishes
+            .Where(w => w.UserId == userId)
             .ToListAsync();
     }
 
     async Task AddWish()
     {
         var authState = await AuthStateProvider.GetAuthenticationStateAsync();
-        var user = await UserManager.GetUserAsync(authState.User);
 
-        if (user == null)
+        var userId =
+            authState.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+        if (userId == null)
             return;
 
-        newWish.UserId = user.Id;
+        using var db = await DbFactory.CreateDbContextAsync();
 
-        Db.Wishes.Add(newWish);
-        await Db.SaveChangesAsync();
+        newWish.UserId = userId;
+
+        db.Wishes.Add(newWish);
+        await db.SaveChangesAsync();
 
         wishes.Add(newWish);
         newWish = new Wish();

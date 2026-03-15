@@ -6,7 +6,7 @@
 @using Microsoft.EntityFrameworkCore
 @using WichtelApp.Data
 
-@inject ApplicationDbContext Db
+@inject IDbContextFactory<ApplicationDbContext> DbFactory
 @inject IJSRuntime JS
 
 <h3>Gruppen Verwaltung</h3>
@@ -105,7 +105,9 @@ else
 
     async Task LoadGroups()
     {
-        groups = await Db.Groups
+        using var db = await DbFactory.CreateDbContextAsync();
+
+        groups = await db.Groups
             .Include(g => g.Members)
                 .ThenInclude(m => m.User)
             .Select(g => new GroupView
@@ -134,13 +136,15 @@ else
         if (!confirm)
             return;
 
-        var draws = await Db.DrawResults
+        using var db = await DbFactory.CreateDbContextAsync();
+
+        var draws = await db.DrawResults
             .Where(d => d.GroupId == groupId)
             .ToListAsync();
 
-        Db.DrawResults.RemoveRange(draws);
+        db.DrawResults.RemoveRange(draws);
 
-        await Db.SaveChangesAsync();
+        await db.SaveChangesAsync();
     }
 
     async Task DeleteGroup(int groupId)
@@ -151,33 +155,37 @@ else
         if (!confirm)
             return;
 
-        var group = await Db.Groups.FindAsync(groupId);
+        using var db = await DbFactory.CreateDbContextAsync();
+
+        var group = await db.Groups.FindAsync(groupId);
 
         if (group == null)
             return;
 
-        var members = await Db.GroupMembers
+        var members = await db.GroupMembers
             .Where(m => m.GroupId == groupId)
             .ToListAsync();
 
-        Db.GroupMembers.RemoveRange(members);
+        db.GroupMembers.RemoveRange(members);
 
-        var draws = await Db.DrawResults
+        var draws = await db.DrawResults
             .Where(d => d.GroupId == groupId)
             .ToListAsync();
 
-        Db.DrawResults.RemoveRange(draws);
+        db.DrawResults.RemoveRange(draws);
 
-        Db.Groups.Remove(group);
+        db.Groups.Remove(group);
 
-        await Db.SaveChangesAsync();
+        await db.SaveChangesAsync();
 
         await LoadGroups();
     }
 
     async Task RemoveMember(int groupId, string userId)
     {
-        var member = await Db.GroupMembers
+        using var db = await DbFactory.CreateDbContextAsync();
+
+        var member = await db.GroupMembers
             .FirstOrDefaultAsync(m =>
                 m.GroupId == groupId &&
                 m.UserId == userId);
@@ -185,16 +193,18 @@ else
         if (member == null)
             return;
 
-        Db.GroupMembers.Remove(member);
+        db.GroupMembers.Remove(member);
 
-        await Db.SaveChangesAsync();
+        await db.SaveChangesAsync();
 
         await LoadGroups();
     }
 
     async Task RegenerateInvite(GroupView group)
     {
-        var dbGroup = await Db.Groups.FindAsync(group.GroupId);
+        using var db = await DbFactory.CreateDbContextAsync();
+
+        var dbGroup = await db.Groups.FindAsync(group.GroupId);
 
         if (dbGroup == null)
             return;
@@ -204,7 +214,7 @@ else
             .Substring(0, 6)
             .ToUpper();
 
-        await Db.SaveChangesAsync();
+        await db.SaveChangesAsync();
 
         await LoadGroups();
     }

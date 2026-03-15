@@ -3,11 +3,11 @@ using WichtelApp.Data;
 
 public class DrawService
 {
-    private readonly ApplicationDbContext _db;
+    private readonly IDbContextFactory<ApplicationDbContext> _dbFactory;
 
-    public DrawService(ApplicationDbContext db)
+    public DrawService(IDbContextFactory<ApplicationDbContext> dbFactory)
     {
-        _db = db;
+        _dbFactory = dbFactory;
     }
 
     // =========================================
@@ -16,7 +16,9 @@ public class DrawService
 
     public async Task<List<DrawResult>> GetDrawsAsync()
     {
-        return await _db.DrawResults
+        using var db = await _dbFactory.CreateDbContextAsync();
+
+        return await db.DrawResults
             .Include(d => d.Group)
             .Include(d => d.GiverUser)
             .Include(d => d.ReceiverUser)
@@ -29,13 +31,15 @@ public class DrawService
 
     public async Task ResetDrawAsync(int groupId)
     {
-        var results = await _db.DrawResults
+        using var db = await _dbFactory.CreateDbContextAsync();
+
+        var results = await db.DrawResults
             .Where(x => x.GroupId == groupId)
             .ToListAsync();
 
-        _db.DrawResults.RemoveRange(results);
+        db.DrawResults.RemoveRange(results);
 
-        await _db.SaveChangesAsync();
+        await db.SaveChangesAsync();
     }
 
     // =========================================
@@ -45,7 +49,9 @@ public class DrawService
 
     public async Task DrawGroupAsync(int groupId)
     {
-        var members = await _db.GroupMembers
+        using var db = await _dbFactory.CreateDbContextAsync();
+
+        var members = await db.GroupMembers
             .Where(m => m.GroupId == groupId)
             .ToListAsync();
 
@@ -67,16 +73,16 @@ public class DrawService
             .Any(x => x.First.UserId == x.Second.UserId));
 
         // Remove old draw
-        var oldResults = await _db.DrawResults
+        var oldResults = await db.DrawResults
             .Where(d => d.GroupId == groupId)
             .ToListAsync();
 
-        _db.DrawResults.RemoveRange(oldResults);
+        db.DrawResults.RemoveRange(oldResults);
 
         // Create new draw
         for (int i = 0; i < members.Count; i++)
         {
-            _db.DrawResults.Add(new DrawResult
+            db.DrawResults.Add(new DrawResult
             {
                 GroupId = groupId,
                 GiverUserId = members[i].UserId,
@@ -84,6 +90,6 @@ public class DrawService
             });
         }
 
-        await _db.SaveChangesAsync();
+        await db.SaveChangesAsync();
     }
 }
