@@ -1,6 +1,7 @@
 ﻿@page "/groups/create"
 @rendermode InteractiveServer
 
+@using Microsoft.AspNetCore.Identity
 @using Microsoft.EntityFrameworkCore
 @using WichtelApp.Data
 @using WichtelApp.Services
@@ -8,6 +9,7 @@
 @inject IDbContextFactory<ApplicationDbContext> DbFactory
 @inject UserContextService UserContext
 @inject NavigationManager Nav
+@inject UserManager<ApplicationUser> UserManager
 
 <h3>Neue Gruppe erstellen</h3>
 
@@ -39,23 +41,39 @@
         if (userId == null)
             return;
 
-        groupModel.CreatedByUserId = userId;
+        using var db = await DbFactory.CreateDbContextAsync();
+
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId);
+
+        if (user == null)
+            return;
+
+        bool isAdmin = await UserManager.IsInRoleAsync(user, "Admin");
+
+        // Creator nur setzen wenn kein Admin
+        if (!isAdmin)
+        {
+            groupModel.CreatedByUserId = userId;
+        }
 
         // InviteCode erzeugen
         groupModel.InviteCode = GenerateInviteCode();
 
-        using var db = await DbFactory.CreateDbContextAsync();
-
         db.Groups.Add(groupModel);
 
-        // ⭐ Creator automatisch als Mitglied hinzufügen
-        db.GroupMembers.Add(new GroupMember
-        {
-            Group = groupModel,
-            UserId = userId
-        });
-
         await db.SaveChangesAsync();
+
+        // Creator automatisch als Mitglied hinzufügen (nur wenn kein Admin)
+        if (!isAdmin)
+        {
+            db.GroupMembers.Add(new GroupMember
+            {
+                GroupId = groupModel.GroupId,
+                UserId = userId
+            });
+
+            await db.SaveChangesAsync();
+        }
 
         Nav.NavigateTo($"/groups/{groupModel.GroupId}");
     }

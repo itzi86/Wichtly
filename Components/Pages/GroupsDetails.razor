@@ -42,6 +42,12 @@ else
 
             <h5>@group.Name</h5>
 
+            @if (isAdmin && !isMember)
+{
+            <div class="alert alert-info mt-3">
+                Du bist Administrator dieser Anwendung, aber kein Mitglied dieser Gruppe.
+            </div>
+}
             @if (group.Budget != null)
             {
                 <div class="text-muted mb-3">
@@ -147,11 +153,11 @@ else
         Auslosung
     </h5>
 
-    @if (isCreator || isAdmin)
+    @if (isAdmin && !isMember)
     {
-        <button class="btn btn-warning mb-3"
-                @onclick="DrawLots">
-            🎲 Neu ziehen
+        <button class="btn btn-outline-primary mb-3"
+                @onclick="JoinGroup">
+            Selbst zur Gruppe hinzufügen
         </button>
     }
 
@@ -353,7 +359,8 @@ else
     }
 
     isCreator =
-        group.CreatedByUserId == userId;
+        group.CreatedByUserId != null &&
+        group.CreatedByUserId == currentUserId;
 
     members =
         await db.GroupMembers
@@ -417,6 +424,37 @@ else
 
         selectedUserId = null;
     }
+
+    async Task JoinGroup()
+{
+    if (currentUserId == null)
+        return;
+
+    using var db = await DbFactory.CreateDbContextAsync();
+
+    var exists = await db.GroupMembers
+        .AnyAsync(m => m.GroupId == GroupId && m.UserId == currentUserId);
+
+    if (exists)
+        return;
+
+    db.GroupMembers.Add(new GroupMember
+    {
+        GroupId = GroupId,
+        UserId = currentUserId
+    });
+
+    await db.SaveChangesAsync();
+
+    members = await db.GroupMembers
+        .Where(m => m.GroupId == GroupId)
+        .Include(m => m.User)
+        .ToListAsync();
+
+    isMember = true;
+
+    await LoadAvailableUsers();
+}
 
     async Task RemoveMember(string userId)
     {
@@ -528,11 +566,12 @@ else
             .Where(d => d.GiverUserId == currentUserId);
     }
 
-    DrawResult? MyDraw()
-    {
-        return drawResults
-            .FirstOrDefault(d => d.GiverUserId == currentUserId);
-    }
+        DrawResult? MyDraw()
+        {
+            if (!isMember)
+                return null;
 
-
+            return drawResults
+                .FirstOrDefault(d => d.GiverUserId == currentUserId);
+        }
 }
