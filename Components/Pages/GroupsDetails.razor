@@ -42,6 +42,27 @@ else
 
             <h5>@group.Name</h5>
 
+             @if (group != null)
+            {
+                <div class="mt-2">
+
+                    <button class="btn btn-outline-secondary btn-sm"
+                            @onclick="CopyInviteLink">
+
+                        <i class="bi bi-link-45deg"></i>
+                        Invite Link kopieren
+
+                    </button>
+
+                    <span class="text-muted ms-2 small">
+                        Code: @group.InviteCode
+                    </span>
+
+                </div>
+            }
+
+
+
             @if (isAdmin && !isMember)
 {
             <div class="alert alert-info mt-3">
@@ -637,5 +658,17 @@ string DisplayName(ApplicationUser? user, GroupMember? member = null)
 
             return drawResults
                 .FirstOrDefault(d => d.GiverUserId == currentUserId);
+        }
+
+        async Task CopyInviteLink()
+         {
+        if (group == null)
+            return;
+
+        var inviteLink = $"{Nav.BaseUri}join/{group.InviteCode}";
+
+        await JS.InvokeVoidAsync("navigator.clipboard.writeText", inviteLink);
+
+        await JS.InvokeVoidAsync("alert", "Invite-Link kopiert!");
         }
 }
