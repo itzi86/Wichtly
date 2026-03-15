@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using WichtelApp.Components;
 using WichtelApp.Components.Account;
 using WichtelApp.Data;
+using WichtelApp.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 

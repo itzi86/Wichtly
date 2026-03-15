@@ -1,6 +1,8 @@
 ﻿using Microsoft.AspNetCore.Components.Authorization;
 using System.Security.Claims;
 
+namespace WichtelApp.Services;
+
 public class UserContextService
 {
     private readonly AuthenticationStateProvider _authProvider;
