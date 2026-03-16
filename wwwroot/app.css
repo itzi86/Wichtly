@@ -646,3 +646,8 @@ INDEX / DASHBOARD
     font-size: 26px;
     margin-bottom: 8px;
 }
+
+.group-container {
+    max-width: 900px;
+    margin: auto;
+}
