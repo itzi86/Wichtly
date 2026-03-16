@@ -218,7 +218,13 @@ namespace WichtelApp.Migrations
                     b.Property<bool>("EmailConfirmed")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("FirstName")
+                        .HasColumnType("text");
+
                     b.Property<string>("FullName")
+                        .HasColumnType("text");
+
+                    b.Property<string>("LastName")
                         .HasColumnType("text");
 
                     b.Property<bool>("LockoutEnabled")
@@ -333,7 +339,7 @@ namespace WichtelApp.Migrations
                 });
 
             modelBuilder.Entity("WichtelApp.Data.Wish", b =>
-            {
+                {
                     b.Property<int>("WishId")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer");
@@ -470,7 +476,7 @@ namespace WichtelApp.Migrations
                 });
 
             modelBuilder.Entity("WichtelApp.Data.Wish", b =>
-            {
+                {
                     b.HasOne("WichtelApp.Data.ApplicationUser", "User")
                         .WithMany("Wishes")
                         .HasForeignKey("UserId")

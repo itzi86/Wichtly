@@ -1,0 +1,56 @@
+﻿@page "/join/{InviteCode}"
+
+@using Microsoft.EntityFrameworkCore
+@using WichtelApp.Data
+@using WichtelApp.Services
+
+@inject IDbContextFactory<ApplicationDbContext> DbFactory
+@inject UserContextService UserContext
+@inject NavigationManager Nav
+
+<h3>Gruppe beitreten...</h3>
+
+@code {
+
+    [Parameter]
+    public string InviteCode { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var userId = await UserContext.GetUserIdAsync();
+
+        if (userId == null)
+        {
+            Nav.NavigateTo("/Account/Login");
+            return;
+        }
+
+        using var db = await DbFactory.CreateDbContextAsync();
+
+        var group = await db.Groups
+            .FirstOrDefaultAsync(g => g.InviteCode == InviteCode);
+
+        if (group == null)
+        {
+            Nav.NavigateTo("/groups");
+            return;
+        }
+
+        var exists = await db.GroupMembers
+            .AnyAsync(m => m.GroupId == group.GroupId && m.UserId == userId);
+
+        if (!exists)
+        {
+            db.GroupMembers.Add(new GroupMember
+            {
+                GroupId = group.GroupId,
+                UserId = userId
+            });
+
+            await db.SaveChangesAsync();
+        }
+
+        Nav.NavigateTo($"/groups/{group.GroupId}");
+    }
+
+}

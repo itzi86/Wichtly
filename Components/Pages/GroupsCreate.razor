@@ -1,6 +1,7 @@
 ﻿@page "/groups/create"
 @rendermode InteractiveServer
 
+@using Microsoft.AspNetCore.Identity
 @using Microsoft.EntityFrameworkCore
 @using WichtelApp.Data
 @using WichtelApp.Services
@@ -8,6 +9,7 @@
 @inject IDbContextFactory<ApplicationDbContext> DbFactory
 @inject UserContextService UserContext
 @inject NavigationManager Nav
+@inject UserManager<ApplicationUser> UserManager
 
 <h3>Neue Gruppe erstellen</h3>
 
@@ -39,19 +41,26 @@
         if (userId == null)
             return;
 
+        using var db = await DbFactory.CreateDbContextAsync();
+
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId);
+
+        if (user == null)
+            return;
+
+        // Creator setzen
         groupModel.CreatedByUserId = userId;
 
         // InviteCode erzeugen
         groupModel.InviteCode = GenerateInviteCode();
 
-        using var db = await DbFactory.CreateDbContextAsync();
-
         db.Groups.Add(groupModel);
+        await db.SaveChangesAsync();
 
-        // ⭐ Creator automatisch als Mitglied hinzufügen
+        // Creator immer Mitglied
         db.GroupMembers.Add(new GroupMember
         {
-            Group = groupModel,
+            GroupId = groupModel.GroupId,
             UserId = userId
         });
 
