@@ -55,8 +55,14 @@
 
         <div class="col-md-3">
             <input class="form-control"
-                   placeholder="Full Name"
-                   @bind="newUserName" />
+                   placeholder="First Name"
+                   @bind="newUserFirstName" />
+        </div>
+
+        <div class="col-md-3">
+            <input class="form-control"
+                   placeholder="Last Name"
+                   @bind="newUserLastName" />
         </div>
 
         <div class="col-md-2">
@@ -150,16 +156,13 @@
 <!-- USER TABLE                                -->
 <!-- ========================================= -->
 
-<table class="table table-hover">
+<table class="table table-hover align-middle">
 
     <thead class="table-light">
-
         <tr>
-            <th>Email</th>
-            <th>Name</th>
-            <th>Actions</th>
+            <th>User</th>
+            <th style="width:120px;">Actions</th>
         </tr>
-
     </thead>
 
     <tbody>
@@ -168,32 +171,34 @@
         {
             <tr>
 
-                <td>@u.Email</td>
+                <td>
+                    <div>
+                        <b>@DisplayName(u)</b>
+                    </div>
 
-                <td>@u.UserName</td>
+                    <div class="text-muted small">
+                        @u.Email
+                    </div>
+                </td>
 
-                <td class="d-flex gap-2">
+                <td>
 
-                    <!-- Edit button -->
+                    <div class="d-flex gap-2">
 
-                    <button class="btn btn-outline-primary btn-sm"
-                            @onclick="() => EditUser(u)">
-
-                        <i class="bi bi-pencil"></i>
-
-                    </button>
-
-                    <!-- Delete button (cannot delete yourself) -->
-
-                    @if (u.Id != currentUserId)
-                    {
-                        <button class="btn btn-danger btn-sm"
-                                @onclick="() => DeleteUser(u.Id)">
-
-                            <i class="bi bi-trash"></i>
-
+                        <button class="btn btn-outline-primary btn-sm"
+                                @onclick="() => EditUser(u)">
+                            <i class="bi bi-pencil"></i>
                         </button>
-                    }
+
+                        @if (u.Id != currentUserId)
+                        {
+                            <button class="btn btn-danger btn-sm"
+                                    @onclick="() => DeleteUser(u.Id)">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        }
+
+                    </div>
 
                 </td>
 
@@ -223,10 +228,16 @@
 
             <div class="row g-2">
 
-                <div class="col-md-6">
+                <div class="col-md-3">
                     <input class="form-control"
-                           placeholder="Full Name"
-                           @bind="editModel.FullName" />
+                           placeholder="First Name"
+                           @bind="editModel.FirstName" />
+                </div>
+
+                <div class="col-md-3">
+                    <input class="form-control"
+                           placeholder="Last Name"
+                           @bind="editModel.LastName" />
                 </div>
 
                 <div class="col-md-6">
@@ -410,13 +421,11 @@
                                 {
                                     <li class="list-group-item d-flex justify-content-between">
 
-                                        @m.User?.UserName
+                                        @DisplayName(m.User)
 
                                         <button class="btn btn-sm btn-outline-danger"
                                                 @onclick="() => RemoveUserFromGroup(g.GroupId, m.UserId)">
-
                                             <i class="bi bi-x"></i>
-
                                         </button>
 
                                     </li>
@@ -442,11 +451,11 @@
 
                                             <i class="bi bi-gift-fill text-success me-2"></i>
 
-                                            <b>@d.GiverUser?.UserName</b>
+                                            <b>@DisplayName(d.GiverUser)</b>
 
                                             <span class="text-muted mx-1">→</span>
 
-                                            <b>@d.ReceiverUser?.UserName</b>
+                                            <b>@DisplayName(d.ReceiverUser)</b>
 
                                         </li>
                                     }
@@ -516,14 +525,14 @@
     private string? currentUserId;
     private string? selectedUserId;
 
-
     // =========================================
     // CREATE USER INPUT
     // =========================================
 
     private string? newUserEmail;
     private string? newUserPassword;
-    private string? newUserName;
+    private string? newUserFirstName;
+    private string? newUserLastName;
 
 
     // =========================================
@@ -578,11 +587,13 @@
             {
                 query = query.Where(u =>
                     (u.Email ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
-                    (u.UserName ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase));
+                    (u.UserName ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
+                    (u.FirstName ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase) ||
+                    (u.LastName ?? "").Contains(searchText, StringComparison.OrdinalIgnoreCase));
             }
 
             query = sortField == "Name"
-                ? query.OrderBy(u => u.UserName ?? "")
+                ? query.OrderBy(u => u.FirstName ?? "").ThenBy(u => u.LastName ?? "")
                 : query.OrderBy(u => u.Email ?? "");
 
             return query;
@@ -652,7 +663,8 @@
         {
             UserName = newUserEmail,
             Email = newUserEmail,
-            FullName = newUserName,
+            FirstName = newUserFirstName,
+            LastName = newUserLastName,
             EmailConfirmed = true
         };
 
@@ -670,7 +682,8 @@
 
         newUserEmail = "";
         newUserPassword = "";
-        newUserName = "";
+        newUserFirstName = "";
+        newUserLastName = "";
     }
 
 
@@ -731,7 +744,8 @@
         editModel = new ApplicationUser
         {
             Id = user.Id,
-            FullName = user.FullName,
+            FirstName = user.FirstName,
+            LastName = user.LastName,
             Street = user.Street,
             City = user.City,
             PostalCode = user.PostalCode,
@@ -748,7 +762,8 @@
         if (user == null)
             return;
 
-        user.FullName = editModel.FullName;
+        user.FirstName = editModel.FirstName;
+        user.LastName = editModel.LastName;
         user.Street = editModel.Street;
         user.City = editModel.City;
         user.PostalCode = editModel.PostalCode;
@@ -823,4 +838,14 @@
         groups = await GroupService.GetGroupsAsync();
     }
 
+    string DisplayName(ApplicationUser? u)
+    {
+        if (u == null)
+            return "User";
+
+        if (!string.IsNullOrWhiteSpace(u.FirstName))
+            return $"{u.FirstName} {u.LastName}".Trim();
+
+        return u.Email ?? "User";
+    }
 }
