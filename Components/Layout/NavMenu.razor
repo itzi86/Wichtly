@@ -6,8 +6,12 @@
 @inject UserContextService UserContext
 @inject NavigationManager Nav
 
+<button class="menu-toggle"
+        @onclick="ToggleMenu">
+    ☰
+</button>
 
-<div class="sidebar-container">
+<div class="sidebar-container @(menuOpen ? "open" : "")">
 
     <div class="sidebar-header">
         🎁 <span>Wichtly</span>
@@ -176,4 +180,13 @@
         }
     }
 
+}
+
+@code{
+    bool menuOpen = false;
+
+    void ToggleMenu()
+    {
+        menuOpen = !menuOpen;
+    }
 }

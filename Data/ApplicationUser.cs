@@ -10,6 +10,10 @@ namespace WichtelApp.Data
 
         public string? FullName { get; set; }
 
+        public string? LastName { get; set; }
+
+        public string? FullName { get; set; }   // kann später entfernt werden
+
         public string? Street { get; set; }
 
         public string? City { get; set; }
@@ -18,10 +22,10 @@ namespace WichtelApp.Data
 
         public string? Country { get; set; }
 
-        public ICollection<Group> CreatedGroups { get; set; }
-        public ICollection<GroupMember> GroupMemberships { get; set; }
-        public ICollection<DrawResult> GivenDraws { get; set; }
-        public ICollection<DrawResult> ReceivedDraws { get; set; }
-        public ICollection<Wish> Wishes { get; set; }
+        public ICollection<Group> CreatedGroups { get; set; } = new List<Group>();
+        public ICollection<GroupMember> GroupMemberships { get; set; } = new List<GroupMember>();
+        public ICollection<DrawResult> GivenDraws { get; set; } = new List<DrawResult>();
+        public ICollection<DrawResult> ReceivedDraws { get; set; } = new List<DrawResult>();
+        public ICollection<Wish> Wishes { get; set; } = new List<Wish>();
     }
 }

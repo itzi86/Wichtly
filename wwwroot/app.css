@@ -340,3 +340,128 @@ a,
         width: 100%;
     }
 }
+
+/* mobile menu button */
+
+.menu-toggle {
+    display: none;
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    z-index: 1000;
+    background: #0d6efd;
+    color: white;
+    border: none;
+    padding: 8px 12px;
+    border-radius: 6px;
+}
+
+
+/* mobile behaviour */
+
+@media (max-width: 768px) {
+
+    .menu-toggle {
+        display: block;
+    }
+
+    .sidebar-container {
+        position: fixed;
+        left: -260px;
+        top: 0;
+        height: 100%;
+        transition: left 0.3s;
+        z-index: 999;
+    }
+
+        .sidebar-container.open {
+            left: 0;
+        }
+}
+
+/* ======================================================
+17 MOBILE BOTTOM NAVIGATION
+====================================================== */
+
+.bottom-nav {
+    display: none;
+}
+
+@media (max-width:768px) {
+
+    /* Sidebar ausblenden */
+
+    .sidebar {
+        display: none;
+    }
+
+    /* Bottom Navigation */
+
+    .bottom-nav {
+        display: flex;
+        justify-content: space-around;
+        align-items: center;
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        height: 65px;
+        background: white;
+        border-top: 1px solid #e5e7eb;
+        box-shadow: 0 -3px 12px rgba(0,0,0,0.08);
+        z-index: 1000;
+    }
+
+    .bottom-nav-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        font-size: 11px;
+        text-decoration: none;
+        color: #6b7280;
+        width: 100%;
+        transition: all 0.25s ease;
+    }
+
+    .bottom-nav-item i {
+        font-size: 22px;
+        margin-bottom: 2px;
+        transition: transform 0.25s ease;
+    }
+
+    .bottom-nav-item.active {
+        color: #7c3aed;
+        font-weight: 600;
+    }
+
+    .bottom-nav-item i {
+        transition: transform 0.2s ease;
+    }
+
+    .bottom-nav-item.active i {
+        animation: navBounce 0.35s ease;
+        transform: scale(1.2);
+    }
+
+    @keyframes navBounce {
+
+        0% {
+            transform: scale(1);
+        }
+
+        40% {
+            transform: scale(1.35);
+        }
+
+        100% {
+            transform: scale(1.2);
+        }
+    }
+
+    /* Content Abstand wegen Bottom Nav */
+
+    .content {
+        padding-bottom: 90px;
+    }
+}

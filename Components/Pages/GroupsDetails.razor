@@ -42,6 +42,33 @@ else
 
             <h5>@group.Name</h5>
 
+             @if (group != null)
+            {
+                <div class="mt-2">
+
+                    <button class="btn btn-outline-secondary btn-sm"
+                            @onclick="CopyInviteLink">
+
+                        <i class="bi bi-link-45deg"></i>
+                        Invite Link kopieren
+
+                    </button>
+
+                    <span class="text-muted ms-2 small">
+                        Code: @group.InviteCode
+                    </span>
+
+                </div>
+            }
+
+
+
+            @if (isAdmin && !isMember)
+{
+            <div class="alert alert-info mt-3">
+                Du bist Administrator dieser Anwendung, aber kein Mitglied dieser Gruppe.
+            </div>
+}
             @if (group.Budget != null)
             {
                 <div class="text-muted mb-3">
@@ -147,11 +174,61 @@ else
         Auslosung
     </h5>
 
-    @if (isCreator || isAdmin)
+    
+
+@if (isCreator || isAdmin)
+{
+    <button class="btn btn-warning mb-3"
+            @onclick="DrawLots">
+        🎲 Neu ziehen
+    </button>
+}
+
+@if (isAdmin && !isMember)
+{
+    <button class="btn btn-outline-primary mb-3"
+            @onclick="JoinGroup">
+        Selbst zur Gruppe hinzufügen
+    </button>
+}
+
+@if (isCreator || isAdmin)
+{
+    <button class="btn btn-warning mb-3"
+            @onclick="DrawLots">
+        🎲 Neu ziehen
+    </button>
+}
+
+@if (isAdmin && !isMember)
+{
+    <button class="btn btn-outline-primary mb-3"
+            @onclick="JoinGroup">
+        Selbst zur Gruppe hinzufügen
+    </button>
+}
+
+@if (isCreator || isAdmin)
+{
+    <button class="btn btn-warning mb-3"
+            @onclick="DrawLots">
+        🎲 Neu ziehen
+    </button>
+}
+
+@if (isAdmin && !isMember)
+{
+    <button class="btn btn-outline-primary mb-3"
+            @onclick="JoinGroup">
+        Selbst zur Gruppe hinzufügen
+    </button>
+}
+
+    @if (isAdmin && !isMember)
     {
-        <button class="btn btn-warning mb-3"
-                @onclick="DrawLots">
-            🎲 Neu ziehen
+        <button class="btn btn-outline-primary mb-3"
+                @onclick="JoinGroup">
+            Selbst zur Gruppe hinzufügen
         </button>
     }
 
@@ -353,7 +430,8 @@ else
     }
 
     isCreator =
-        group.CreatedByUserId == userId;
+        group.CreatedByUserId != null &&
+        group.CreatedByUserId == currentUserId;
 
     members =
         await db.GroupMembers
@@ -369,6 +447,20 @@ else
             .ToListAsync();
 
     await LoadAvailableUsers();
+}
+
+string DisplayName(ApplicationUser? user, GroupMember? member = null)
+{
+    if (member != null && !string.IsNullOrWhiteSpace(member.RealName))
+        return member.RealName;
+
+    if (user != null && !string.IsNullOrWhiteSpace(user.FullName))
+        return user.FullName;
+
+    if (user != null && !string.IsNullOrWhiteSpace(user.UserName))
+        return user.UserName;
+
+    return user?.Email ?? "Unbekannt";
 }
 
     async Task LoadAvailableUsers()
@@ -417,6 +509,37 @@ else
 
         selectedUserId = null;
     }
+
+    async Task JoinGroup()
+{
+    if (currentUserId == null)
+        return;
+
+    using var db = await DbFactory.CreateDbContextAsync();
+
+    var exists = await db.GroupMembers
+        .AnyAsync(m => m.GroupId == GroupId && m.UserId == currentUserId);
+
+    if (exists)
+        return;
+
+    db.GroupMembers.Add(new GroupMember
+    {
+        GroupId = GroupId,
+        UserId = currentUserId
+    });
+
+    await db.SaveChangesAsync();
+
+    members = await db.GroupMembers
+        .Where(m => m.GroupId == GroupId)
+        .Include(m => m.User)
+        .ToListAsync();
+
+    isMember = true;
+
+    await LoadAvailableUsers();
+}
 
     async Task RemoveMember(string userId)
     {
@@ -528,11 +651,24 @@ else
             .Where(d => d.GiverUserId == currentUserId);
     }
 
-    DrawResult? MyDraw()
-    {
-        return drawResults
-            .FirstOrDefault(d => d.GiverUserId == currentUserId);
-    }
+        DrawResult? MyDraw()
+        {
+            if (!isMember)
+                return null;
 
+            return drawResults
+                .FirstOrDefault(d => d.GiverUserId == currentUserId);
+        }
 
+        async Task CopyInviteLink()
+         {
+        if (group == null)
+            return;
+
+        var inviteLink = $"{Nav.BaseUri}join/{group.InviteCode}";
+
+        await JS.InvokeVoidAsync("navigator.clipboard.writeText", inviteLink);
+
+        await JS.InvokeVoidAsync("alert", "Invite-Link kopiert!");
+        }
 }
