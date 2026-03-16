@@ -552,3 +552,97 @@ a,
         padding-bottom: 90px;
     }
 }
+
+/* ======================================================
+INDEX / DASHBOARD
+====================================================== */
+
+.dashboard-container {
+    max-width: 900px;
+    margin: auto;
+}
+
+/* HERO */
+
+.hero {
+    text-align: center;
+    padding: 80px 20px;
+    background: linear-gradient(135deg,#7c3aed,#a855f7);
+    border-radius: 16px;
+    color: white;
+    margin-bottom: 30px;
+}
+
+.hero-inner {
+    max-width: 600px;
+    margin: auto;
+}
+
+.wichtly-logo {
+    font-size: 3rem;
+    font-weight: 700;
+}
+
+.wichtly-tagline {
+    opacity: .9;
+    margin-bottom: 25px;
+}
+
+.hero-actions {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+}
+
+/* STATS */
+
+.stat-card {
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+    border: 1px solid #eee;
+}
+
+.stat-icon {
+    font-size: 22px;
+    color: #7c3aed;
+}
+
+.stat-number {
+    font-size: 1.8rem;
+    font-weight: 700;
+}
+
+.stat-label {
+    font-size: .85rem;
+    color: #666;
+}
+
+/* DASHBOARD GRID */
+
+.dashboard-grid {
+    display: grid;
+    grid-template-columns: repeat(2,1fr);
+    gap: 16px;
+}
+
+.dashboard-card {
+    background: white;
+    border-radius: 14px;
+    padding: 22px;
+    border: 1px solid #eee;
+    text-align: center;
+    cursor: pointer;
+    transition: all .2s ease;
+}
+
+    .dashboard-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+    }
+
+.dash-icon {
+    font-size: 26px;
+    margin-bottom: 8px;
+}
