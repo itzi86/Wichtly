@@ -35,7 +35,7 @@
                     @Initials
                 </div>
 
-                <h5>@username</h5>
+                <h5>@DisplayName</h5>
 
                 @if (!string.IsNullOrWhiteSpace(Input.PhoneNumber))
                 {
@@ -46,9 +46,7 @@
 
                     <button class="btn btn-outline-secondary btn-sm"
                             @onclick="CopyPhone">
-
                         Copy Number
-
                     </button>
                 }
 
@@ -72,7 +70,7 @@
                 {
                     <p class="small">
 
-                        @Input.FullName <br />
+                        @DisplayName <br />
 
                         @Input.Street <br />
 
@@ -136,25 +134,40 @@
 
                         <label>Telefonnummer (optional)</label>
 
-                        <ValidationMessage For="() => Input.PhoneNumber"
-                                           class="text-danger" />
-
-                        <div class="form-text">
-                            Wird nur für Versand genutzt.
-                        </div>
-
                     </div>
 
 
                     <!-- NAME -->
 
-                    <div class="form-floating mb-3">
+                    <div class="row mb-3">
 
-                        <InputText @bind-Value="Input.FullName"
-                                   class="form-control"
-                                   placeholder="Name" />
+                        <div class="col-md-6">
 
-                        <label>Name</label>
+                            <div class="form-floating">
+
+                                <InputText @bind-Value="Input.FirstName"
+                                           class="form-control"
+                                           placeholder="Vorname" />
+
+                                <label>Vorname</label>
+
+                            </div>
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <div class="form-floating">
+
+                                <InputText @bind-Value="Input.LastName"
+                                           class="form-control"
+                                           placeholder="Nachname" />
+
+                                <label>Nachname</label>
+
+                            </div>
+
+                        </div>
 
                     </div>
 
@@ -241,13 +254,14 @@
     [SupplyParameterFromForm]
     private InputModel Input { get; set; } = new();
 
+
+    string DisplayName =>
+        $"{Input.FirstName} {Input.LastName}".Trim();
+
+
     string Initials =>
-        string.IsNullOrWhiteSpace(Input.FullName)
-        ? username?.Substring(0, 1).ToUpper() ?? "U"
-        : string.Join("", Input.FullName
-            .Split(" ")
-            .Select(x => x[0]))
-            .ToUpper();
+        $"{Input.FirstName?.FirstOrDefault()}{Input.LastName?.FirstOrDefault()}"
+        .ToUpper();
 
 
     protected override async Task OnInitializedAsync()
@@ -259,7 +273,9 @@
 
         Input.PhoneNumber ??= phoneNumber;
 
-        Input.FullName ??= user.FullName;
+        Input.FirstName ??= user.FirstName;
+        Input.LastName ??= user.LastName;
+
         Input.Street ??= user.Street;
         Input.PostalCode ??= user.PostalCode;
         Input.City ??= user.City;
@@ -275,25 +291,11 @@
 
     private async Task OnValidSubmitAsync()
     {
-        Input.PhoneNumber = Input.PhoneNumber?
-            .Replace(" ", "")
-            .Replace("-", "")
-            .Replace("/", "");
+        user.FirstName = Input.FirstName;
+        user.LastName = Input.LastName;
 
-        if (Input.PhoneNumber != phoneNumber)
-        {
-            var setPhoneResult =
-                await UserManager.SetPhoneNumberAsync(user, Input.PhoneNumber);
+        user.FullName = $"{Input.FirstName} {Input.LastName}".Trim();
 
-            if (!setPhoneResult.Succeeded)
-            {
-                RedirectManager.RedirectToCurrentPageWithStatus(
-                    "Error: Failed to set phone number.",
-                    HttpContext);
-            }
-        }
-
-        user.FullName = Input.FullName;
         user.Street = Input.Street;
         user.PostalCode = Input.PostalCode;
         user.City = Input.City;
@@ -332,7 +334,9 @@
         [Phone]
         public string? PhoneNumber { get; set; }
 
-        public string? FullName { get; set; }
+        public string? FirstName { get; set; }
+
+        public string? LastName { get; set; }
 
         public string? Street { get; set; }
 
