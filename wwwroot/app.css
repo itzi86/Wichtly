@@ -340,3 +340,41 @@ a,
         width: 100%;
     }
 }
+
+/* mobile menu button */
+
+.menu-toggle {
+    display: none;
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    z-index: 1000;
+    background: #0d6efd;
+    color: white;
+    border: none;
+    padding: 8px 12px;
+    border-radius: 6px;
+}
+
+
+/* mobile behaviour */
+
+@media (max-width: 768px) {
+
+    .menu-toggle {
+        display: block;
+    }
+
+    .sidebar-container {
+        position: fixed;
+        left: -260px;
+        top: 0;
+        height: 100%;
+        transition: left 0.3s;
+        z-index: 999;
+    }
+
+        .sidebar-container.open {
+            left: 0;
+        }
+}
