@@ -23,25 +23,15 @@
 
             <AuthorizeView Context="authState">
 
-                <!-- =========================
-                LOGGED IN USER
-                ========================== -->
-
                 <Authorized>
 
                     <div class="d-flex gap-3 align-items-center">
-
                         <span class="text-muted">
                             Hallo <b>@authState.User.Identity?.Name</b>
                         </span>
                     </div>
 
                 </Authorized>
-
-
-                <!-- =========================
-                NOT LOGGED IN
-                ========================== -->
 
                 <NotAuthorized>
 
@@ -59,16 +49,49 @@
 
         </div>
 
-
         <!-- PAGE CONTENT -->
 
-        <article class="content px-4">
+        <article class="content px-4 pb-5">
 
             @Body
 
         </article>
 
     </main>
+
+</div>
+
+
+<!-- MOBILE BOTTOM NAV -->
+
+<div class="bottom-nav">
+
+    <NavLink class="bottom-nav-item"
+             href="/"
+             Match="NavLinkMatch.All">
+        <i class="bi bi-house"></i>
+        <span>Home</span>
+    </NavLink>
+
+    <NavLink href="/groups" class="bottom-nav-item">
+        <i class="bi bi-people"></i>
+        <span>Gruppen</span>
+    </NavLink>
+
+    <NavLink href="/my-draw" class="bottom-nav-item">
+        <i class="bi bi-gift"></i>
+        <span>Wichtel</span>
+    </NavLink>
+
+    <NavLink href="/wishlist" class="bottom-nav-item">
+        <i class="bi bi-stars"></i>
+        <span>Wünsche</span>
+    </NavLink>
+
+    <NavLink href="/Account/Manage" class="bottom-nav-item">
+        <i class="bi bi-person"></i>
+        <span>Profil</span>
+    </NavLink>
 
 </div>
 
