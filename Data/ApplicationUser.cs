@@ -10,10 +10,6 @@ namespace WichtelApp.Data
 
         public string? FullName { get; set; }
 
-        public string? LastName { get; set; }
-
-        public string? FullName { get; set; }   // kann später entfernt werden
-
         public string? Street { get; set; }
 
         public string? City { get; set; }
