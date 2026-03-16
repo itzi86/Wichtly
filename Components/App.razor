@@ -38,6 +38,37 @@
             integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL"
             crossorigin="anonymous"></script>
 
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+
+    <script>
+
+        window.wichtelConfetti = () => {
+
+            confetti({
+                particleCount: 120,
+                spread: 80,
+                ticks: 200,
+                origin: { y: 0.6 },
+                colors: ['#7c3aed', '#a78bfa', '#f59e0b', '#10b981']
+            });
+
+            setTimeout(() => {
+
+                confetti({
+                    particleCount: 80,
+                    spread: 120,
+                    origin: { y: 0.4 },
+                    colors: ['#7c3aed', '#a78bfa']
+                });
+
+            }, 300);
+
+        }
+
+    </script>
+
+
 </body>
 
 </html>
