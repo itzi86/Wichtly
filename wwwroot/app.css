@@ -379,6 +379,93 @@ a,
         }
 }
 
+.wish-card {
+    background: white;
+    border-radius: 14px;
+    padding: 22px;
+    text-align: center;
+    border: 1px solid #eee;
+    transition: all .2s ease;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+    .wish-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.08);
+    }
+
+.wish-icon {
+    font-size: 28px;
+    margin-bottom: 10px;
+}
+
+.wish-title {
+    font-weight: 600;
+    font-size: 1rem;
+    margin-bottom: 14px;
+}
+
+.wish-btn {
+    border-radius: 8px;
+    padding: 6px 14px;
+    font-size: .85rem;
+    text-decoration: none;
+    border: 1px solid #7c3aed;
+    color: #7c3aed;
+    transition: all .2s ease;
+}
+
+    .wish-btn:hover {
+        background: #7c3aed;
+        color: white;
+    }
+
+.address-card {
+    max-width: 420px;
+    margin: 0 auto;
+    padding: 18px;
+    border-radius: 12px;
+    border: 1px solid #eee;
+    text-align: left;
+}
+
+    .address-card h6 {
+        font-weight: 600;
+        margin-bottom: 10px;
+    }
+
+.wichtel-container {
+    max-width: 720px;
+    margin: auto;
+}
+
+.wichtel-main {
+    padding: 30px;
+    border-radius: 14px;
+    text-align: center;
+}
+
+.address-card {
+    max-width: 420px;
+    margin: 0 auto;
+    padding: 18px;
+    border-radius: 12px;
+    border: 1px solid #eee;
+    text-align: left;
+}
+
+.wish-card {
+    padding: 18px;
+    border-radius: 12px;
+    text-align: center;
+}
+
+.wish-title {
+    font-weight: 600;
+}
+
 /* ======================================================
 17 MOBILE BOTTOM NAVIGATION
 ====================================================== */

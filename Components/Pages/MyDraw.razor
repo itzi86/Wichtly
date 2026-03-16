@@ -8,141 +8,148 @@
 @inject UserContextService UserContext
 @inject IJSRuntime JS
 
-<h3 class="mb-4">
+<h3 class="mb-4 text-center">
     🎁 Mein Wichtel
 </h3>
 
 @if (loading)
 {
-    <p>Lade Auslosung...</p>
+    <p class="text-center">Lade Auslosung...</p>
 }
 else if (result == null)
 {
-    <div class="alert alert-info">
+    <div class="alert alert-info text-center">
         In keiner deiner Gruppen wurde bisher ausgelost.
     </div>
 }
 else
 {
 
-    <div class="card shadow-sm p-4 wichtel-card text-center">
+    <div class="wichtel-container">
 
-        <!-- GROUP -->
+        <div class="card wichtel-main shadow-sm">
 
-        <div class="text-muted small">
-            Gruppe
-        </div>
+            <!-- GROUP -->
 
-        <h4 class="mb-4">
-            @result.Group?.Name
-        </h4>
-
-        <!-- REVEAL -->
-        @if (!showReveal)
-        {
-            <button class="btn btn-primary btn-lg"
-                    @onclick="Reveal">
-
-                🎁 Wichtel anzeigen
-
-            </button>
-        }
-        else
-        {
-
-            <!-- RECEIVER -->
-
-            <div class="avatar mx-auto mb-3">
-                @(GetInitial())
+            <div class="text-muted small">
+                Gruppe
             </div>
 
-            <h3 class="mb-1">
-                🎁 @DisplayName()
-            </h3>
-
-            <div class="text-muted mb-4">
-                Du beschenkst diese Person 🎄
-            </div>
+            <h4 class="mb-4">
+                @result.Group?.Name
+            </h4>
 
 
-            <!-- ADDRESS -->
-
-            <div class="card p-3 mb-4 text-start">
-
-                <h6 class="mb-2">
-                    📦 Lieferadresse
-                </h6>
-
-                @if (member != null && !string.IsNullOrWhiteSpace(member.Street))
-                {
-                    <div class="text-muted">
-
-                        @member.Street <br />
-
-                        @member.PostalCode @member.City <br />
-
-                        @member.Country
-
-                    </div>
-                }
-                else
-                {
-                    <div class="text-muted">
-                        Keine Adresse hinterlegt
-                    </div>
-                }
-
-            </div>
-
-
-            <!-- WISHLIST -->
-
-            <h5 class="mb-3">
-                ⭐ Wunschliste
-            </h5>
-
-            @if (!wishes.Any())
+            <!-- REVEAL -->
+            @if (!showReveal)
             {
-                <div class="text-muted">
-                    Keine Wünsche eingetragen.
-                </div>
+                <button class="btn btn-primary btn-lg"
+                        @onclick="Reveal">
+
+                    🎁 Wichtel anzeigen
+
+                </button>
             }
             else
             {
 
-                <div class="row">
+                <!-- RECEIVER -->
 
-                    @foreach (var wish in wishes)
+                <div class="avatar mx-auto mb-3">
+                    @(GetInitial())
+                </div>
+
+                <h3 class="mb-1">
+                    🎁 @DisplayName()
+                </h3>
+
+                <div class="text-muted mb-4">
+                    Du beschenkst diese Person 🎄
+                </div>
+
+
+                <!-- ADDRESS -->
+
+                <div class="card address-card mb-4">
+
+                    <h6 class="mb-2">
+                        📦 Lieferadresse
+                    </h6>
+
+                    @if (member != null && !string.IsNullOrWhiteSpace(member.Street))
                     {
-                        <div class="col-md-6 mb-3">
+                        <div>
 
-                            <div class="card p-3 h-100">
+                            @member.Street <br />
 
-                                <div class="fw-semibold">
-                                    🎁 @wish.Title
-                                </div>
+                            @member.PostalCode @member.City <br />
 
-                                @if (!string.IsNullOrWhiteSpace(wish.Link))
-                                {
-                                    <a href="@wish.Link"
-                                       target="_blank"
-                                       class="btn btn-sm btn-outline-primary mt-3">
+                            @member.Country
 
-                                        Wunsch ansehen
-
-                                    </a>
-                                }
-
-                            </div>
-
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-muted">
+                            Keine Adresse hinterlegt
                         </div>
                     }
 
                 </div>
 
+
+                <!-- WISHLIST -->
+
+                <h5 class="mb-3">
+                    ⭐ Wunschliste
+                </h5>
+
+                @if (!wishes.Any())
+                {
+                    <div class="text-muted">
+                        Keine Wünsche eingetragen.
+                    </div>
+                }
+                else
+                {
+
+                    <div class="row justify-content-center">
+
+                        @foreach (var wish in wishes)
+                        {
+
+                            <div class="col-12 col-md-6 mb-3">
+
+                                <div class="card wish-card">
+
+                                    <div class="wish-title">
+                                        🎁 @wish.Title
+                                    </div>
+
+                                    @if (!string.IsNullOrWhiteSpace(wish.Link))
+                                    {
+                                        <a href="@wish.Link"
+                                           target="_blank"
+                                           class="btn btn-sm btn-outline-primary mt-2">
+
+                                            Wunsch ansehen
+
+                                        </a>
+                                    }
+
+                                </div>
+
+                            </div>
+
+                        }
+
+                    </div>
+
+                }
+
             }
 
-        }
+        </div>
 
     </div>
 
@@ -190,7 +197,6 @@ else
     async Task Reveal()
     {
         showReveal = true;
-
         await JS.InvokeVoidAsync("wichtelConfetti");
     }
 
