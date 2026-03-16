@@ -10,7 +10,6 @@
 @inject IdentityUserAccessor UserAccessor
 @inject IdentityRedirectManager RedirectManager
 @inject IDbContextFactory<ApplicationDbContext> DbFactory
-@inject IJSRuntime JS
 
 <PageTitle>Profile</PageTitle>
 
@@ -28,7 +27,6 @@
     <div class="col-md-4">
 
         <div class="card shadow-sm mb-4">
-
             <div class="card-body text-center">
 
                 <div class="avatar mx-auto mb-3">
@@ -37,34 +35,23 @@
 
                 <h5>@DisplayName</h5>
 
-                @if (!string.IsNullOrWhiteSpace(Input.PhoneNumber))
-                {
-                    <p class="text-muted small">
-                        <i class="bi bi-telephone me-1"></i>
-                        @Input.PhoneNumber
-                    </p>
-
-                    <button class="btn btn-outline-secondary btn-sm"
-                            @onclick="CopyPhone">
-                        Copy Number
-                    </button>
-                }
-
             </div>
-
         </div>
 
 
         <!-- ADDRESS PREVIEW -->
 
         <div class="card shadow-sm">
-
             <div class="card-body">
 
                 <h6 class="mb-3">
                     <i class="bi bi-geo-alt me-2"></i>
                     Lieferadresse
                 </h6>
+
+                <p class="text-muted small">
+                    Diese Adresse wird für Wichtel-Geschenke verwendet.
+                </p>
 
                 @if (!string.IsNullOrWhiteSpace(Input.Street))
                 {
@@ -88,7 +75,6 @@
                 }
 
             </div>
-
         </div>
 
     </div>
@@ -99,7 +85,6 @@
     <div class="col-md-8">
 
         <div class="card shadow-sm">
-
             <div class="card-body">
 
                 <EditForm Model="Input"
@@ -109,6 +94,7 @@
 
                     <DataAnnotationsValidator />
                     <ValidationSummary class="text-danger" />
+
 
                     <!-- USERNAME -->
 
@@ -120,19 +106,6 @@
                                disabled />
 
                         <label>Username</label>
-
-                    </div>
-
-
-                    <!-- PHONE -->
-
-                    <div class="form-floating mb-3">
-
-                        <InputText @bind-Value="Input.PhoneNumber"
-                                   class="form-control"
-                                   placeholder="Telefonnummer" />
-
-                        <label>Telefonnummer (optional)</label>
 
                     </div>
 
@@ -234,7 +207,6 @@
                 </EditForm>
 
             </div>
-
         </div>
 
     </div>
@@ -246,7 +218,6 @@
 
     private ApplicationUser user = default!;
     private string? username;
-    private string? phoneNumber;
 
     [CascadingParameter]
     private HttpContext HttpContext { get; set; } = default!;
@@ -259,9 +230,16 @@
         $"{Input.FirstName} {Input.LastName}".Trim();
 
 
-    string Initials =>
-        $"{Input.FirstName?.FirstOrDefault()}{Input.LastName?.FirstOrDefault()}"
-        .ToUpper();
+    string Initials
+    {
+        get
+        {
+            var first = Input.FirstName?.FirstOrDefault();
+            var last = Input.LastName?.FirstOrDefault();
+
+            return $"{first}{last}".ToUpper();
+        }
+    }
 
 
     protected override async Task OnInitializedAsync()
@@ -269,9 +247,6 @@
         user = await UserAccessor.GetRequiredUserAsync(HttpContext);
 
         username = await UserManager.GetUserNameAsync(user);
-        phoneNumber = await UserManager.GetPhoneNumberAsync(user);
-
-        Input.PhoneNumber ??= phoneNumber;
 
         Input.FirstName ??= user.FirstName;
         Input.LastName ??= user.LastName;
@@ -280,12 +255,6 @@
         Input.PostalCode ??= user.PostalCode;
         Input.City ??= user.City;
         Input.Country ??= user.Country;
-    }
-
-
-    private async Task CopyPhone()
-    {
-        await JS.InvokeVoidAsync("navigator.clipboard.writeText", Input.PhoneNumber);
     }
 
 
@@ -302,6 +271,7 @@
         user.Country = Input.Country;
 
         await UserManager.UpdateAsync(user);
+
 
         using var db = await DbFactory.CreateDbContextAsync();
 
@@ -323,16 +293,13 @@
         await SignInManager.RefreshSignInAsync(user);
 
         RedirectManager.RedirectToCurrentPageWithStatus(
-            "Your profile has been updated",
+            "Dein Profil wurde aktualisiert",
             HttpContext);
     }
 
 
     private sealed class InputModel
     {
-
-        [Phone]
-        public string? PhoneNumber { get; set; }
 
         public string? FirstName { get; set; }
 
