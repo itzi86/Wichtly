@@ -8,155 +8,160 @@
 @inject UserContextService UserContext
 @inject IJSRuntime JS
 
-<h3 class="mb-4">
-    🎁 Mein Wichtel
+<h3 class="mb-4 text-center">
+    🎁 Meine Wichtel
 </h3>
 
 @if (loading)
 {
-    <p>Lade Auslosung...</p>
+    <p class="text-center">Lade Auslosungen...</p>
 }
-else if (result == null)
+else if (!draws.Any())
 {
-    <div class="alert alert-info">
+    <div class="alert alert-info text-center">
         In keiner deiner Gruppen wurde bisher ausgelost.
     </div>
 }
 else
 {
+    @foreach (var draw in draws)
+    {
+        var member = members.GetValueOrDefault(draw.GroupId);
+        var wishes = groupWishes.GetValueOrDefault(draw.GroupId) ?? new List<Wish>();
 
-    <div class="card shadow-sm p-4 wichtel-card text-center">
+        <div class="wichtel-container mb-4">
 
-        <!-- GROUP -->
+            <div class="card wichtel-main shadow-sm">
 
-        <div class="text-muted small">
-            Gruppe
-        </div>
+                <!-- GROUP -->
 
-        <h4 class="mb-4">
-            @result.Group?.Name
-        </h4>
+                <div class="text-muted small">
+                    Gruppe
+                </div>
 
-        <!-- REVEAL -->
-        @if (!showReveal)
-        {
-            <button class="btn btn-primary btn-lg"
-                    @onclick="Reveal">
+                <h4 class="mb-4">
+                    @draw.Group?.Name
+                </h4>
 
-                🎁 Wichtel anzeigen
-
-            </button>
-        }
-        else
-        {
-
-            <!-- RECEIVER -->
-
-            <div class="avatar mx-auto mb-3">
-                @(GetInitial())
-            </div>
-
-            <h3 class="mb-1">
-                🎁 @DisplayName()
-            </h3>
-
-            <div class="text-muted mb-4">
-                Du beschenkst diese Person 🎄
-            </div>
-
-
-            <!-- ADDRESS -->
-
-            <div class="card p-3 mb-4 text-start">
-
-                <h6 class="mb-2">
-                    📦 Lieferadresse
-                </h6>
-
-                @if (member != null && !string.IsNullOrWhiteSpace(member.Street))
+                <!-- REVEAL -->
+                @if (!revealedGroups.Contains(draw.GroupId))
                 {
-                    <div class="text-muted">
+                    <button class="btn btn-primary btn-lg"
+                            @onclick="() => Reveal(draw.GroupId)">
 
-                        @member.Street <br />
+                        🎁 Wichtel anzeigen
 
-                        @member.PostalCode @member.City <br />
-
-                        @member.Country
-
-                    </div>
+                    </button>
                 }
                 else
                 {
-                    <div class="text-muted">
-                        Keine Adresse hinterlegt
+                    <!-- RECEIVER -->
+
+                    <div class="avatar mx-auto mb-3">
+                        @(GetInitial(member, draw))
                     </div>
+
+                    <h3 class="mb-1">
+                        🎁 @DisplayName(member, draw)
+                    </h3>
+
+                    <div class="text-muted mb-4">
+                        Du beschenkst diese Person 🎄
+                    </div>
+
+
+                    <!-- ADDRESS -->
+
+                    <div class="card address-card mb-4">
+
+                        <h6 class="mb-2">
+                            📦 Lieferadresse
+                        </h6>
+
+                        @if (member != null && !string.IsNullOrWhiteSpace(member.Street))
+                        {
+                            <div>
+
+                                @member.Street <br />
+
+                                @member.PostalCode @member.City <br />
+
+                                @member.Country
+
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="text-muted">
+                                Keine Adresse hinterlegt
+                            </div>
+                        }
+
+                    </div>
+
+
+                    <!-- WISHLIST -->
+
+                    <h5 class="mb-3">
+                        ⭐ Wunschliste
+                    </h5>
+
+                    @if (!wishes.Any())
+                    {
+                        <div class="text-muted">
+                            Keine Wünsche eingetragen.
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="row justify-content-center">
+
+                            @foreach (var wish in wishes)
+                            {
+                                <div class="col-12 col-md-6 mb-3">
+
+                                    <div class="card wish-card">
+
+                                        <div class="wish-title">
+                                            🎁 @wish.Title
+                                        </div>
+
+                                        @if (!string.IsNullOrWhiteSpace(wish.Link))
+                                        {
+                                            <a href="@wish.Link"
+                                               target="_blank"
+                                               class="btn btn-sm btn-outline-primary mt-2">
+
+                                                Wunsch ansehen
+
+                                            </a>
+                                        }
+
+                                    </div>
+
+                                </div>
+                            }
+
+                        </div>
+                    }
                 }
 
             </div>
 
-
-            <!-- WISHLIST -->
-
-            <h5 class="mb-3">
-                ⭐ Wunschliste
-            </h5>
-
-            @if (!wishes.Any())
-            {
-                <div class="text-muted">
-                    Keine Wünsche eingetragen.
-                </div>
-            }
-            else
-            {
-
-                <div class="row">
-
-                    @foreach (var wish in wishes)
-                    {
-                        <div class="col-md-6 mb-3">
-
-                            <div class="card p-3 h-100">
-
-                                <div class="fw-semibold">
-                                    🎁 @wish.Title
-                                </div>
-
-                                @if (!string.IsNullOrWhiteSpace(wish.Link))
-                                {
-                                    <a href="@wish.Link"
-                                       target="_blank"
-                                       class="btn btn-sm btn-outline-primary mt-3">
-
-                                        Wunsch ansehen
-
-                                    </a>
-                                }
-
-                            </div>
-
-                        </div>
-                    }
-
-                </div>
-
-            }
-
-        }
-
-    </div>
-
+        </div>
+    }
 }
 
 @code {
 
-    private DrawResult? result;
-    private GroupMember? member;
+    private List<DrawResult> draws = new();
 
-    private List<Wish> wishes = new();
+    private Dictionary<int, GroupMember> members = new();
+    private Dictionary<int, List<Wish>> groupWishes = new();
+
+    private HashSet<int> revealedGroups = new();
 
     private bool loading = true;
-    private bool showReveal = false;
 
     protected override async Task OnInitializedAsync()
     {
@@ -167,48 +172,73 @@ else
 
         using var db = await DbFactory.CreateDbContextAsync();
 
-        result = await db.DrawResults
+        draws = await db.DrawResults
             .Include(d => d.ReceiverUser)
             .Include(d => d.Group)
-            .FirstOrDefaultAsync(d => d.GiverUserId == userId);
+            .Where(d => d.GiverUserId == userId)
+            .ToListAsync();
 
-        if (result != null)
+        if (draws.Any())
         {
-            member = await db.GroupMembers
-                .FirstOrDefaultAsync(m =>
-                    m.GroupId == result.GroupId &&
-                    m.UserId == result.ReceiverUserId);
+            var receiverIds = draws
+                .Select(d => d.ReceiverUserId)
+                .Distinct()
+                .ToList();
 
-            wishes = await db.Wishes
-                .Where(w => w.UserId == result.ReceiverUserId)
+            var groupIds = draws
+                .Select(d => d.GroupId)
+                .Distinct()
+                .ToList();
+
+            var memberList = await db.GroupMembers
+                .Where(m => receiverIds.Contains(m.UserId))
                 .ToListAsync();
+
+            members = memberList
+                .GroupBy(m => m.GroupId)
+                .ToDictionary(g => g.Key, g => g.First());
+
+            var wishList = await db.Wishes
+                .Where(w => receiverIds.Contains(w.UserId))
+                .ToListAsync();
+
+            groupWishes = wishList
+                .GroupBy(w => draws
+                    .First(d => d.ReceiverUserId == w.UserId).GroupId)
+                .ToDictionary(g => g.Key, g => g.ToList());
         }
 
         loading = false;
     }
 
-    async Task Reveal()
+    async Task Reveal(int groupId)
     {
-        showReveal = true;
-
+        revealedGroups.Add(groupId);
         await JS.InvokeVoidAsync("wichtelConfetti");
     }
 
-    string GetInitial()
+    string GetInitial(GroupMember? member, DrawResult draw)
     {
-        var name = member?.RealName ?? result?.ReceiverUser?.UserName ?? "?";
+        var name =
+            member?.RealName ??
+            draw.ReceiverUser?.UserName ??
+            "?";
+
+        if (string.IsNullOrWhiteSpace(name))
+            return "?";
+
         return name.Substring(0, 1).ToUpper();
     }
 
-    string DisplayName()
+    string DisplayName(GroupMember? member, DrawResult draw)
     {
         if (member != null && !string.IsNullOrWhiteSpace(member.RealName))
             return member.RealName;
 
-        if (!string.IsNullOrWhiteSpace(result?.ReceiverUser?.FirstName))
-            return $"{result.ReceiverUser.FirstName} {result.ReceiverUser.LastName}".Trim();
+        if (!string.IsNullOrWhiteSpace(draw.ReceiverUser?.FirstName))
+            return $"{draw.ReceiverUser.FirstName} {draw.ReceiverUser.LastName}".Trim();
 
-        return result?.ReceiverUser?.Email ?? "Unbekannt";
+        return draw.ReceiverUser?.Email ?? "Unbekannt";
     }
 
 }
