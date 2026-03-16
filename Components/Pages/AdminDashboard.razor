@@ -14,24 +14,54 @@
 @inject UserManager<ApplicationUser> UserManager
 @inject AuthenticationStateProvider AuthStateProvider
 @inject IJSRuntime JS
-
-
-<!-- ========================================= -->
-<!-- PAGE HEADER                               -->
-<!-- ========================================= -->
+@inject NavigationManager NavigationManager
 
 <h3 class="mb-4">
     <i class="bi bi-speedometer2 me-2"></i>
     Admin Dashboard
 </h3>
 
-<hr />
+<!-- ========================================= -->
+<!-- ADMIN STATS                               -->
+<!-- ========================================= -->
+
+<div class="row mb-4">
+
+    <div class="col-md-4">
+        <div class="card shadow-sm text-center">
+            <div class="card-body">
+                <div class="text-muted small">Users</div>
+                <h3>@users.Count</h3>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card shadow-sm text-center">
+            <div class="card-body">
+                <div class="text-muted small">Groups</div>
+                <h3>@groups.Count</h3>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card shadow-sm text-center">
+            <div class="card-body">
+                <div class="text-muted small">Draws</div>
+                <h3>@draws.Select(d => d.GroupId).Distinct().Count()</h3>
+            </div>
+        </div>
+    </div>
+
+</div>
+
 
 <!-- ========================================= -->
 <!-- CREATE USER                               -->
 <!-- ========================================= -->
 
-<h4>
+<h4 class="mt-4">
     <i class="bi bi-person-plus me-2"></i>
     Create User
 </h4>
@@ -53,24 +83,22 @@
                    @bind="newUserPassword" />
         </div>
 
-        <div class="col-md-3">
+        <div class="col-md-2">
             <input class="form-control"
                    placeholder="First Name"
                    @bind="newUserFirstName" />
         </div>
 
-        <div class="col-md-3">
+        <div class="col-md-2">
             <input class="form-control"
                    placeholder="Last Name"
                    @bind="newUserLastName" />
         </div>
 
-        <div class="col-md-2">
+        <div class="col-md-1">
             <button class="btn btn-success w-100"
                     @onclick="CreateUser">
-
                 Create
-
             </button>
         </div>
 
@@ -85,66 +113,41 @@
 
 <h4>
     <i class="bi bi-people me-2"></i>
-    User Management
+    Users
 </h4>
-
-<!-- Search / Filter / Sorting controls -->
 
 <div class="card p-3 mb-3">
 
     <div class="row g-2">
 
-        <!-- Search input -->
-
         <div class="col-md-4">
-
             <input class="form-control"
-                   placeholder="Search email or name..."
+                   placeholder="Search..."
                    @bind="searchText"
                    @bind:event="oninput"
                    @bind:after="ResetPage" />
-
         </div>
 
-        <!-- Page size -->
-
         <div class="col-md-2">
-
             <select class="form-select"
                     @bind="pageSize"
                     @bind:after="ResetPage">
-
                 <option value="10">10</option>
                 <option value="25">25</option>
                 <option value="50">50</option>
-                <option value="100">100</option>
-
             </select>
-
         </div>
-
-        <!-- Sorting -->
 
         <div class="col-md-3">
-
             <select class="form-select"
                     @bind="sortField">
-
                 <option value="Email">Sort by Email</option>
                 <option value="Name">Sort by Name</option>
-
             </select>
-
         </div>
 
-        <!-- User count -->
-
-        <div class="col-md-3 text-end">
-
-            <span class="text-muted">
-                @totalUsers of @users.Count users
-            </span>
-
+        <div class="col-md-3 text-end text-muted">
+            @totalUsers users
         </div>
 
     </div>
@@ -152,11 +155,7 @@
 </div>
 
 
-<!-- ========================================= -->
-<!-- USER TABLE                                -->
-<!-- ========================================= -->
-
-<table class="table table-hover align-middle">
+<table class="table table-hover">
 
     <thead class="table-light">
         <tr>
@@ -172,13 +171,13 @@
             <tr>
 
                 <td>
-                    <div>
-                        <b>@DisplayName(u)</b>
-                    </div>
+
+                    <div><b>@DisplayName(u)</b></div>
 
                     <div class="text-muted small">
                         @u.Email
                     </div>
+
                 </td>
 
                 <td>
@@ -210,92 +209,7 @@
 </table>
 
 
-<!-- ========================================= -->
-<!-- EDIT USER ADDRESS                         -->
-<!-- ========================================= -->
-
-@if (editingUser != null)
-{
-
-    <div class="card mt-4 shadow-sm">
-
-        <div class="card-body">
-
-            <h5>
-                <i class="bi bi-pencil me-2"></i>
-                Edit Address – @editingUser.Email
-            </h5>
-
-            <div class="row g-2">
-
-                <div class="col-md-3">
-                    <input class="form-control"
-                           placeholder="First Name"
-                           @bind="editModel.FirstName" />
-                </div>
-
-                <div class="col-md-3">
-                    <input class="form-control"
-                           placeholder="Last Name"
-                           @bind="editModel.LastName" />
-                </div>
-
-                <div class="col-md-6">
-                    <input class="form-control"
-                           placeholder="Street"
-                           @bind="editModel.Street" />
-                </div>
-
-                <div class="col-md-3">
-                    <input class="form-control"
-                           placeholder="Postal Code"
-                           @bind="editModel.PostalCode" />
-                </div>
-
-                <div class="col-md-5">
-                    <input class="form-control"
-                           placeholder="City"
-                           @bind="editModel.City" />
-                </div>
-
-                <div class="col-md-4">
-                    <input class="form-control"
-                           placeholder="Country"
-                           @bind="editModel.Country" />
-                </div>
-
-            </div>
-
-            <div class="mt-3 d-flex gap-2">
-
-                <button class="btn btn-success"
-                        @onclick="SaveUser">
-
-                    Save
-
-                </button>
-
-                <button class="btn btn-secondary"
-                        @onclick="CancelEdit">
-
-                    Cancel
-
-                </button>
-
-            </div>
-
-        </div>
-
-    </div>
-
-}
-
-
-<!-- ========================================= -->
-<!-- PAGINATION                                -->
-<!-- ========================================= -->
-
-<div class="d-flex justify-content-between align-items-center mt-3">
+<div class="d-flex justify-content-between mt-3">
 
     <button class="btn btn-outline-secondary"
             disabled="@(currentPage == 1)"
@@ -305,9 +219,7 @@
 
     </button>
 
-    <span class="fw-semibold">
-        Page @currentPage of @totalPages
-    </span>
+    <span>Page @currentPage / @totalPages</span>
 
     <button class="btn btn-outline-secondary"
             disabled="@(currentPage == totalPages)"
@@ -320,7 +232,8 @@
 </div>
 
 
-<hr />
+<hr class="my-5" />
+
 
 <!-- ========================================= -->
 <!-- GROUP MANAGEMENT                          -->
@@ -331,7 +244,7 @@
     Groups
 </h4>
 
-<div class="row mt-3">
+<div class="row">
 
     @foreach (var g in groups)
     {
@@ -343,162 +256,96 @@
 
                 <div class="card-body">
 
-                    <h5 class="card-title">
+                    <h5>@g.Name</h5>
 
-                        <i class="bi bi-people-fill me-2"></i>
-                        @g.Name
+                    <div class="text-muted small mb-2">
 
-                    </h5>
-
-                    <p class="text-muted small">
-
-                        <i class="bi bi-person"></i>
                         @g.Members.Count Members
 
                         <br />
 
-                        <i class="bi bi-key"></i>
-                        Invite Code: <b>@g.InviteCode</b>
+                        Invite: <b>@g.InviteCode</b>
 
-                    </p>
+                    </div>
 
-                    <!-- Draw status -->
+                    <button class="btn btn-outline-secondary btn-sm mb-2"
+                            @onclick="() => CopyInvite(g.InviteCode)">
+                        Copy Invite Link
+                    </button>
 
                     @if (groupDraws.Any())
                     {
-                        <span class="badge bg-success">
-                            Draw active
-                        </span>
+                        <span class="badge bg-success">Draw active</span>
                     }
                     else
                     {
-                        <span class="badge bg-secondary">
-                            No draw yet
-                        </span>
+                        <span class="badge bg-secondary">No draw</span>
                     }
 
                     <hr />
 
-                    <!-- Group actions -->
-
-                    <div class="d-flex gap-2">
+                    <div class="d-flex gap-2 mb-3">
 
                         <button class="btn btn-outline-primary btn-sm"
                                 @onclick="() => ToggleGroup(g.GroupId)">
-
                             Details
-
                         </button>
 
                         <button class="btn btn-warning btn-sm"
                                 @onclick="() => ResetDraw(g.GroupId)">
-
                             Reset Draw
-
                         </button>
 
                         <button class="btn btn-danger btn-sm"
                                 @onclick="() => DeleteGroup(g.GroupId)">
-
                             Delete
-
                         </button>
 
                     </div>
 
-                    <!-- Member list -->
+
                     @if (openedGroupId == g.GroupId)
                     {
-                        <div class="mt-4">
 
-                            <h6>
-                                Members
-                            </h6>
+                        <h6>Members</h6>
 
-                            <ul class="list-group mb-3">
+                        <ul class="list-group mb-3">
 
-                                @foreach (var m in g.Members)
-                                {
-                                    <li class="list-group-item d-flex justify-content-between">
-
-                                        @DisplayName(m.User)
-
-                                        <button class="btn btn-sm btn-outline-danger"
-                                                @onclick="() => RemoveUserFromGroup(g.GroupId, m.UserId)">
-                                            <i class="bi bi-x"></i>
-                                        </button>
-
-                                    </li>
-                                }
-
-                            </ul>
-
-
-                            <!-- DRAW RESULTS -->
-
-                            <h6 class="mt-4">
-                                <i class="bi bi-gift me-2"></i>
-                                Draw Results
-                            </h6>
-
-                            @if (groupDraws.Any())
+                            @foreach (var m in g.Members)
                             {
-                                <ul class="list-group mb-3">
+                                <li class="list-group-item d-flex justify-content-between">
 
-                                    @foreach (var d in groupDraws)
-                                    {
-                                        <li class="list-group-item">
+                                    @DisplayName(m.User)
 
-                                            <i class="bi bi-gift-fill text-success me-2"></i>
+                                    <button class="btn btn-sm btn-outline-danger"
+                                            @onclick="() => RemoveUserFromGroup(g.GroupId, m.UserId)">
+                                        <i class="bi bi-x"></i>
+                                    </button>
 
-                                            <b>@DisplayName(d.GiverUser)</b>
-
-                                            <span class="text-muted mx-1">→</span>
-
-                                            <b>@DisplayName(d.ReceiverUser)</b>
-
-                                        </li>
-                                    }
-
-                                </ul>
-                            }
-                            else
-                            {
-                                <div class="text-muted small">
-                                    No draw results yet
-                                </div>
+                                </li>
                             }
 
+                        </ul>
 
-                            <!-- ADD USER -->
 
-                            <div class="mt-3">
+                        <select class="form-select mb-2"
+                                @bind="selectedUserId">
 
-                                <select class="form-select mb-2"
-                                        @bind="selectedUserId">
+                            <option value="">Add user...</option>
 
-                                    <option value="">Add user...</option>
+                            @foreach (var u in users.Where(u =>
+                                                !g.Members.Any(m => m.UserId == u.Id)))
+                            {
+                                <option value="@u.Id">@u.Email</option>
+                            }
 
-                                    @foreach (var u in users)
-                                    {
-                                        <option value="@u.Id">
-                                            @u.Email
-                                        </option>
-                                    }
+                        </select>
 
-                                </select>
+                        <button class="btn btn-success w-100"
+                                @onclick="() => AddUserToGroup(g.GroupId)">
+                            Add User
+                        </button>
 
-                                <button class="btn btn-success w-100"
-                                        @onclick="() => AddUserToGroup(g.GroupId)">
-
-                                    <i class="bi bi-person-plus"></i>
-                                    Add User
-
-                                </button>
-
-                            </div>
-
-                        </div>
                     }
 
                 </div>
@@ -847,5 +694,14 @@
             return $"{u.FirstName} {u.LastName}".Trim();
 
         return u.Email ?? "User";
+    }
+
+    async Task CopyInvite(string code)
+    {
+        var link = $"{NavigationManager.BaseUri}join/{code}";
+
+        await JS.InvokeVoidAsync("navigator.clipboard.writeText", link);
+
+        await JS.InvokeVoidAsync("alert", "Invite link copied");
     }
 }
