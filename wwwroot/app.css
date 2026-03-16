@@ -421,17 +421,43 @@ a,
         text-decoration: none;
         color: #6b7280;
         width: 100%;
+        transition: all 0.25s ease;
     }
 
-        .bottom-nav-item i {
-            font-size: 22px;
-            margin-bottom: 2px;
+    .bottom-nav-item i {
+        font-size: 22px;
+        margin-bottom: 2px;
+        transition: transform 0.25s ease;
+    }
+
+    .bottom-nav-item.active {
+        color: #7c3aed;
+        font-weight: 600;
+    }
+
+    .bottom-nav-item i {
+        transition: transform 0.2s ease;
+    }
+
+    .bottom-nav-item.active i {
+        animation: navBounce 0.35s ease;
+        transform: scale(1.2);
+    }
+
+    @keyframes navBounce {
+
+        0% {
+            transform: scale(1);
         }
 
-        .bottom-nav-item.active {
-            color: #7c3aed;
-            font-weight: 600
+        40% {
+            transform: scale(1.35);
         }
+
+        100% {
+            transform: scale(1.2);
+        }
+    }
 
     /* Content Abstand wegen Bottom Nav */
 
