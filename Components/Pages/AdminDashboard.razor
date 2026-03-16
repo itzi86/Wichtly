@@ -4,8 +4,8 @@
 
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Identity
-@using WichtelApp.Data
 @using Microsoft.EntityFrameworkCore
+@using WichtelApp.Data
 
 @inject IDbContextFactory<ApplicationDbContext> DbFactory
 @inject GroupService GroupService
@@ -13,17 +13,15 @@
 @inject UserService UserService
 @inject UserManager<ApplicationUser> UserManager
 @inject AuthenticationStateProvider AuthStateProvider
-@inject IJSRuntime JS
 @inject NavigationManager NavigationManager
+@inject IJSRuntime JS
 
 <h3 class="mb-4">
     <i class="bi bi-speedometer2 me-2"></i>
     Admin Dashboard
 </h3>
 
-<!-- ========================================= -->
-<!-- ADMIN STATS                               -->
-<!-- ========================================= -->
+<!-- ADMIN STATS -->
 
 <div class="row mb-4">
 
@@ -57,11 +55,9 @@
 </div>
 
 
-<!-- ========================================= -->
-<!-- CREATE USER                               -->
-<!-- ========================================= -->
+<!-- CREATE USER -->
 
-<h4 class="mt-4">
+<h4>
     <i class="bi bi-person-plus me-2"></i>
     Create User
 </h4>
@@ -107,9 +103,7 @@
 </div>
 
 
-<!-- ========================================= -->
-<!-- USER MANAGEMENT                           -->
-<!-- ========================================= -->
+<!-- USER MANAGEMENT -->
 
 <h4>
     <i class="bi bi-people me-2"></i>
@@ -132,17 +126,21 @@
             <select class="form-select"
                     @bind="pageSize"
                     @bind:after="ResetPage">
+
                 <option value="10">10</option>
                 <option value="25">25</option>
                 <option value="50">50</option>
+
             </select>
         </div>
 
         <div class="col-md-3">
             <select class="form-select"
                     @bind="sortField">
+
                 <option value="Email">Sort by Email</option>
                 <option value="Name">Sort by Name</option>
+
             </select>
         </div>
 
@@ -214,9 +212,7 @@
     <button class="btn btn-outline-secondary"
             disabled="@(currentPage == 1)"
             @onclick="PrevPage">
-
         ← Previous
-
     </button>
 
     <span>Page @currentPage / @totalPages</span>
@@ -224,20 +220,16 @@
     <button class="btn btn-outline-secondary"
             disabled="@(currentPage == totalPages)"
             @onclick="NextPage">
-
         Next →
-
     </button>
 
 </div>
 
 
-<hr class="my-5" />
+<hr class="my-5"/>
 
 
-<!-- ========================================= -->
-<!-- GROUP MANAGEMENT                          -->
-<!-- ========================================= -->
+<!-- GROUP MANAGEMENT -->
 
 <h4>
     <i class="bi bi-diagram-3 me-2"></i>
@@ -246,114 +238,141 @@
 
 <div class="row">
 
-    @foreach (var g in groups)
-    {
-        var groupDraws = draws.Where(x => x.GroupId == g.GroupId).ToList();
+@foreach (var g in groups)
+{
+    var groupDraws = draws.Where(x => x.GroupId == g.GroupId).ToList();
 
-        <div class="col-md-4 mb-4">
+    <div class="col-md-4 mb-4">
 
-            <div class="card shadow-sm h-100">
+        <div class="card shadow-sm h-100">
 
-                <div class="card-body">
+            <div class="card-body">
 
-                    <h5>@g.Name</h5>
+                <h5>@g.Name</h5>
 
-                    <div class="text-muted small mb-2">
+                <div class="text-muted small mb-2">
 
-                        @g.Members.Count Members
+                    @g.Members.Count Members
 
-                        <br />
+                    <br />
 
-                        Invite: <b>@g.InviteCode</b>
-
-                    </div>
-
-                    <button class="btn btn-outline-secondary btn-sm mb-2"
-                            @onclick="() => CopyInvite(g.InviteCode)">
-                        Copy Invite Link
-                    </button>
-
-                    @if (groupDraws.Any())
-                    {
-                        <span class="badge bg-success">Draw active</span>
-                    }
-                    else
-                    {
-                        <span class="badge bg-secondary">No draw</span>
-                    }
-
-                    <hr />
-
-                    <div class="d-flex gap-2 mb-3">
-
-                        <button class="btn btn-outline-primary btn-sm"
-                                @onclick="() => ToggleGroup(g.GroupId)">
-                            Details
-                        </button>
-
-                        <button class="btn btn-warning btn-sm"
-                                @onclick="() => ResetDraw(g.GroupId)">
-                            Reset Draw
-                        </button>
-
-                        <button class="btn btn-danger btn-sm"
-                                @onclick="() => DeleteGroup(g.GroupId)">
-                            Delete
-                        </button>
-
-                    </div>
-
-
-                    @if (openedGroupId == g.GroupId)
-                    {
-
-                        <h6>Members</h6>
-
-                        <ul class="list-group mb-3">
-
-                            @foreach (var m in g.Members)
-                            {
-                                <li class="list-group-item d-flex justify-content-between">
-
-                                    @DisplayName(m.User)
-
-                                    <button class="btn btn-sm btn-outline-danger"
-                                            @onclick="() => RemoveUserFromGroup(g.GroupId, m.UserId)">
-                                        <i class="bi bi-x"></i>
-                                    </button>
-
-                                </li>
-                            }
-
-                        </ul>
-
-
-                        <select class="form-select mb-2"
-                                @bind="selectedUserId">
-
-                            <option value="">Add user...</option>
-
-                            @foreach (var u in users.Where(u =>
-                                                !g.Members.Any(m => m.UserId == u.Id)))
-                            {
-                                <option value="@u.Id">@u.Email</option>
-                            }
-
-                        </select>
-
-                        <button class="btn btn-success w-100"
-                                @onclick="() => AddUserToGroup(g.GroupId)">
-                            Add User
-                        </button>
-
-                    }
+                    Invite Code: <b>@g.InviteCode</b>
 
                 </div>
+
+
+                <!-- Invite UI -->
+
+                <div class="input-group mb-2">
+
+                    <input class="form-control"
+                           value="@InviteLink(g.InviteCode)"
+                           readonly />
+
+                    <button class="btn btn-outline-secondary"
+                            @onclick="() => CopyInvite(g.InviteCode)">
+                        <i class="bi bi-clipboard"></i>
+                    </button>
+
+                </div>
+
+                <button class="btn btn-outline-primary btn-sm mb-2"
+                        @onclick="() => ToggleInviteQr(g.GroupId)">
+                    QR Code anzeigen
+                </button>
+
+                @if (openedQrGroupId == g.GroupId)
+                {
+                    <div class="text-center mt-2">
+
+                        <img src="@QrCodeUrl(g.InviteCode)"
+                             style="width:180px;" />
+
+                    </div>
+                }
+
+
+                @if (groupDraws.Any())
+                {
+                    <span class="badge bg-success">Draw active</span>
+                }
+                else
+                {
+                    <span class="badge bg-secondary">No draw</span>
+                }
+
+                <hr/>
+
+                <div class="d-flex gap-2 mb-3">
+
+                    <button class="btn btn-outline-primary btn-sm"
+                            @onclick="() => ToggleGroup(g.GroupId)">
+                        Details
+                    </button>
+
+                    <button class="btn btn-warning btn-sm"
+                            @onclick="() => ResetDraw(g.GroupId)">
+                        Reset Draw
+                    </button>
+
+                    <button class="btn btn-danger btn-sm"
+                            @onclick="() => DeleteGroup(g.GroupId)">
+                        Delete
+                    </button>
+
+                </div>
+
+
+                @if (openedGroupId == g.GroupId)
+                {
+
+                    <h6>Members</h6>
+
+                    <ul class="list-group mb-3">
+
+                        @foreach (var m in g.Members)
+                        {
+                            <li class="list-group-item d-flex justify-content-between">
+
+                                @DisplayName(m.User)
+
+                                <button class="btn btn-sm btn-outline-danger"
+                                        @onclick="() => RemoveUserFromGroup(g.GroupId, m.UserId)">
+                                    <i class="bi bi-x"></i>
+                                </button>
+
+                            </li>
+                        }
+
+                    </ul>
+
+
+                    <select class="form-select mb-2"
+                            @bind="selectedUserId">
+
+                        <option value="">Add user...</option>
+
+                        @foreach (var u in users.Where(u =>
+                            !g.Members.Any(m => m.UserId == u.Id)))
+                        {
+                            <option value="@u.Id">@u.Email</option>
+                        }
+
+                    </select>
+
+                    <button class="btn btn-success w-100"
+                            @onclick="() => AddUserToGroup(g.GroupId)">
+                        Add User
+                    </button>
+
+                }
 
             </div>
 
         </div>
-    }
+
+    </div>
+}
 
 </div>
 
@@ -696,12 +715,32 @@
         return u.Email ?? "User";
     }
 
+    private int? openedQrGroupId;
+
+    void ToggleInviteQr(int groupId)
+    {
+        openedQrGroupId = openedQrGroupId == groupId ? null : groupId;
+    }
+
+    string InviteLink(string code)
+    {
+        return $"{NavigationManager.BaseUri.TrimEnd('/')}/join/{code}";
+    }
+
+    string QrCodeUrl(string code)
+    {
+        var link = InviteLink(code);
+
+        return $"https://api.qrserver.com/v1/create-qr-code/?size=200x200&data={Uri.EscapeDataString(link)}";
+    }
+
     async Task CopyInvite(string code)
     {
-        var link = $"{NavigationManager.BaseUri}join/{code}";
+        var link = InviteLink(code);
 
         await JS.InvokeVoidAsync("navigator.clipboard.writeText", link);
 
-        await JS.InvokeVoidAsync("alert", "Invite link copied");
+        await JS.InvokeVoidAsync("alert", "Invite link copied!");
     }
+
 }
