@@ -1,16 +1,12 @@
 ﻿@page "/"
 @rendermode InteractiveServer
 
-@* @using Microsoft.AspNetCore.Components.Authorization *@
 @using Microsoft.EntityFrameworkCore
-@using Microsoft.AspNetCore.Identity
 @using WichtelApp.Data
 @using WichtelApp.Services
 
 @inject IDbContextFactory<ApplicationDbContext> DbFactory
 @inject UserContextService UserContext
-@* @inject UserManager<ApplicationUser> UserManager *@
-@* @inject AuthenticationStateProvider AuthStateProvider *@
 @inject NavigationManager Nav
 
 <h3 class="mb-4">
@@ -22,7 +18,7 @@
 {
     <div class="hero">
 
-        <div class="hero-content">
+        <div class="hero-inner">
 
             <h1 class="wichtly-logo">
                 🎁 Wichtly
@@ -32,16 +28,40 @@
                 Die moderne Art Wichtelgruppen zu organisieren
             </p>
 
+            <div class="hero-features">
+
+                <div class="hero-feature">
+                    <i class="bi bi-people"></i>
+                    Gruppen erstellen
+                </div>
+
+                <div class="hero-feature">
+                    <i class="bi bi-person-plus"></i>
+                    Freunde einladen
+                </div>
+
+                <div class="hero-feature">
+                    <i class="bi bi-star"></i>
+                    Wünsche sammeln
+                </div>
+
+                <div class="hero-feature">
+                    <i class="bi bi-shuffle"></i>
+                    Automatisch auslosen
+                </div>
+
+            </div>
+
             <div class="hero-actions">
 
-                <NavLink class="btn btn-primary btn-lg"
+                <NavLink class="btn btn-light btn-lg"
                          href="/Account/Login">
 
                     Login
 
                 </NavLink>
 
-                <NavLink class="btn btn-light btn-lg"
+                <NavLink class="btn btn-outline-light btn-lg"
                          href="/Account/Register">
 
                     Registrieren
@@ -57,83 +77,63 @@
 else
 {
 
-    <!-- =========================
-    STATISTICS
-    ========================= -->
+    <div class="dashboard-container">
 
-    <div class="row g-4 mb-4">
+        <!-- STATS -->
 
-        <div class="col-md-4">
-            <div class="card shadow-sm text-center dashboard-stat">
+        <div class="row g-3 mb-4">
 
-                <div class="card-body">
+            <div class="col-4">
+
+                <div class="stat-card">
 
                     <i class="bi bi-people stat-icon"></i>
 
-                    <h5 class="mt-2">Gruppen</h5>
+                    <div class="stat-number">
+                        @groupCount
+                    </div>
 
-                    <h2>@groupCount</h2>
+                    <div class="stat-label">
+                        Gruppen
+                    </div>
 
                 </div>
 
             </div>
-        </div>
 
 
-        <div class="col-md-4">
-            <div class="card shadow-sm text-center dashboard-stat">
+            <div class="col-4">
 
-                <div class="card-body">
+                <div class="stat-card">
 
                     <i class="bi bi-gift stat-icon"></i>
 
-                    <h5 class="mt-2">Auslosungen</h5>
+                    <div class="stat-number">
+                        @drawCount
+                    </div>
 
-                    <h2>@drawCount</h2>
+                    <div class="stat-label">
+                        Auslosungen
+                    </div>
 
                 </div>
 
             </div>
-        </div>
 
 
-        <div class="col-md-4">
-            <div class="card shadow-sm text-center dashboard-stat">
+            <div class="col-4">
 
-                <div class="card-body">
+                <div class="stat-card">
 
                     <i class="bi bi-star stat-icon"></i>
 
-                    <h5 class="mt-2">Wünsche</h5>
+                    <div class="stat-number">
+                        @wishCount
+                    </div>
 
-                    <h2>@wishCount</h2>
-
-                </div>
-
-            </div>
-        </div>
-
-    </div>
-
-
-    <!-- =========================
-    ACTIONS
-    ========================= -->
-
-    <div class="row g-4">
-
-        <div class="col-md-3">
-
-            <div class="card dashboard-card"
-                 @onclick="GoDraw">
-
-                <div class="card-body">
-
-                    <h5>🎁 Mein Wichtel</h5>
-
-                    <p class="text-muted">
-                        Deine Auslosungen ansehen
-                    </p>
+                    <div class="stat-label">
+                        Wünsche
+                    </div>
 
                 </div>
 
@@ -142,60 +142,50 @@ else
         </div>
 
 
-        <div class="col-md-3">
+        <!-- ACTIONS -->
 
-            <div class="card dashboard-card"
-                 @onclick="GoGroups">
+        <div class="dashboard-grid">
 
-                <div class="card-body">
+            <div class="dashboard-card" @onclick="GoDraw">
 
-                    <h5>👥 Gruppen</h5>
+                <div class="dash-icon">🎁</div>
 
-                    <p class="text-muted">
-                        Gruppen verwalten
-                    </p>
+                <h5>Mein Wichtel</h5>
 
-                </div>
+                <p>Deine Auslosung ansehen</p>
 
             </div>
 
-        </div>
 
+            <div class="dashboard-card" @onclick="GoGroups">
 
-        <div class="col-md-3">
+                <div class="dash-icon">👥</div>
 
-            <div class="card dashboard-card"
-                 @onclick="GoWishlist">
+                <h5>Gruppen</h5>
 
-                <div class="card-body">
-
-                    <h5>⭐ Wunschliste</h5>
-
-                    <p class="text-muted">
-                        Wünsche bearbeiten
-                    </p>
-
-                </div>
+                <p>Gruppen verwalten</p>
 
             </div>
 
-        </div>
+
+            <div class="dashboard-card" @onclick="GoWishlist">
+
+                <div class="dash-icon">⭐</div>
+
+                <h5>Wunschliste</h5>
+
+                <p>Wünsche bearbeiten</p>
+
+            </div>
 
 
-        <div class="col-md-3">
+            <div class="dashboard-card" @onclick="CreateGroup">
 
-            <div class="card dashboard-card"
-                 @onclick="CreateGroup">
+                <div class="dash-icon">➕</div>
 
-                <div class="card-body">
+                <h5>Neue Gruppe</h5>
 
-                    <h5>➕ Neue Gruppe</h5>
-
-                    <p class="text-muted">
-                        Wichtelrunde starten
-                    </p>
-
-                </div>
+                <p>Wichtelrunde starten</p>
 
             </div>
 
@@ -234,25 +224,9 @@ else
             .CountAsync(x => x.GiverUserId == userId);
     }
 
-
-    void GoDraw()
-    {
-        Nav.NavigateTo("/my-draw");
-    }
-
-    void GoGroups()
-    {
-        Nav.NavigateTo("/groups");
-    }
-
-    void GoWishlist()
-    {
-        Nav.NavigateTo("/wishlist");
-    }
-
-    void CreateGroup()
-    {
-        Nav.NavigateTo("/groups/create");
-    }
+    void GoDraw() => Nav.NavigateTo("/my-draw");
+    void GoGroups() => Nav.NavigateTo("/groups");
+    void GoWishlist() => Nav.NavigateTo("/wishlist");
+    void CreateGroup() => Nav.NavigateTo("/groups/create");
 
 }

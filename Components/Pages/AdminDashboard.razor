@@ -1,4 +1,4 @@
-﻿@page "/admin"
+@page "/admin"
 @rendermode InteractiveServer
 @attribute [Authorize(Roles = "Admin")]
 
@@ -20,6 +20,37 @@
     <i class="bi bi-speedometer2 me-2"></i>
     Admin Dashboard
 </h3>
+
+<!-- ADMIN STATS -->
+
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card shadow-sm text-center">
+            <div class="card-body">
+                <div class="text-muted small">Users</div>
+                <h3>@users.Count</h3>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card shadow-sm text-center">
+            <div class="card-body">
+                <div class="text-muted small">Groups</div>
+                <h3>@groups.Count</h3>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card shadow-sm text-center">
+            <div class="card-body">
+                <div class="text-muted small">Draws</div>
+                <h3>@draws.Select(d => d.GroupId).Distinct().Count()</h3>
+            </div>
+        </div>
+    </div>
+</div>
 
 <!-- USERS -->
 
@@ -48,6 +79,7 @@
                 <td>
                     <div class="d-flex gap-2">
 
+                        <!-- PASSWORD RESET BUTTON -->
                         <button class="btn btn-outline-warning btn-sm"
                                 @onclick="() => OpenPasswordModal(u.Id)">
                             <i class="bi bi-key"></i>
@@ -68,8 +100,8 @@
     </tbody>
 </table>
 
-
 <!-- PASSWORD MODAL -->
+
 @if (showPasswordModal)
 {
     <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);">
@@ -85,16 +117,13 @@
                 </div>
 
                 <div class="modal-body">
-
                     <input class="form-control"
                            type="password"
                            placeholder="New password"
                            @bind="newPassword" />
-
                 </div>
 
                 <div class="modal-footer">
-
                     <button class="btn btn-secondary"
                             @onclick="ClosePasswordModal">
                         Cancel
@@ -104,7 +133,6 @@
                             @onclick="ConfirmPasswordReset">
                         Save
                     </button>
-
                 </div>
 
             </div>
@@ -112,28 +140,30 @@
     </div>
 }
 
-
 @code {
 
     private List<ApplicationUser> users = new();
+    private List<Group> groups = new();
+    private List<DrawResult> draws = new();
+
     private string? currentUserId;
 
-    // MODAL STATE
+    // PASSWORD RESET
     private bool showPasswordModal = false;
     private string? selectedUserId;
     private string? newPassword;
 
-
     protected override async Task OnInitializedAsync()
     {
         users = await UserService.GetUsersAsync();
+        groups = await GroupService.GetGroupsAsync();
+        draws = await DrawService.GetDrawsAsync();
 
         var authState = await AuthStateProvider.GetAuthenticationStateAsync();
         var currentUser = await UserManager.GetUserAsync(authState.User);
 
         currentUserId = currentUser?.Id;
     }
-
 
     void OpenPasswordModal(string userId)
     {
@@ -148,7 +178,6 @@
         selectedUserId = null;
         newPassword = null;
     }
-
 
     async Task ConfirmPasswordReset()
     {
@@ -184,7 +213,6 @@
         ClosePasswordModal();
     }
 
-
     async Task DeleteUser(string userId)
     {
         var confirm = await JS.InvokeAsync<bool>("confirm", "Delete user?");
@@ -193,10 +221,8 @@
             return;
 
         await UserService.DeleteUserAsync(userId);
-
         users = await UserService.GetUsersAsync();
     }
-
 
     string DisplayName(ApplicationUser? u)
     {
@@ -208,5 +234,4 @@
 
         return u.Email ?? "User";
     }
-
 }
