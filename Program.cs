@@ -34,7 +34,7 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
     ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
 
 connectionString =
-"Host=dpg-d6ovac95pdvs739o19og-a.frankfurt-postgres.render.com;Port=5432;Database=wichtly_db;Username=wichtly_db_user;Password=NYxZGfyI5JOiQkd5HVuJVsQ1xfKs8jT5;Ssl Mode=Require";
+"Host = localhost; Port = 5432; Database = wichtel_dev; Username = postgres; Password = 123Admin!";
 
 Console.WriteLine("ConnectionString:");
 Console.WriteLine(connectionString);
