@@ -4,16 +4,11 @@
 
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Identity
-@using Microsoft.EntityFrameworkCore
 @using WichtelApp.Data
 
-@inject IDbContextFactory<ApplicationDbContext> DbFactory
-@inject GroupService GroupService
-@inject DrawService DrawService
 @inject UserService UserService
 @inject UserManager<ApplicationUser> UserManager
 @inject AuthenticationStateProvider AuthStateProvider
-@inject NavigationManager NavigationManager
 @inject IJSRuntime JS
 
 <h3 class="mb-4">
@@ -68,7 +63,6 @@
     </tbody>
 </table>
 
-
 <!-- PASSWORD MODAL -->
 @if (showPasswordModal)
 {
@@ -86,10 +80,19 @@
 
                 <div class="modal-body">
 
-                    <input class="form-control"
+                    <input class="form-control mb-2"
                            type="password"
                            placeholder="New password"
                            @bind="newPassword" />
+
+                    <input class="form-control"
+                           type="password"
+                           placeholder="Confirm password"
+                           @bind="confirmPassword" />
+
+                    <div class="text-muted small mt-2">
+                        Password must meet system requirements.
+                    </div>
 
                 </div>
 
@@ -112,7 +115,6 @@
     </div>
 }
 
-
 @code {
 
     private List<ApplicationUser> users = new();
@@ -121,8 +123,9 @@
     // MODAL STATE
     private bool showPasswordModal = false;
     private string? selectedUserId;
-    private string? newPassword;
 
+    private string newPassword = "";
+    private string confirmPassword = "";
 
     protected override async Task OnInitializedAsync()
     {
@@ -134,11 +137,11 @@
         currentUserId = currentUser?.Id;
     }
 
-
     void OpenPasswordModal(string userId)
     {
         selectedUserId = userId;
         newPassword = "";
+        confirmPassword = "";
         showPasswordModal = true;
     }
 
@@ -146,15 +149,30 @@
     {
         showPasswordModal = false;
         selectedUserId = null;
-        newPassword = null;
+        newPassword = "";
+        confirmPassword = "";
     }
-
 
     async Task ConfirmPasswordReset()
     {
-        if (string.IsNullOrWhiteSpace(newPassword) || selectedUserId == null)
+        if (selectedUserId == null)
+            return;
+
+        if (selectedUserId == currentUserId)
+        {
+            await JS.InvokeVoidAsync("alert", "Use profile settings to change your own password.");
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(newPassword))
         {
             await JS.InvokeVoidAsync("alert", "Password required");
+            return;
+        }
+
+        if (newPassword != confirmPassword)
+        {
+            await JS.InvokeVoidAsync("alert", "Passwords do not match");
             return;
         }
 
@@ -163,12 +181,9 @@
         if (user == null)
             return;
 
-        if (await UserManager.HasPasswordAsync(user))
-        {
-            await UserManager.RemovePasswordAsync(user);
-        }
+        var token = await UserManager.GeneratePasswordResetTokenAsync(user);
 
-        var result = await UserManager.AddPasswordAsync(user, newPassword);
+        var result = await UserManager.ResetPasswordAsync(user, token, newPassword);
 
         if (!result.Succeeded)
         {
@@ -177,13 +192,10 @@
             return;
         }
 
-        await UserManager.UpdateSecurityStampAsync(user);
-
         await JS.InvokeVoidAsync("alert", "Password updated");
 
         ClosePasswordModal();
     }
-
 
     async Task DeleteUser(string userId)
     {
@@ -197,7 +209,6 @@
         users = await UserService.GetUsersAsync();
     }
 
-
     string DisplayName(ApplicationUser? u)
     {
         if (u == null)
@@ -208,5 +219,4 @@
 
         return u.Email ?? "User";
     }
-
 }
