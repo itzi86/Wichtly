@@ -338,6 +338,31 @@ namespace WichtelApp.Migrations
                     b.ToTable("Groups");
                 });
 
+            modelBuilder.Entity("WichtelApp.Data.WichtelApp.Data.LoginHistory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("IpAddress")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("LoginAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("LoginHistories");
+                });
+
             modelBuilder.Entity("WichtelApp.Data.Wish", b =>
                 {
                     b.Property<int>("WishId")
@@ -473,6 +498,17 @@ namespace WichtelApp.Migrations
                         .IsRequired();
 
                     b.Navigation("CreatedByUser");
+                });
+
+            modelBuilder.Entity("WichtelApp.Data.WichtelApp.Data.LoginHistory", b =>
+                {
+                    b.HasOne("WichtelApp.Data.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("WichtelApp.Data.Wish", b =>

@@ -3,9 +3,13 @@
 @using System.ComponentModel.DataAnnotations
 @using Microsoft.AspNetCore.Authentication
 @using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
 @using WichtelApp.Data
+@using WichtelApp.Data.WichtelApp.Data
 
 @inject SignInManager<ApplicationUser> SignInManager
+@inject UserManager<ApplicationUser> UserManager
+@inject IDbContextFactory<ApplicationDbContext> DbFactory
 @inject ILogger<Login> Logger
 @inject NavigationManager NavigationManager
 @inject IdentityRedirectManager RedirectManager
@@ -34,7 +38,6 @@
             <ValidationSummary class="text-danger" role="alert" />
 
             <!-- EMAIL -->
-
             <div class="form-floating mb-3">
                 <InputText @bind-Value="Input.Email"
                            class="form-control"
@@ -45,7 +48,6 @@
             </div>
 
             <!-- PASSWORD -->
-
             <div class="form-floating mb-3">
                 <InputText type="password"
                            @bind-Value="Input.Password"
@@ -57,7 +59,6 @@
             </div>
 
             <!-- REMEMBER -->
-
             <div class="form-check mb-3">
                 <InputCheckbox @bind-Value="Input.RememberMe"
                                class="form-check-input" />
@@ -66,8 +67,7 @@
                 </label>
             </div>
 
-            <!-- LOGIN BUTTON -->
-
+            <!-- BUTTON -->
             <button type="submit"
                     class="btn btn-primary w-100 btn-lg">
 
@@ -80,7 +80,6 @@
         <hr />
 
         <!-- LINKS -->
-
         <div class="auth-links">
 
             <p>
@@ -91,7 +90,7 @@
 
             <p>
                 <a href="@(NavigationManager.GetUriWithQueryParameters("Account/Register",
-                                   new Dictionary<string, object?> { ["ReturnUrl"] = ReturnUrl }))">
+                                       new Dictionary<string, object?> { ["ReturnUrl"] = ReturnUrl }))">
 
                     Neuen Account erstellen
 
@@ -126,45 +125,69 @@
     {
         if (HttpMethods.IsGet(HttpContext.Request.Method))
         {
-            // Clear the existing external cookie to ensure a clean login process
             await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
         }
     }
 
     public async Task LoginUser()
     {
-        // This doesn't count login failures towards account lockout
-        // To enable password failures to trigger account lockout, set lockoutOnFailure: true
-        var result = await SignInManager.PasswordSignInAsync(Input.Email, Input.Password, Input.RememberMe, lockoutOnFailure: false);
+        var result = await SignInManager.PasswordSignInAsync(
+            Input.Email,
+            Input.Password,
+            Input.RememberMe,
+            lockoutOnFailure: false);
+
         if (result.Succeeded)
         {
             Logger.LogInformation("User logged in.");
+
+            // 🔥 USER HOLEN
+            var user = await UserManager.FindByEmailAsync(Input.Email);
+
+            if (user != null)
+            {
+                using var db = await DbFactory.CreateDbContextAsync();
+
+                var login = new LoginHistory
+                {
+                    UserId = user.Id,
+                    LoginAt = DateTime.UtcNow,
+                    IpAddress = HttpContext.Connection.RemoteIpAddress?.ToString()
+                };
+
+                db.LoginHistories.Add(login);
+                await db.SaveChangesAsync();
+            }
+
             RedirectManager.RedirectTo(ReturnUrl);
+            return;
         }
-        else if (result.RequiresTwoFactor)
+
+        if (result.RequiresTwoFactor)
         {
             RedirectManager.RedirectTo(
                 "Account/LoginWith2fa",
                 new() { ["returnUrl"] = ReturnUrl, ["rememberMe"] = Input.RememberMe });
+            return;
         }
-        else if (result.IsLockedOut)
+
+        if (result.IsLockedOut)
         {
             Logger.LogWarning("User account locked out.");
             RedirectManager.RedirectTo("Account/Lockout");
+            return;
         }
-        else
-        {
-            errorMessage = "Error: Invalid login attempt.";
-        }
+
+        errorMessage = "Ungültiger Login-Versuch.";
     }
 
     private sealed class InputModel
     {
-        [Required]
-        [EmailAddress]
+        [Required(ErrorMessage = "Email ist erforderlich")]
+        [EmailAddress(ErrorMessage = "Ungültige Email")]
         public string Email { get; set; } = "";
 
-        [Required]
+        [Required(ErrorMessage = "Passwort ist erforderlich")]
         [DataType(DataType.Password)]
         public string Password { get; set; } = "";
 
