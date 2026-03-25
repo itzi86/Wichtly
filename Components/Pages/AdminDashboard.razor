@@ -4,53 +4,17 @@
 
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Identity
-@using Microsoft.EntityFrameworkCore
 @using WichtelApp.Data
 
-@inject IDbContextFactory<ApplicationDbContext> DbFactory
-@inject GroupService GroupService
-@inject DrawService DrawService
 @inject UserService UserService
 @inject UserManager<ApplicationUser> UserManager
 @inject AuthenticationStateProvider AuthStateProvider
-@inject NavigationManager NavigationManager
 @inject IJSRuntime JS
 
 <h3 class="mb-4">
     <i class="bi bi-speedometer2 me-2"></i>
     Admin Dashboard
 </h3>
-
-<!-- ADMIN STATS -->
-
-<div class="row mb-4">
-    <div class="col-md-4">
-        <div class="card shadow-sm text-center">
-            <div class="card-body">
-                <div class="text-muted small">Users</div>
-                <h3>@users.Count</h3>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-md-4">
-        <div class="card shadow-sm text-center">
-            <div class="card-body">
-                <div class="text-muted small">Groups</div>
-                <h3>@groups.Count</h3>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-md-4">
-        <div class="card shadow-sm text-center">
-            <div class="card-body">
-                <div class="text-muted small">Draws</div>
-                <h3>@draws.Select(d => d.GroupId).Distinct().Count()</h3>
-            </div>
-        </div>
-    </div>
-</div>
 
 <!-- USERS -->
 
@@ -79,7 +43,6 @@
                 <td>
                     <div class="d-flex gap-2">
 
-                        <!-- PASSWORD RESET BUTTON -->
                         <button class="btn btn-outline-warning btn-sm"
                                 @onclick="() => OpenPasswordModal(u.Id)">
                             <i class="bi bi-key"></i>
@@ -101,7 +64,6 @@
 </table>
 
 <!-- PASSWORD MODAL -->
-
 @if (showPasswordModal)
 {
     <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);">
@@ -117,13 +79,25 @@
                 </div>
 
                 <div class="modal-body">
-                    <input class="form-control"
+
+                    <input class="form-control mb-2"
                            type="password"
                            placeholder="New password"
                            @bind="newPassword" />
+
+                    <input class="form-control"
+                           type="password"
+                           placeholder="Confirm password"
+                           @bind="confirmPassword" />
+
+                    <div class="text-muted small mt-2">
+                        Password must meet system requirements.
+                    </div>
+
                 </div>
 
                 <div class="modal-footer">
+
                     <button class="btn btn-secondary"
                             @onclick="ClosePasswordModal">
                         Cancel
@@ -133,6 +107,7 @@
                             @onclick="ConfirmPasswordReset">
                         Save
                     </button>
+
                 </div>
 
             </div>
@@ -143,21 +118,18 @@
 @code {
 
     private List<ApplicationUser> users = new();
-    private List<Group> groups = new();
-    private List<DrawResult> draws = new();
-
     private string? currentUserId;
 
-    // PASSWORD RESET
+    // MODAL STATE
     private bool showPasswordModal = false;
     private string? selectedUserId;
-    private string? newPassword;
+
+    private string newPassword = "";
+    private string confirmPassword = "";
 
     protected override async Task OnInitializedAsync()
     {
         users = await UserService.GetUsersAsync();
-        groups = await GroupService.GetGroupsAsync();
-        draws = await DrawService.GetDrawsAsync();
 
         var authState = await AuthStateProvider.GetAuthenticationStateAsync();
         var currentUser = await UserManager.GetUserAsync(authState.User);
@@ -169,6 +141,7 @@
     {
         selectedUserId = userId;
         newPassword = "";
+        confirmPassword = "";
         showPasswordModal = true;
     }
 
@@ -176,14 +149,30 @@
     {
         showPasswordModal = false;
         selectedUserId = null;
-        newPassword = null;
+        newPassword = "";
+        confirmPassword = "";
     }
 
     async Task ConfirmPasswordReset()
     {
-        if (string.IsNullOrWhiteSpace(newPassword) || selectedUserId == null)
+        if (selectedUserId == null)
+            return;
+
+        if (selectedUserId == currentUserId)
+        {
+            await JS.InvokeVoidAsync("alert", "Use profile settings to change your own password.");
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(newPassword))
         {
             await JS.InvokeVoidAsync("alert", "Password required");
+            return;
+        }
+
+        if (newPassword != confirmPassword)
+        {
+            await JS.InvokeVoidAsync("alert", "Passwords do not match");
             return;
         }
 
@@ -192,12 +181,9 @@
         if (user == null)
             return;
 
-        if (await UserManager.HasPasswordAsync(user))
-        {
-            await UserManager.RemovePasswordAsync(user);
-        }
+        var token = await UserManager.GeneratePasswordResetTokenAsync(user);
 
-        var result = await UserManager.AddPasswordAsync(user, newPassword);
+        var result = await UserManager.ResetPasswordAsync(user, token, newPassword);
 
         if (!result.Succeeded)
         {
@@ -205,8 +191,6 @@
             await JS.InvokeVoidAsync("alert", errors);
             return;
         }
-
-        await UserManager.UpdateSecurityStampAsync(user);
 
         await JS.InvokeVoidAsync("alert", "Password updated");
 
@@ -221,6 +205,7 @@
             return;
 
         await UserService.DeleteUserAsync(userId);
+
         users = await UserService.GetUsersAsync();
     }
 
