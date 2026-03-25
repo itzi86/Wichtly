@@ -8,31 +8,84 @@
 <div class="page">
 
     <!-- SIDEBAR -->
-
     <div class="sidebar">
         <NavMenu @rendermode="InteractiveServer" />
     </div>
 
     <!-- MAIN CONTENT -->
-
     <main>
 
+        <!-- ===================== -->
         <!-- TOP BAR -->
+        <!-- ===================== -->
 
         <div class="top-row px-4 d-flex justify-content-end align-items-center">
 
             <AuthorizeView Context="authState">
 
+                <!-- LOGGED IN -->
                 <Authorized>
 
-                    <div class="d-flex gap-3 align-items-center">
-                        <span class="text-muted">
-                            Hallo <b>@authState.User.Identity?.Name</b>
-                        </span>
+                    <div class="position-relative">
+
+                        <!-- USER BUTTON -->
+                        <div class="d-flex align-items-center gap-2"
+                             style="cursor:pointer;"
+                             @onclick="ToggleUserMenu">
+
+                            <i class="bi bi-person-circle"></i>
+
+                            <span class="fw-semibold">
+                                @GetUserDisplayName(authState.User.Identity?.Name)
+                            </span>
+
+                            <i class="bi @(userMenuOpen ? "bi-chevron-up" : "bi-chevron-down")"></i>
+                        </div>
+
+                        <!-- DROPDOWN -->
+                        @if (userMenuOpen)
+                        {
+                            <div class="dropdown-menu show position-absolute end-0 mt-2 shadow-sm p-2">
+
+                                <!-- PROFILE -->
+                                <NavLink class="dropdown-item"
+                                         href="/Account/Manage"
+                                         @onclick="CloseUserMenu">
+
+                                    <i class="bi bi-person me-2"></i>
+                                    Profil
+
+                                </NavLink>
+
+                                <!-- LOGOUT (FIXED) -->
+                                <form action="/Account/Logout"
+                                      method="post"
+                                      data-enhance-nav="false">
+
+                                    <AntiforgeryToken />
+
+                                    <input type="hidden"
+                                           name="returnUrl"
+                                           value="/" />
+
+                                    <button type="submit"
+                                            class="dropdown-item">
+
+                                        <i class="bi bi-box-arrow-right me-2"></i>
+                                        Logout
+
+                                    </button>
+
+                                </form>
+
+                            </div>
+                        }
+
                     </div>
 
                 </Authorized>
 
+                <!-- NOT LOGGED IN -->
                 <NotAuthorized>
 
                     <button class="btn btn-primary btn-sm"
@@ -49,26 +102,25 @@
 
         </div>
 
+        <!-- ===================== -->
         <!-- PAGE CONTENT -->
+        <!-- ===================== -->
 
         <article class="content px-4 pb-5">
-
             @Body
-
         </article>
 
     </main>
 
 </div>
 
-
+<!-- ===================== -->
 <!-- MOBILE BOTTOM NAV -->
+<!-- ===================== -->
 
 <div class="bottom-nav">
 
-    <NavLink class="bottom-nav-item"
-             href="/"
-             Match="NavLinkMatch.All">
+    <NavLink class="bottom-nav-item" href="/" Match="NavLinkMatch.All">
         <i class="bi bi-house"></i>
         <span>Home</span>
     </NavLink>
@@ -95,25 +147,40 @@
 
 </div>
 
-
+<!-- ===================== -->
 <!-- ERROR UI -->
+<!-- ===================== -->
 
 <div id="blazor-error-ui">
-
     An unhandled error has occurred.
-
     <a href="" class="reload">Reload</a>
-
     <a class="dismiss">🗙</a>
-
 </div>
 
-
 @code {
+
+    private bool userMenuOpen = false;
+
+    void ToggleUserMenu()
+    {
+        userMenuOpen = !userMenuOpen;
+    }
+
+    void CloseUserMenu()
+    {
+        userMenuOpen = false;
+    }
 
     void Login()
     {
         Navigation.NavigateTo("/Account/Login");
     }
 
+    string GetUserDisplayName(string? email)
+    {
+        if (string.IsNullOrWhiteSpace(email))
+            return "User";
+
+        return email.Split('@')[0];
+    }
 }

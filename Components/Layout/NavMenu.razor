@@ -20,77 +20,56 @@
     <nav class="sidebar">
 
         <!-- HOME -->
-
         <NavLink class="sidebar-link"
                  href=""
-                 Match="NavLinkMatch.All">
-
+                 Match="NavLinkMatch.All"
+                 @onclick="CloseMenu">
             <i class="bi bi-house"></i>
             <span>Home</span>
-
         </NavLink>
 
         <AuthorizeView Context="authContext">
 
+            <!-- ===================== -->
+            <!-- LOGGED IN -->
+            <!-- ===================== -->
+
             <Authorized>
 
-                <!-- WICHTELRUNDEN -->
+                <!-- USER -->
+                <div class="sidebar-user">
 
-                <div class="sidebar-title">
-                    Wichtelrunde
-                </div>
+                    <div class="sidebar-link d-flex justify-content-between align-items-center"
+                         @onclick="ToggleUserMenu">
 
-                <NavLink class="sidebar-link" href="groups">
-                    <i class="bi bi-people"></i>
-                    <span>Gruppen</span>
-                </NavLink>
+                        <div>
+                            <i class="bi bi-person-circle"></i>
+                            <span>@GetUserDisplayName(authContext.User.Identity?.Name)</span>
+                        </div>
 
-
-                @if (isMemberOfGroup)
-                {
-                    <NavLink class="sidebar-link" href="my-draw">
-                        <i class="bi bi-gift"></i>
-                        <span>Mein Wichtel</span>
-                    </NavLink>
-
-                    <NavLink class="sidebar-link" href="wishlist">
-                        <i class="bi bi-stars"></i>
-                        <span>Wunschliste</span>
-                    </NavLink>
-                }
-
-
-                <!-- ADMIN -->
-                @if (isAdmin)
-                {
-                    <div class="sidebar-title">
-                        Admin
+                        <i class="bi @(userMenuOpen ? "bi-chevron-up" : "bi-chevron-down")"></i>
                     </div>
 
-                    <NavLink class="sidebar-link" href="admin">
-                        <i class="bi bi-speedometer2"></i>
-                        <span>Dashboard</span>
-                    </NavLink>
-                }
+                    @if (userMenuOpen)
+                    {
+                        <div class="sidebar-submenu">
 
+                            <!-- PROFILE -->
+                            <NavLink class="sidebar-link ps-4"
+                                     href="Account/Manage"
+                                     @onclick="CloseMenu">
 
-                <!-- ACCOUNT -->
+                                <i class="bi bi-person"></i>
+                                <span>Profil</span>
 
-                <div class="sidebar-title">
-                    Account
+                            </NavLink>
+
+                        </div>
+                    }
+
                 </div>
 
-                <NavLink class="sidebar-link"
-                         href="Account/Manage">
-
-                    <i class="bi bi-person-circle"></i>
-                    <span>@authContext.User.Identity?.Name</span>
-
-                </NavLink>
-
-
-                <!-- LOGOUT -->
-
+                <!-- LOGOUT (WICHTIG: außerhalb vom Dropdown!) -->
                 <form action="/Account/Logout"
                       method="post"
                       data-enhance-nav="false"
@@ -98,7 +77,6 @@
 
                     <AntiforgeryToken />
 
-                    <!-- FIX: returnUrl für Identity Logout -->
                     <input type="hidden"
                            name="returnUrl"
                            value="@Nav.ToBaseRelativePath(Nav.Uri)" />
@@ -107,16 +85,53 @@
                             class="sidebar-link logout-button">
 
                         <i class="bi bi-box-arrow-right"></i>
-                        Logout
+                        <span>Logout</span>
 
                     </button>
 
                 </form>
 
+                <!-- WICHTELRUNDEN -->
+                <div class="sidebar-title">
+                    Wichtelrunde
+                </div>
+
+                <NavLink class="sidebar-link" href="groups" @onclick="CloseMenu">
+                    <i class="bi bi-people"></i>
+                    <span>Gruppen</span>
+                </NavLink>
+
+                @if (isMemberOfGroup)
+                {
+                    <NavLink class="sidebar-link" href="my-draw" @onclick="CloseMenu">
+                        <i class="bi bi-gift"></i>
+                        <span>Mein Wichtel</span>
+                    </NavLink>
+
+                    <NavLink class="sidebar-link" href="wishlist" @onclick="CloseMenu">
+                        <i class="bi bi-stars"></i>
+                        <span>Wunschliste</span>
+                    </NavLink>
+                }
+
+                <!-- ADMIN -->
+                @if (isAdmin)
+                {
+                    <div class="sidebar-title">
+                        Admin
+                    </div>
+
+                    <NavLink class="sidebar-link" href="admin" @onclick="CloseMenu">
+                        <i class="bi bi-speedometer2"></i>
+                        <span>Dashboard</span>
+                    </NavLink>
+                }
+
             </Authorized>
 
-
+            <!-- ===================== -->
             <!-- NOT LOGGED IN -->
+            <!-- ===================== -->
 
             <NotAuthorized>
 
@@ -125,7 +140,8 @@
                 </div>
 
                 <NavLink class="sidebar-link"
-                         href="Account/Login">
+                         href="Account/Login"
+                         @onclick="CloseMenu">
 
                     <i class="bi bi-box-arrow-in-right"></i>
                     <span>Login</span>
@@ -133,7 +149,8 @@
                 </NavLink>
 
                 <NavLink class="sidebar-link"
-                         href="Account/Register">
+                         href="Account/Register"
+                         @onclick="CloseMenu">
 
                     <i class="bi bi-person-plus"></i>
                     <span>Register</span>
@@ -152,6 +169,9 @@
 
     private bool isAdmin = false;
     private bool isMemberOfGroup = false;
+
+    private bool menuOpen = false;
+    private bool userMenuOpen = false;
 
     protected override async Task OnInitializedAsync()
     {
@@ -180,13 +200,27 @@
         }
     }
 
-}
-
-@code{
-    bool menuOpen = false;
-
     void ToggleMenu()
     {
         menuOpen = !menuOpen;
+    }
+
+    void ToggleUserMenu()
+    {
+        userMenuOpen = !userMenuOpen;
+    }
+
+    void CloseMenu()
+    {
+        menuOpen = false;
+        userMenuOpen = false;
+    }
+
+    string GetUserDisplayName(string? email)
+    {
+        if (string.IsNullOrWhiteSpace(email))
+            return "User";
+
+        return email.Split('@')[0];
     }
 }
