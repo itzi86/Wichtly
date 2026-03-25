@@ -5,10 +5,14 @@
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Identity
 @using WichtelApp.Data
+@using WichtelApp.Data.WichtelApp.Data
+@using WichtelApp.Services
+@using WichtelApp.Services.WichtelApp.Services
 
 @inject UserService UserService
 @inject GroupService GroupService
 @inject DrawService DrawService
+@inject LoginHistoryService LoginHistoryService
 @inject UserManager<ApplicationUser> UserManager
 @inject AuthenticationStateProvider AuthStateProvider
 @inject IJSRuntime JS
@@ -119,8 +123,6 @@
     </tbody>
 </table>
 
-<!-- PAGING -->
-
 <div class="d-flex justify-content-between align-items-center mb-4">
     <button class="btn btn-outline-secondary btn-sm"
             disabled="@(currentPage == 1)"
@@ -174,11 +176,41 @@
 </table>
 
 <!-- ===================== -->
-<!-- PASSWORD MODAL -->
+<!-- LOGIN HISTORY -->
+<!-- ===================== -->
+
+<h4 class="mt-5">
+    <i class="bi bi-clock-history me-2"></i>
+    Recent Logins
+</h4>
+
+<table class="table table-sm table-hover">
+    <thead class="table-light">
+        <tr>
+            <th>User</th>
+            <th>Time</th>
+            <th>IP</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        @foreach (var l in loginHistory)
+        {
+            <tr>
+                <td>@DisplayName(l.User)</td>
+                <td>@l.LoginAt.ToLocalTime().ToString("g")</td>
+                <td>@(l.IpAddress ?? "-")</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<!-- ===================== -->
+<!-- MODALS -->
 <!-- ===================== -->
 @if (showPasswordModal)
 {
-    <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);">
+    <div class="modal fade show d-block" style="background: rgba(0,0,0,0.5);">
         <div class="modal-dialog">
             <div class="modal-content">
 
@@ -202,12 +234,9 @@
     </div>
 }
 
-<!-- ===================== -->
-<!-- EDIT USER MODAL -->
-<!-- ===================== -->
 @if (showEditModal && editUser != null)
 {
-    <div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);">
+    <div class="modal fade show d-block" style="background: rgba(0,0,0,0.5);">
         <div class="modal-dialog">
             <div class="modal-content">
 
@@ -217,12 +246,12 @@
                 </div>
 
                 <div class="modal-body">
-                    <input class="form-control mb-2" placeholder="First Name" @bind="editUser.FirstName" />
-                    <input class="form-control mb-2" placeholder="Last Name" @bind="editUser.LastName" />
-                    <input class="form-control mb-2" placeholder="Street" @bind="editUser.Street" />
-                    <input class="form-control mb-2" placeholder="Postal Code" @bind="editUser.PostalCode" />
-                    <input class="form-control mb-2" placeholder="City" @bind="editUser.City" />
-                    <input class="form-control mb-2" placeholder="Country" @bind="editUser.Country" />
+                    <input class="form-control mb-2" @bind="editUser.FirstName" placeholder="First Name" />
+                    <input class="form-control mb-2" @bind="editUser.LastName" placeholder="Last Name" />
+                    <input class="form-control mb-2" @bind="editUser.Street" placeholder="Street" />
+                    <input class="form-control mb-2" @bind="editUser.PostalCode" placeholder="Postal Code" />
+                    <input class="form-control mb-2" @bind="editUser.City" placeholder="City" />
+                    <input class="form-control mb-2" @bind="editUser.Country" placeholder="Country" />
                 </div>
 
                 <div class="modal-footer">
@@ -240,10 +269,10 @@
     private List<ApplicationUser> users = new();
     private List<Group> groups = new();
     private List<DrawResult> draws = new();
+    private List<LoginHistory> loginHistory = new();
 
     private string? currentUserId;
 
-    // FILTER + PAGING
     private string searchTerm = "";
     private int currentPage = 1;
     private int pageSize = 10;
@@ -260,13 +289,11 @@
     private int totalPages =>
         (int)Math.Ceiling(filteredUsers.Count() / (double)pageSize);
 
-    // PASSWORD
     private bool showPasswordModal = false;
     private string? selectedUserId;
     private string newPassword = "";
     private string confirmPassword = "";
 
-    // EDIT
     private bool showEditModal = false;
     private ApplicationUser? editUser;
 
@@ -275,23 +302,15 @@
         users = await UserService.GetUsersAsync();
         groups = await GroupService.GetGroupsAsync();
         draws = await DrawService.GetDrawsAsync();
+        loginHistory = await LoginHistoryService.GetRecentLoginsAsync();
 
         var authState = await AuthStateProvider.GetAuthenticationStateAsync();
         var currentUser = await UserManager.GetUserAsync(authState.User);
         currentUserId = currentUser?.Id;
     }
 
-    void NextPage()
-    {
-        if (currentPage < totalPages)
-            currentPage++;
-    }
-
-    void PrevPage()
-    {
-        if (currentPage > 1)
-            currentPage--;
-    }
+    void NextPage() { if (currentPage < totalPages) currentPage++; }
+    void PrevPage() { if (currentPage > 1) currentPage--; }
 
     void OpenPasswordModal(string userId)
     {
@@ -311,41 +330,18 @@
 
     async Task ConfirmPasswordReset()
     {
-        if (selectedUserId == null)
+        if (selectedUserId == null || selectedUserId == currentUserId)
             return;
 
-        if (selectedUserId == currentUserId)
-        {
-            await JS.InvokeVoidAsync("alert", "Use profile settings for your own password.");
+        if (string.IsNullOrWhiteSpace(newPassword) || newPassword != confirmPassword)
             return;
-        }
-
-        if (string.IsNullOrWhiteSpace(newPassword))
-        {
-            await JS.InvokeVoidAsync("alert", "Password required");
-            return;
-        }
-
-        if (newPassword != confirmPassword)
-        {
-            await JS.InvokeVoidAsync("alert", "Passwords do not match");
-            return;
-        }
 
         var user = await UserManager.FindByIdAsync(selectedUserId);
         if (user == null) return;
 
         var token = await UserManager.GeneratePasswordResetTokenAsync(user);
-        var result = await UserManager.ResetPasswordAsync(user, token, newPassword);
+        await UserManager.ResetPasswordAsync(user, token, newPassword);
 
-        if (!result.Succeeded)
-        {
-            var errors = string.Join("\n", result.Errors.Select(e => e.Description));
-            await JS.InvokeVoidAsync("alert", errors);
-            return;
-        }
-
-        await JS.InvokeVoidAsync("alert", "Password updated");
         ClosePasswordModal();
     }
 
@@ -389,10 +385,6 @@
         await UserManager.UpdateAsync(user);
 
         users = await UserService.GetUsersAsync();
-
-        if (currentPage > totalPages)
-            currentPage = totalPages;
-
         CloseEditModal();
     }
 
@@ -403,9 +395,6 @@
 
         await UserService.DeleteUserAsync(userId);
         users = await UserService.GetUsersAsync();
-
-        if (currentPage > totalPages)
-            currentPage = totalPages;
     }
 
     async Task DeleteGroup(int groupId)
@@ -420,13 +409,8 @@
     string DisplayName(ApplicationUser? u)
     {
         if (u == null) return "User";
-
-        if (!string.IsNullOrWhiteSpace(u.FullName))
-            return u.FullName;
-
-        if (!string.IsNullOrWhiteSpace(u.FirstName))
-            return $"{u.FirstName} {u.LastName}".Trim();
-
+        if (!string.IsNullOrWhiteSpace(u.FullName)) return u.FullName;
+        if (!string.IsNullOrWhiteSpace(u.FirstName)) return $"{u.FirstName} {u.LastName}".Trim();
         return u.Email ?? "User";
     }
 }

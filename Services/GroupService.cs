@@ -15,8 +15,9 @@ public class GroupService
         using var db = await _dbFactory.CreateDbContextAsync();
 
         return await db.Groups
+            .Include(g => g.CreatedByUser)
             .Include(g => g.Members)
-            .ThenInclude(m => m.User)
+                .ThenInclude(m => m.User)
             .OrderBy(g => g.Name)
             .ToListAsync();
     }

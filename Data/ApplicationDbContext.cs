@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using WichtelApp.Data.WichtelApp.Data;
 
 namespace WichtelApp.Data
 {
@@ -14,6 +15,7 @@ namespace WichtelApp.Data
         public DbSet<GroupMember> GroupMembers { get; set; }
         public DbSet<DrawResult> DrawResults { get; set; }
         public DbSet<Wish> Wishes { get; set; }
+        public DbSet<LoginHistory> LoginHistories { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {

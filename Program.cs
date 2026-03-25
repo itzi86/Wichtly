@@ -5,6 +5,7 @@ using WichtelApp.Components;
 using WichtelApp.Components.Account;
 using WichtelApp.Data;
 using WichtelApp.Services;
+using WichtelApp.Services.WichtelApp.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -20,6 +21,7 @@ builder.Services.AddScoped<GroupService>();
 builder.Services.AddScoped<DrawService>();
 builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<UserContextService>();
+builder.Services.AddScoped<LoginHistoryService>();
 builder.Services.AddAuthorizationCore();
 
 builder.Services.AddAuthentication(options =>
