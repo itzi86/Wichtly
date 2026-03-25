@@ -651,3 +651,12 @@ INDEX / DASHBOARD
     max-width: 900px;
     margin: auto;
 }
+
+.dropdown-menu {
+    z-index: 9999 !important;
+}
+
+.top-row {
+    position: relative;
+    z-index: 100;
+}
