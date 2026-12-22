@@ -35,17 +35,11 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
     ?? throw new InvalidOperationException(
         "Connection string 'DefaultConnection' not found.");
 
+//connectionString =
+//"Host=dpg-d6ovac95pdvs739o19og-a.frankfurt-postgres.render.com;Port=5432;Database=wichtly_db;Username=wichtly_db_user;Password=NYxZGfyI5JOiQkd5HVuJVsQ1xfKs8jT5;Ssl Mode=Require";>
+//"Host=localhost;Port=5432;Database=wichtly;Username=wichtly_db_user;Password=WichtlyLocal123!";
+//"Host=dpg-dcl46v59fdbs73bu3q4g-a.frankfurt-postgres.render.com;Port=5432;Database=wichtlydb;Username=wichtlydb_user;Password=JMjapBZMdKRlQ5LBPzfuyunzWmD6sdUb;SSL Mode=Require;Trust Server Certificate=true";
 
-connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
-
-connectionString =
-    "Host=localhost;Port=5432;Database=wichtly;Username=wichtly_db_user;Password=WichtlyLocal123!";
-
-Console.WriteLine("ConnectionString:");
-Console.WriteLine(connectionString);
-
-Console.WriteLine("ConnectionString: " + connectionString);
 
 // DbContext
 builder.Services.AddDbContextFactory<ApplicationDbContext>(options =>
