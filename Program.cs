@@ -36,7 +36,16 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
     ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
 
 connectionString =
-"Host=dpg-d6ovac95pdvs739o19og-a.frankfurt-postgres.render.com;Port=5432;Database=wichtly_db;Username=wichtly_db_user;Password=NYxZGfyI5JOiQkd5HVuJVsQ1xfKs8jT5;Ssl Mode=Require";
+//"Host=dpg-d6ovac95pdvs739o19og-a.frankfurt-postgres.render.com;Port=5432;Database=wichtly_db;Username=wichtly_db_user;Password=NYxZGfyI5JOiQkd5HVuJVsQ1xfKs8jT5;Ssl Mode=Require";>
+//"Host=localhost;Port=5432;Database=wichtly;Username=wichtly_db_user;Password=WichtlyLocal123!";
+"Host=dpg-dcl46v59fdbs73bu3q4g-a.frankfurt-postgres.render.com;Port=5432;Database=wichtlydb;Username=wichtlydb_user;Password=JMjapBZMdKRlQ5LBPzfuyunzWmD6sdUb;SSL Mode=Require;Trust Server Certificate=true";
+
+
+connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
+
+connectionString =
+    "Host=localhost;Port=5432;Database=wichtly;Username=wichtly_db_user;Password=WichtlyLocal123!";
 
 Console.WriteLine("ConnectionString:");
 Console.WriteLine(connectionString);
@@ -50,7 +59,7 @@ builder.Services.AddDbContextFactory<ApplicationDbContext>(options =>
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
 // IdentityCore für ApplicationUser
-builder.Services.AddIdentityCore<ApplicationUser>(options => options.SignIn.RequireConfirmedAccount = true)
+builder.Services.AddIdentityCore<ApplicationUser>(options => options.SignIn.RequireConfirmedAccount = false)
     .AddRoles<IdentityRole>()   // 👈 wichtig
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddSignInManager()
@@ -62,30 +71,25 @@ var app = builder.Build();
 
 
 
-// Migration and seeding
+// Admin Seeding
 using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;
-
-    var dbFactory = services.GetRequiredService<IDbContextFactory<ApplicationDbContext>>();
-    using var db = dbFactory.CreateDbContext();
-
-    db.Database.Migrate();
 
     var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
     var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
 
     string adminRole = "Admin";
-    string adminEmail = "admin@wichtly.com";
-    string adminPassword = "Admin123!";
+    string adminEmail = "neueradmin@wichtly.com";
+    string adminPassword = "DeinNeuesPasswort123!";
 
-    // Rolle erstellen
+    // Rolle erstellen, falls nicht vorhanden
     if (!await roleManager.RoleExistsAsync(adminRole))
     {
         await roleManager.CreateAsync(new IdentityRole(adminRole));
     }
 
-    // User prüfen
+    // Benutzer prüfen
     var adminUser = await userManager.FindByEmailAsync(adminEmail);
 
     if (adminUser == null)
@@ -97,7 +101,19 @@ using (var scope = app.Services.CreateScope())
             EmailConfirmed = true
         };
 
-        await userManager.CreateAsync(adminUser, adminPassword);
+        var result = await userManager.CreateAsync(adminUser, adminPassword);
+
+        if (result.Succeeded)
+        {
+            await userManager.AddToRoleAsync(adminUser, adminRole);
+        }
+        else
+        {
+            throw new Exception(string.Join(", ", result.Errors.Select(e => e.Description)));
+        }
+    }
+    else if (!await userManager.IsInRoleAsync(adminUser, adminRole))
+    {
         await userManager.AddToRoleAsync(adminUser, adminRole);
     }
 }
