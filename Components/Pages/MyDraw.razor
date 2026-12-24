@@ -201,13 +201,13 @@ else
                     d => memberList.First(m => m.GroupId == d.GroupId && m.UserId == d.ReceiverUserId));
 
             var wishList = await db.Wishes
-                .Where(w => receiverIds.Contains(w.UserId))
+                .Where(w => receiverIds.Contains(w.UserId) && w.GroupId.HasValue && groupIds.Contains(w.GroupId.Value))
                 .ToListAsync();
 
             groupWishes = draws
                 .ToDictionary(
                     d => d.GroupId,
-                    d => wishList.Where(w => w.UserId == d.ReceiverUserId).ToList());
+                    d => wishList.Where(w => w.UserId == d.ReceiverUserId && w.GroupId == d.GroupId).ToList());
         }
 
         loading = false;

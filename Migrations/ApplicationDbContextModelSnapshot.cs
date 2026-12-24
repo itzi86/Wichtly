@@ -371,6 +371,9 @@ namespace WichtelApp.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("WishId"));
 
+                    b.Property<int?>("GroupId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Link")
                         .HasColumnType("text");
 
@@ -388,6 +391,8 @@ namespace WichtelApp.Migrations
                     b.HasKey("WishId");
 
                     b.HasIndex("UserId");
+
+                    b.HasIndex("GroupId");
 
                     b.ToTable("Wishes");
                 });
@@ -513,11 +518,18 @@ namespace WichtelApp.Migrations
 
             modelBuilder.Entity("WichtelApp.Data.Wish", b =>
                 {
+                    b.HasOne("WichtelApp.Data.Group", "Group")
+                        .WithMany("Wishes")
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
                     b.HasOne("WichtelApp.Data.ApplicationUser", "User")
                         .WithMany("Wishes")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("Group");
 
                     b.Navigation("User");
                 });
@@ -540,6 +552,8 @@ namespace WichtelApp.Migrations
                     b.Navigation("DrawResults");
 
                     b.Navigation("Members");
+
+                    b.Navigation("Wishes");
                 });
 #pragma warning restore 612, 618
         }

@@ -13,6 +13,7 @@ namespace WichtelApp.Data
 
         public ICollection<GroupMember> Members { get; set; }
         public ICollection<DrawResult> DrawResults { get; set; }
+        public ICollection<Wish> Wishes { get; set; } = new List<Wish>();
         public string InviteCode { get; set; }
     }
 }

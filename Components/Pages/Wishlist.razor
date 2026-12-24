@@ -1,4 +1,4 @@
-﻿@page "/wishlist"
+@page "/wishlist"
 @rendermode InteractiveServer
 
 @using WichtelApp.Data
@@ -8,123 +8,237 @@
 @inject IDbContextFactory<ApplicationDbContext> DbFactory
 @inject AuthenticationStateProvider AuthStateProvider
 
-<h3 class="mb-4">Meine Wunschliste</h3>
+<PageTitle>Wunschliste | Wichtly</PageTitle>
 
-<div class="mb-4">
+<h3 class="mb-2">Meine Wunschliste</h3>
+<p class="text-muted mb-4">Jede Wichtelrunde hat ihre eigene Wunschliste.</p>
 
-    <input class="form-control"
-           placeholder="Wunsch"
-           @bind="newWish.Title" />
+@if (loading)
+{
+    <p>Lade Wunschlisten...</p>
+}
+else if (userId is null)
+{
+    <div class="alert alert-info">Bitte melde dich an, um deine Wunschlisten zu sehen.</div>
+}
+else if (!groups.Any())
+{
+    <div class="alert alert-info">
+        Du bist noch keiner Gruppe beigetreten. Tritt einer Gruppe bei, um dort deine Wünsche einzutragen.
+        <div class="mt-2"><a class="btn btn-outline-primary btn-sm" href="/groups">Zu meinen Gruppen</a></div>
+    </div>
 
-    <input class="form-control mt-2"
-           placeholder="Link (optional)"
-           @bind="newWish.Link" />
-
-    <button class="btn btn-primary mt-2"
-            @onclick="AddWish">
-
-        Wunsch hinzufügen
-
-    </button>
-
-</div>
-
-<div class="row">
-
-    @foreach (var wish in wishes)
+    @if (legacyWishes.Any())
     {
-        <div class="col-12 col-md-6 mb-3">
-
-            <div class="card wish-card p-3">
-
-                <div class="wish-title">
-                    🎁 @wish.Title
+        <h4 class="mt-4">Bisherige Wünsche</h4>
+        <div class="row">
+            @foreach (var wish in legacyWishes)
+            {
+                <div class="col-12 col-md-6 mb-3" @key="wish.WishId">
+                    <div class="card p-3 h-100">
+                        <strong>🎁 @wish.Title</strong>
+                        @if (!string.IsNullOrWhiteSpace(wish.Link))
+                        {
+                            <a href="@wish.Link" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary align-self-start mt-2">Wunsch ansehen</a>
+                        }
+                    </div>
                 </div>
+            }
+        </div>
+    }
+}
+else
+{
+    <div class="mb-4">
+        <label class="form-label fw-semibold" for="wishlist-group">Wunschliste für</label>
+        <select id="wishlist-group" class="form-select" value="@selectedGroupId" @onchange="OnGroupChanged">
+            @foreach (var group in groups)
+            {
+                <option value="@group.GroupId">@group.Name</option>
+            }
+        </select>
+    </div>
 
-                <div class="d-flex justify-content-center gap-2 mt-2">
+    <div class="card p-3 mb-4">
+        <input class="form-control" placeholder="Wunsch" @bind="newWish.Title" />
+        <input class="form-control mt-2" placeholder="Link (optional)" @bind="newWish.Link" />
+        <button class="btn btn-primary mt-2 align-self-start" @onclick="AddWish" disabled="@string.IsNullOrWhiteSpace(newWish.Title)">
+            Wunsch für diese Gruppe hinzufügen
+        </button>
+    </div>
 
-                    @if (!string.IsNullOrWhiteSpace(wish.Link))
-                    {
-                        <a href="@wish.Link"
-                           target="_blank"
-                           class="btn btn-sm btn-outline-primary">
-
-                            Wunsch ansehen
-
-                        </a>
-                    }
-
-                    <button class="btn btn-sm btn-outline-danger"
-                            @onclick="() => DeleteWish(wish.WishId)">
-
-                        🗑
-
-                    </button>
-
+    @if (!wishes.Any())
+    {
+        <div class="alert alert-light border">Für diese Gruppe hast du noch keine Wünsche eingetragen.</div>
+    }
+    else
+    {
+        <div class="row">
+            @foreach (var wish in wishes)
+            {
+                <div class="col-12 col-md-6 mb-3">
+                    <div class="card wish-card p-3 h-100">
+                        <div class="wish-title">🎁 @wish.Title</div>
+                        <div class="d-flex justify-content-center gap-2 mt-2">
+                            @if (!string.IsNullOrWhiteSpace(wish.Link))
+                            {
+                                <a href="@wish.Link" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary">Wunsch ansehen</a>
+                            }
+                            <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteWish(wish.WishId)" aria-label="Wunsch löschen">🗑</button>
+                        </div>
+                    </div>
                 </div>
-
-            </div>
-
+            }
         </div>
     }
 
-</div>
+    @if (legacyWishes.Any())
+    {
+        <section class="mt-4" aria-labelledby="legacy-wishes-heading">
+            <h4 id="legacy-wishes-heading">Bisherige Wünsche</h4>
+            <p class="text-muted">Diese Wünsche waren noch keiner Gruppe zugeordnet. Du kannst sie in die ausgewählte Gruppe übernehmen.</p>
+            <div class="row">
+                @foreach (var wish in legacyWishes)
+                {
+                    <div class="col-12 col-md-6 mb-3" @key="wish.WishId">
+                        <div class="card p-3 h-100">
+                            <strong>🎁 @wish.Title</strong>
+                            @if (!string.IsNullOrWhiteSpace(wish.Link))
+                            {
+                                <a href="@wish.Link" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary align-self-start mt-2">Wunsch ansehen</a>
+                            }
+                            <button class="btn btn-sm btn-outline-secondary align-self-start mt-2" @onclick="() => CopyLegacyWish(wish.WishId)">
+                                In diese Gruppe übernehmen
+                            </button>
+                        </div>
+                    </div>
+                }
+            </div>
+        </section>
+    }
+}
 
 @code {
-
+    private List<Group> groups = new();
     private List<Wish> wishes = new();
+    private List<Wish> legacyWishes = new();
     private Wish newWish = new();
-
     private string? userId;
+    private int? selectedGroupId;
+    private bool loading = true;
 
     protected override async Task OnInitializedAsync()
     {
         var authState = await AuthStateProvider.GetAuthenticationStateAsync();
-
         userId = authState.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
-        if (userId == null)
+        if (userId is null)
+        {
+            loading = false;
+            return;
+        }
+
+        using var db = await DbFactory.CreateDbContextAsync();
+        groups = await db.GroupMembers
+            .Where(m => m.UserId == userId)
+            .Select(m => m.Group)
+            .OrderBy(g => g.Name)
+            .ToListAsync();
+
+        legacyWishes = await db.Wishes
+            .Where(w => w.UserId == userId && w.GroupId == null)
+            .OrderBy(w => w.WishId)
+            .ToListAsync();
+
+        selectedGroupId = groups.FirstOrDefault()?.GroupId;
+        if (selectedGroupId.HasValue)
+            await LoadGroupWishes();
+
+        loading = false;
+    }
+
+    private async Task OnGroupChanged(ChangeEventArgs args)
+    {
+        if (int.TryParse(args.Value?.ToString(), out var groupId) && groups.Any(g => g.GroupId == groupId))
+        {
+            selectedGroupId = groupId;
+            newWish = new Wish();
+            await LoadGroupWishes();
+        }
+    }
+
+    private async Task LoadGroupWishes()
+    {
+        if (userId is null || selectedGroupId is null)
             return;
 
         using var db = await DbFactory.CreateDbContextAsync();
-
         wishes = await db.Wishes
-            .Where(w => w.UserId == userId)
+            .Where(w => w.UserId == userId && w.GroupId == selectedGroupId)
+            .OrderBy(w => w.WishId)
             .ToListAsync();
     }
 
-
-    async Task AddWish()
+    private async Task AddWish()
     {
-        if (string.IsNullOrWhiteSpace(newWish.Title) || userId == null)
+        if (string.IsNullOrWhiteSpace(newWish.Title) || userId is null || selectedGroupId is null)
             return;
 
         using var db = await DbFactory.CreateDbContextAsync();
+        var wish = new Wish
+        {
+            Title = newWish.Title.Trim(),
+            Link = string.IsNullOrWhiteSpace(newWish.Link) ? null : newWish.Link.Trim(),
+            UserId = userId,
+            GroupId = selectedGroupId
+        };
 
-        newWish.UserId = userId;
-
-        db.Wishes.Add(newWish);
+        db.Wishes.Add(wish);
         await db.SaveChangesAsync();
-
-        wishes.Add(newWish);
-
+        wishes.Add(wish);
         newWish = new Wish();
     }
 
-
-    async Task DeleteWish(int wishId)
+    private async Task DeleteWish(int wishId)
     {
+        if (userId is null || selectedGroupId is null)
+            return;
+
         using var db = await DbFactory.CreateDbContextAsync();
+        var wish = await db.Wishes.FirstOrDefaultAsync(w =>
+            w.WishId == wishId && w.UserId == userId && w.GroupId == selectedGroupId);
 
-        var wish = await db.Wishes.FindAsync(wishId);
+        if (wish is null)
+            return;
 
-        if (wish != null)
-        {
-            db.Wishes.Remove(wish);
-            await db.SaveChangesAsync();
-        }
-
+        db.Wishes.Remove(wish);
+        await db.SaveChangesAsync();
         wishes.RemoveAll(w => w.WishId == wishId);
     }
 
+    private async Task CopyLegacyWish(int wishId)
+    {
+        if (userId is null || selectedGroupId is null)
+            return;
+
+        using var db = await DbFactory.CreateDbContextAsync();
+        var oldWish = await db.Wishes.FirstOrDefaultAsync(w =>
+            w.WishId == wishId && w.UserId == userId && w.GroupId == null);
+
+        if (oldWish is null)
+            return;
+
+        var copy = new Wish
+        {
+            Title = oldWish.Title,
+            Link = oldWish.Link,
+            Price = oldWish.Price,
+            UserId = userId,
+            GroupId = selectedGroupId
+        };
+
+        db.Wishes.Add(copy);
+        await db.SaveChangesAsync();
+        wishes.Add(copy);
+    }
 }
