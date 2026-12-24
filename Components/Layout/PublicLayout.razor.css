@@ -1,0 +1,53 @@
+.public-layout {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: #f8fafc;
+}
+
+.public-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 35px;
+    background: white;
+    border-bottom: 1px solid #eee;
+}
+
+.public-brand {
+    color: #7c3aed;
+    font-size: 1.6rem;
+    font-weight: 800;
+    text-decoration: none;
+}
+
+.public-navigation {
+    display: flex;
+    gap: 12px;
+}
+
+.public-content {
+    flex: 1;
+    width: 100%;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 30px;
+}
+
+.public-footer {
+    padding: 20px;
+    text-align: center;
+    color: #9ca3af;
+    font-size: 0.85rem;
+    border-top: 1px solid #eee;
+}
+
+@media (max-width: 768px) {
+    .public-header {
+        padding: 14px 18px;
+    }
+
+    .public-content {
+        padding: 20px 15px;
+    }
+}
