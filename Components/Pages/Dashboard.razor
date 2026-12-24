@@ -10,55 +10,59 @@
 
 <PageTitle>Meine Übersicht | Wichtly</PageTitle>
 
-<div class="dashboard-container">
-    <h3 class="mb-4"><i class="bi bi-speedometer2 me-2"></i>Deine Übersicht</h3>
+<div class="overview-page">
+    <section class="overview-welcome">
+        <div class="overview-welcome-copy">
+            <span class="overview-eyebrow"><i class="bi bi-stars"></i> DEINE WICHTLY-ÜBERSICHT</span>
+            <h1>Schön, dass du da bist!</h1>
+            <p>Alles für deine Wichtelrunden – gesammelt an einem Ort.</p>
+        </div>
+        <NavLink class="overview-create-button" href="/groups/create">
+            <i class="bi bi-plus-lg"></i> Neue Gruppe erstellen
+        </NavLink>
+    </section>
 
-    <div class="row g-3 mb-4 dashboard-stats">
-        <div class="col-4">
-            <div class="stat-item">
-                <i class="bi bi-people stat-icon"></i>
-                <div class="stat-number">@groupCount</div>
-                <div class="stat-label">Gruppen</div>
-            </div>
-        </div>
-        <div class="col-4">
-            <div class="stat-item">
-                <i class="bi bi-gift stat-icon"></i>
-                <div class="stat-number">@drawCount</div>
-                <div class="stat-label">Auslosungen</div>
-            </div>
-        </div>
-        <div class="col-4">
-            <div class="stat-item">
-                <i class="bi bi-star stat-icon"></i>
-                <div class="stat-number">@wishCount</div>
-                <div class="stat-label">Wünsche</div>
-            </div>
-        </div>
-    </div>
+    <section class="overview-stats" aria-label="Deine Aktivitäten">
+        <article class="overview-stat-card">
+            <div class="overview-stat-icon purple"><i class="bi bi-people-fill"></i></div>
+            <div><span class="overview-stat-label">Meine Gruppen</span><strong>@groupCount</strong></div>
+        </article>
+        <article class="overview-stat-card">
+            <div class="overview-stat-icon orange"><i class="bi bi-gift-fill"></i></div>
+            <div><span class="overview-stat-label">Meine Zuteilungen</span><strong>@drawCount</strong></div>
+        </article>
+        <article class="overview-stat-card">
+            <div class="overview-stat-icon pink"><i class="bi bi-stars"></i></div>
+            <div><span class="overview-stat-label">Wünsche gesammelt</span><strong>@wishCount</strong></div>
+        </article>
+    </section>
 
-    <div class="dashboard-grid">
-        <NavLink class="dashboard-card" href="/my-draw">
-            <div class="dash-icon">🎁</div>
-            <h5>Mein Wichtel</h5>
-            <p>Deine Auslosung ansehen</p>
-        </NavLink>
-        <NavLink class="dashboard-card" href="/groups">
-            <div class="dash-icon">👥</div>
-            <h5>Gruppen</h5>
-            <p>Gruppen verwalten</p>
-        </NavLink>
-        <NavLink class="dashboard-card" href="/wishlist">
-            <div class="dash-icon">⭐</div>
-            <h5>Wunschliste</h5>
-            <p>Wünsche bearbeiten</p>
-        </NavLink>
-        <NavLink class="dashboard-card" href="/groups/create">
-            <div class="dash-icon">➕</div>
-            <h5>Neue Gruppe</h5>
-            <p>Wichtelrunde starten</p>
-        </NavLink>
-    </div>
+    <section class="overview-shortcuts" aria-labelledby="overview-shortcuts-title">
+        <div class="overview-section-heading">
+            <div>
+                <span class="overview-eyebrow">SCHNELLZUGRIFF</span>
+                <h2 id="overview-shortcuts-title">Womit möchtest du weitermachen?</h2>
+            </div>
+        </div>
+
+        <div class="overview-shortcut-grid">
+            <NavLink class="overview-shortcut-card" href="/my-draw">
+                <span class="overview-shortcut-icon gift"><i class="bi bi-gift"></i></span>
+                <span class="overview-shortcut-copy"><strong>Mein Wichtel</strong><small>Deine Zuteilungen ansehen</small></span>
+                <i class="bi bi-arrow-up-right overview-shortcut-arrow"></i>
+            </NavLink>
+            <NavLink class="overview-shortcut-card" href="/groups">
+                <span class="overview-shortcut-icon people"><i class="bi bi-people"></i></span>
+                <span class="overview-shortcut-copy"><strong>Gruppen</strong><small>Runden und Einladungen verwalten</small></span>
+                <i class="bi bi-arrow-up-right overview-shortcut-arrow"></i>
+            </NavLink>
+            <NavLink class="overview-shortcut-card" href="/wishlist">
+                <span class="overview-shortcut-icon wishes"><i class="bi bi-stars"></i></span>
+                <span class="overview-shortcut-copy"><strong>Wunschliste</strong><small>Geschenkideen festhalten</small></span>
+                <i class="bi bi-arrow-up-right overview-shortcut-arrow"></i>
+            </NavLink>
+        </div>
+    </section>
 </div>
 
 @code {

@@ -1,0 +1,41 @@
+@rendermode InteractiveServer
+
+<div class="account-menu">
+    @if (isOpen)
+    {
+        <button class="account-menu-backdrop" aria-label="Menü schließen" @onclick="CloseMenu"></button>
+    }
+
+    <button class="account-menu-toggle" type="button" aria-expanded="@isOpen" aria-haspopup="true" @onclick="ToggleMenu">
+        <i class="bi bi-person-circle" aria-hidden="true"></i>
+        <span>@DisplayName</span>
+        <i class="bi bi-chevron-down account-menu-chevron" aria-hidden="true"></i>
+    </button>
+
+    @if (isOpen)
+    {
+        <nav class="account-menu-panel" aria-label="Benutzermenü">
+            <NavLink class="account-menu-link" href="/Account/Manage" @onclick="CloseMenu">
+                <i class="bi bi-person" aria-hidden="true"></i>Profil
+            </NavLink>
+            <NavLink class="account-menu-link" href="/groups" @onclick="CloseMenu">
+                <i class="bi bi-people" aria-hidden="true"></i>Meine Gruppen
+            </NavLink>
+            <NavLink class="account-menu-link" href="/wishlist" @onclick="CloseMenu">
+                <i class="bi bi-stars" aria-hidden="true"></i>Wunschliste
+            </NavLink>
+            <NavLink class="account-menu-link" href="/my-draw" @onclick="CloseMenu">
+                <i class="bi bi-gift" aria-hidden="true"></i>Mein Wichtel
+            </NavLink>
+        </nav>
+    }
+</div>
+
+@code {
+    [Parameter] public string DisplayName { get; set; } = "User";
+
+    private bool isOpen;
+
+    private void ToggleMenu() => isOpen = !isOpen;
+    private void CloseMenu() => isOpen = false;
+}
