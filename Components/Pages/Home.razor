@@ -6,71 +6,45 @@
 @using WichtelApp.Data
 @using WichtelApp.Services
 
-
 @inject IDbContextFactory<ApplicationDbContext> DbFactory
 @inject UserContextService UserContext
 @inject NavigationManager Nav
-
-@if (isLoggedIn)
-{
-    <h3 class="mb-4">
-        <i class="bi bi-speedometer2 me-2"></i>
-        Dashboard
-    </h3>
-}
 
 @if (!isLoggedIn)
 {
     <div class="hero">
 
+        <div class="hero-decoration hero-decoration-one">🎁</div>
+        <div class="hero-decoration hero-decoration-two">✨</div>
+        <div class="hero-decoration hero-decoration-three">🎀</div>
+        <div class="hero-decoration hero-decoration-four">⭐</div>
+
         <div class="hero-inner">
 
+            <div class="hero-eyebrow">
+                🎁 GEMEINSAM FREUDE SCHENKEN
+            </div>
+
             <h1 class="wichtly-logo">
-                🎁 Wichtly
+                Wichteln war noch nie
+                <span>so einfach!</span>
             </h1>
 
             <p class="wichtly-tagline">
-                Die moderne Art Wichtelgruppen zu organisieren
+                Organisiere deine Wichtelrunde, lade Freunde ein
+                und lass die Vorfreude beginnen.
             </p>
-
-            <div class="hero-features">
-
-                <div class="hero-feature">
-                    <i class="bi bi-people"></i>
-                    Gruppen erstellen
-                </div>
-
-                <div class="hero-feature">
-                    <i class="bi bi-person-plus"></i>
-                    Freunde einladen
-                </div>
-
-                <div class="hero-feature">
-                    <i class="bi bi-star"></i>
-                    Wünsche sammeln
-                </div>
-
-                <div class="hero-feature">
-                    <i class="bi bi-shuffle"></i>
-                    Automatisch auslosen
-                </div>
-
-            </div>
 
             <div class="hero-actions">
 
-                <NavLink class="btn btn-light btn-lg"
-                         href="/Account/Login">
-
-                    Login
-
+                <NavLink class="hero-primary-button"
+                         href="/Account/Register">
+                    🎁 Jetzt kostenlos starten
                 </NavLink>
 
-                <NavLink class="btn btn-outline-light btn-lg"
-                         href="/Account/Register">
-
-                    Registrieren
-
+                <NavLink class="hero-secondary-button"
+                         href="/Account/Login">
+                    Ich habe bereits ein Konto
                 </NavLink>
 
             </div>
@@ -78,126 +52,108 @@
         </div>
 
     </div>
+
+    <section class="landing-features" aria-labelledby="landing-features-title">
+        <div class="landing-section-heading">
+            <span class="landing-section-eyebrow">ALLES AN EINEM ORT</span>
+            <h2 id="landing-features-title">Deine Wichtelrunde, ganz einfach</h2>
+            <p>Von der ersten Einladung bis zur großen Überraschung – Wichtly kümmert sich um den Rest.</p>
+        </div>
+
+        <div class="feature-cards">
+            <article class="feature-card">
+                <div class="feature-card-icon"><i class="bi bi-people"></i></div>
+                <h3>Gruppen erstellen</h3>
+                <p>Starte eine Wichtelrunde für Familie, Freunde oder dein Team.</p>
+            </article>
+            <article class="feature-card">
+                <div class="feature-card-icon"><i class="bi bi-person-plus"></i></div>
+                <h3>Freunde einladen</h3>
+                <p>Teile deine Gruppe und bring alle ganz unkompliziert zusammen.</p>
+            </article>
+            <article class="feature-card">
+                <div class="feature-card-icon"><i class="bi bi-star"></i></div>
+                <h3>Wünsche sammeln</h3>
+                <p>Halte Geschenkideen fest, damit das passende Geschenk leichter zu finden ist.</p>
+            </article>
+            <article class="feature-card">
+                <div class="feature-card-icon"><i class="bi bi-shuffle"></i></div>
+                <h3>Automatisch auslosen</h3>
+                <p>Wichtly lost fair aus und verrät jedem nur den eigenen Wichtel.</p>
+            </article>
+        </div>
+    </section>
 }
 else
 {
-
     <div class="dashboard-container">
+
+        <h3 class="mb-4">
+            <i class="bi bi-speedometer2 me-2"></i>
+            Dashboard
+        </h3>
 
         <!-- STATS -->
 
-        <div class="row g-3 mb-4">
+        <div class="row g-3 mb-4 dashboard-stats">
 
             <div class="col-4">
-
-                <div class="stat-card">
-
+                <div class="stat-item">
                     <i class="bi bi-people stat-icon"></i>
-
-                    <div class="stat-number">
-                        @groupCount
-                    </div>
-
-                    <div class="stat-label">
-                        Gruppen
-                    </div>
-
+                    <div class="stat-number">@groupCount</div>
+                    <div class="stat-label">Gruppen</div>
                 </div>
-
             </div>
 
-
             <div class="col-4">
-
-                <div class="stat-card">
-
+                <div class="stat-item">
                     <i class="bi bi-gift stat-icon"></i>
-
-                    <div class="stat-number">
-                        @drawCount
-                    </div>
-
-                    <div class="stat-label">
-                        Auslosungen
-                    </div>
-
+                    <div class="stat-number">@drawCount</div>
+                    <div class="stat-label">Auslosungen</div>
                 </div>
-
             </div>
 
-
             <div class="col-4">
-
-                <div class="stat-card">
-
+                <div class="stat-item">
                     <i class="bi bi-star stat-icon"></i>
-
-                    <div class="stat-number">
-                        @wishCount
-                    </div>
-
-                    <div class="stat-label">
-                        Wünsche
-                    </div>
-
+                    <div class="stat-number">@wishCount</div>
+                    <div class="stat-label">Wünsche</div>
                 </div>
-
             </div>
 
         </div>
-
 
         <!-- ACTIONS -->
 
         <div class="dashboard-grid">
 
             <div class="dashboard-card" @onclick="GoDraw">
-
                 <div class="dash-icon">🎁</div>
-
                 <h5>Mein Wichtel</h5>
-
                 <p>Deine Auslosung ansehen</p>
-
             </div>
-
 
             <div class="dashboard-card" @onclick="GoGroups">
-
                 <div class="dash-icon">👥</div>
-
                 <h5>Gruppen</h5>
-
                 <p>Gruppen verwalten</p>
-
             </div>
-
 
             <div class="dashboard-card" @onclick="GoWishlist">
-
                 <div class="dash-icon">⭐</div>
-
                 <h5>Wunschliste</h5>
-
                 <p>Wünsche bearbeiten</p>
-
             </div>
 
-
             <div class="dashboard-card" @onclick="CreateGroup">
-
                 <div class="dash-icon">➕</div>
-
                 <h5>Neue Gruppe</h5>
-
                 <p>Wichtelrunde starten</p>
-
             </div>
 
         </div>
 
     </div>
-
 }
 
 @code {
@@ -230,8 +186,11 @@ else
     }
 
     void GoDraw() => Nav.NavigateTo("/my-draw");
+
     void GoGroups() => Nav.NavigateTo("/groups");
+
     void GoWishlist() => Nav.NavigateTo("/wishlist");
+
     void CreateGroup() => Nav.NavigateTo("/groups/create");
 
 }
