@@ -1,0 +1,161 @@
+.admin-groups-page {
+    width: min(100%, 1120px);
+    margin: 0 auto;
+    padding: 8px 0 36px;
+}
+
+.admin-groups-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 24px;
+}
+
+.admin-groups-eyebrow {
+    display: block;
+    margin-bottom: 7px;
+    color: #7638d4;
+    font-size: .72rem;
+    font-weight: 800;
+    letter-spacing: .12em;
+}
+
+.admin-groups-header h1 {
+    margin: 0;
+    color: #24143d;
+    font-size: clamp(1.8rem, 3vw, 2.3rem);
+    font-weight: 750;
+}
+
+.admin-groups-header p { margin: 7px 0 0; color: #71677c; }
+
+.admin-groups-total {
+    display: grid;
+    justify-items: center;
+    min-width: 90px;
+    padding: 10px 15px;
+    border: 1px solid #e8def5;
+    border-radius: 15px;
+    background: #f8f3ff;
+    color: #6b32c3;
+}
+
+.admin-groups-total strong { font-size: 1.4rem; line-height: 1.1; }
+.admin-groups-total span { font-size: .8rem; }
+
+.admin-groups-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.admin-groups-search { position: relative; width: min(100%, 480px); }
+.admin-groups-search > i { position: absolute; top: 50%; left: 13px; z-index: 1; color: #897e95; transform: translateY(-50%); }
+.admin-groups-search input { min-height: 44px; padding-left: 38px; border-radius: 12px; }
+.admin-groups-results { color: #81788a; font-size: .88rem; white-space: nowrap; }
+
+.admin-group-list { display: grid; gap: 14px; }
+
+.admin-group-card {
+    overflow: hidden;
+    border: 1px solid #eeeaf2;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 5px 18px rgba(49, 31, 72, .035);
+}
+
+.admin-group-main {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 19px 21px;
+}
+
+.admin-group-heading { display: flex; align-items: center; gap: 13px; min-width: 0; }
+.admin-group-icon { display: grid; flex: 0 0 auto; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: #f0e8ff; color: #7638d4; font-size: 1.2rem; }
+.admin-group-title { min-width: 0; }
+.admin-group-title h2 { overflow: hidden; margin: 0 0 4px; color: #2b1d3e; font-size: 1.1rem; text-overflow: ellipsis; white-space: nowrap; }
+.admin-group-title span { color: #81788a; font-size: .84rem; }
+
+.admin-group-stats { display: flex; gap: 23px; }
+.admin-group-stats > div { display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 6px; color: #7638d4; }
+.admin-group-stats > div > span { grid-column: 2; color: #81788a; font-size: .76rem; }
+.admin-group-stats strong { color: #342d42; font-size: .88rem; }
+.admin-group-stats .has-draw { color: #25936e; }
+.admin-group-stats .no-draw { color: #a48b56; }
+
+.admin-group-invite {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 21px;
+    border-top: 1px solid #f0edf3;
+    background: #fcfbfd;
+}
+
+.admin-group-invite-link { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.admin-group-invite-link > span { flex: 0 0 auto; color: #81788a; font-size: .83rem; }
+.admin-group-invite-link > a { overflow: hidden; color: #5f2bb3; font-size: .84rem; text-overflow: ellipsis; white-space: nowrap; }
+.admin-group-invite-actions { display: flex; flex: 0 0 auto; gap: 8px; }
+
+.admin-group-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 21px;
+    border-top: 1px solid #f0edf3;
+}
+
+.admin-group-danger-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+
+.admin-group-members { padding: 16px 21px 20px; border-top: 1px solid #eeeaf2; background: #fff; }
+.admin-group-members-heading { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.admin-group-members-heading h3 { margin: 0; color: #342d42; font-size: .98rem; font-weight: 700; }
+.admin-group-members-heading span { padding: 1px 8px; border-radius: 999px; background: #f3eef9; color: #5f2bb3; font-size: .78rem; }
+.admin-group-member-list { display: grid; }
+
+.admin-group-member {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 0;
+}
+
+.admin-group-member + .admin-group-member { border-top: 1px solid #f3f0f5; }
+.admin-group-member-avatar { display: grid; flex: 0 0 auto; place-items: center; width: 36px; height: 36px; border-radius: 12px; background: #f8f3ff; color: #6b32c3; font-weight: 700; }
+.admin-group-member-copy { display: grid; min-width: 0; gap: 2px; }
+.admin-group-member-copy strong { color: #342d42; font-size: .9rem; }
+.admin-group-member-copy small { overflow: hidden; color: #81788a; font-size: .8rem; text-overflow: ellipsis; white-space: nowrap; }
+.admin-group-member > button { margin-left: auto; }
+
+.admin-groups-empty { display: grid; justify-items: center; gap: 8px; padding: 38px 20px; border: 1px dashed #ded4e8; border-radius: 18px; color: #81788a; text-align: center; }
+.admin-groups-empty i { color: #9c79c5; font-size: 1.5rem; }
+.admin-groups-empty strong { color: #342d42; }
+
+@media (max-width: 760px) {
+    .admin-group-main { align-items: flex-start; flex-direction: column; }
+    .admin-group-stats { width: 100%; padding-left: 59px; }
+    .admin-group-actions { align-items: flex-start; flex-direction: column; }
+    .admin-group-danger-actions { justify-content: flex-start; }
+}
+
+@media (max-width: 520px) {
+    .admin-groups-page { padding-top: 0; }
+    .admin-groups-header { align-items: flex-start; }
+    .admin-groups-total { min-width: 72px; padding: 8px 10px; }
+    .admin-groups-toolbar { align-items: flex-start; flex-direction: column; }
+    .admin-group-main { padding: 16px; }
+    .admin-group-stats { padding-left: 0; }
+    .admin-group-invite,.admin-group-actions,.admin-group-members { padding-right: 16px; padding-left: 16px; }
+    .admin-group-invite-link { align-items: flex-start; flex-direction: column; gap: 4px; }
+    .admin-group-invite-actions { display: grid; width: 100%; }
+    .admin-group-invite-actions .btn { width: 100%; }
+    .admin-group-danger-actions { display: grid; width: 100%; }
+    .admin-group-danger-actions .btn { width: 100%; }
+}

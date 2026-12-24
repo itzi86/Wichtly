@@ -1,4 +1,4 @@
-﻿@page "/admin/groups"
+@page "/admin/groups"
 @rendermode InteractiveServer
 @attribute [Authorize(Roles = "Admin")]
 
@@ -8,226 +8,278 @@
 
 @inject IDbContextFactory<ApplicationDbContext> DbFactory
 @inject IJSRuntime JS
+@inject NavigationManager Navigation
 
-<h3>Gruppen Verwaltung</h3>
+<PageTitle>Gruppenverwaltung | Wichtly</PageTitle>
 
-@if (groups == null)
-{
-    <p>Lade Gruppen...</p>
-}
-else
-{
-    @foreach (var g in groups)
+<div class="admin-groups-page">
+    <header class="admin-groups-header">
+        <div>
+            <span class="admin-groups-eyebrow"><i class="bi bi-collection"></i> ADMINISTRATION</span>
+            <h1>Gruppenverwaltung</h1>
+            <p>Gruppen, Mitglieder, Einladungen und Auslosungen verwalten.</p>
+        </div>
+        <div class="admin-groups-total"><strong>@groups.Count</strong><span>Gruppen</span></div>
+    </header>
+
+    <div class="admin-groups-toolbar">
+        <div class="admin-groups-search">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <input class="form-control" placeholder="Gruppe oder Ersteller suchen …" @bind="searchTerm" @bind:event="oninput" aria-label="Gruppen suchen" />
+        </div>
+        <span class="admin-groups-results">@filteredGroups.Count() @(filteredGroups.Count() == 1 ? "Gruppe" : "Gruppen")</span>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(statusMessage))
     {
-        <div class="card mb-3 p-3">
+        <div class="alert @(statusIsError ? "alert-danger" : "alert-success")" role="status">@statusMessage</div>
+    }
 
-            <h5>@g.Name</h5>
-
-            <p>
-                <b>ID:</b> @g.GroupId <br />
-                <b>Invite Code:</b> @g.InviteCode <br />
-                <b>Mitglieder:</b> @g.Members.Count
-            </p>
-
-            <button class="btn btn-secondary btn-sm me-2"
-                    @onclick="() => ToggleMembers(g.GroupId)">
-                Mitglieder anzeigen
-            </button>
-
-            <button class="btn btn-warning btn-sm me-2"
-                    @onclick="() => ResetDraw(g.GroupId)">
-                Reset Auslosung
-            </button>
-
-            <button class="btn btn-info btn-sm me-2"
-                    @onclick="() => RegenerateInvite(g)">
-                Invite Code neu
-            </button>
-
-            <button class="btn btn-danger btn-sm"
-                    @onclick="() => DeleteGroup(g.GroupId)">
-                Gruppe löschen
-            </button>
-
-            @if (expandedGroupId == g.GroupId)
+    @if (loading)
+    {
+        <div class="admin-groups-empty"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Gruppen werden geladen …</div>
+    }
+    else if (!groups.Any())
+    {
+        <div class="admin-groups-empty"><i class="bi bi-collection"></i><strong>Noch keine Gruppen vorhanden</strong></div>
+    }
+    else if (!filteredGroups.Any())
+    {
+        <div class="admin-groups-empty"><i class="bi bi-search"></i><strong>Keine passende Gruppe gefunden</strong><span>Ändere den Suchbegriff und versuche es erneut.</span></div>
+    }
+    else
+    {
+        <div class="admin-group-list">
+            @foreach (var group in filteredGroups)
             {
-                <div class="mt-3">
+                <article class="admin-group-card" @key="group.GroupId">
+                    <div class="admin-group-main">
+                        <div class="admin-group-heading">
+                            <div class="admin-group-icon"><i class="bi bi-people-fill"></i></div>
+                            <div class="admin-group-title">
+                                <h2>@group.Name</h2>
+                                <span>Erstellt von @group.CreatorName</span>
+                            </div>
+                        </div>
 
-                    <h6>Mitglieder</h6>
+                        <div class="admin-group-stats">
+                            <div><i class="bi bi-people"></i><strong>@group.Members.Count</strong><span>Mitglieder</span></div>
+                            <div class="@(group.HasDraw ? "has-draw" : "no-draw")">
+                                <i class="bi @(group.HasDraw ? "bi-check-circle-fill" : "bi-circle")"></i>
+                                <strong>@(group.HasDraw ? "Erfolgt" : "Offen")</strong><span>Auslosung</span>
+                            </div>
+                        </div>
+                    </div>
 
-                    <table class="table table-sm">
+                    <div class="admin-group-invite">
+                        <div class="admin-group-invite-link">
+                            <span>Einladungslink</span>
+                            <a href="@GetInviteLink(group)" target="_blank" rel="noopener noreferrer">@GetInviteLink(group)</a>
+                        </div>
+                        <div class="admin-group-invite-actions">
+                            <button class="btn btn-outline-primary btn-sm" title="Einladungslink kopieren" @onclick="() => CopyInviteLink(group)">
+                                <i class="bi bi-clipboard me-1"></i>Link kopieren
+                            </button>
+                        <button class="btn btn-outline-secondary btn-sm" title="Einladungscode erneuern" @onclick="() => RegenerateInvite(group)">
+                            <i class="bi bi-arrow-repeat me-1"></i>Erneuern
+                        </button>
+                        </div>
+                    </div>
 
-                        <thead>
-                            <tr>
-                                <th>Name</th>
-                                <th>Email</th>
-                                <th></th>
-                            </tr>
-                        </thead>
-
-                        <tbody>
-
-                            @foreach (var m in g.Members)
+                    <div class="admin-group-actions">
+                        <NavLink class="btn btn-outline-primary btn-sm" href="@($"/admin/groups/{group.GroupId}")">
+                            <i class="bi bi-people me-1"></i>Mitglieder ansehen
+                        </NavLink>
+                        <div class="admin-group-danger-actions">
+                            @if (group.HasDraw)
                             {
-                                <tr>
-                                    <td>@m.User?.UserName</td>
-                                    <td>@m.User?.Email</td>
-
-                                    <td>
-                                        <button class="btn btn-outline-danger btn-sm"
-                                                @onclick="() => RemoveMember(g.GroupId, m.UserId)">
-                                            Entfernen
-                                        </button>
-                                    </td>
-                                </tr>
+                                <button class="btn btn-outline-warning btn-sm" @onclick="() => ResetDraw(group.GroupId)">
+                                    <i class="bi bi-arrow-counterclockwise me-1"></i>Auslosung zurücksetzen
+                                </button>
                             }
+                            <button class="btn btn-outline-danger btn-sm" @onclick="() => DeleteGroup(group.GroupId)">
+                                <i class="bi bi-trash me-1"></i>Gruppe löschen
+                            </button>
+                        </div>
+                    </div>
 
-                        </tbody>
-
-                    </table>
-
-                </div>
+                </article>
             }
-
         </div>
     }
-}
+</div>
 
 @code {
-
     private List<GroupView> groups = new();
-    private int? expandedGroupId;
+    private string searchTerm = "";
+    private string? statusMessage;
+    private bool statusIsError;
+    private bool loading = true;
+
+    private IEnumerable<GroupView> filteredGroups => groups.Where(group =>
+        string.IsNullOrWhiteSpace(searchTerm) ||
+        group.Name.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ||
+        group.CreatorName.Contains(searchTerm, StringComparison.OrdinalIgnoreCase));
 
     protected override async Task OnInitializedAsync()
     {
         await LoadGroups();
     }
 
-    async Task LoadGroups()
+    private async Task LoadGroups()
     {
         using var db = await DbFactory.CreateDbContextAsync();
 
-        groups = await db.Groups
-            .Include(g => g.Members)
-                .ThenInclude(m => m.User)
-            .Select(g => new GroupView
+        var groupEntities = await db.Groups
+            .Include(group => group.CreatedByUser)
+            .Include(group => group.Members)
+                .ThenInclude(member => member.User)
+            .Include(group => group.DrawResults)
+            .OrderBy(group => group.Name)
+            .ToListAsync();
+
+        groups = groupEntities
+            .Select(group => new GroupView
             {
-                GroupId = g.GroupId,
-                Name = g.Name,
-                InviteCode = g.InviteCode ?? "",
-                Members = g.Members.ToList()
+                GroupId = group.GroupId,
+                Name = group.Name,
+                InviteCode = group.InviteCode ?? "—",
+                CreatorName = GetCreatorName(group.CreatedByUser),
+                HasDraw = group.DrawResults.Any(),
+                Members = group.Members
+                    .OrderBy(member => GetMemberName(member))
+                    .ToList()
             })
-            .ToListAsync();
+            .ToList();
+
+        loading = false;
     }
 
-    void ToggleMembers(int groupId)
+    private async Task ResetDraw(int groupId)
     {
-        if (expandedGroupId == groupId)
-            expandedGroupId = null;
-        else
-            expandedGroupId = groupId;
-    }
+        var group = groups.FirstOrDefault(item => item.GroupId == groupId);
+        if (group is null || !group.HasDraw)
+            return;
 
-    async Task ResetDraw(int groupId)
-    {
-        var confirm = await JS.InvokeAsync<bool>("confirm",
-            "Auslosung wirklich zurücksetzen?");
-
-        if (!confirm)
+        var confirmed = await JS.InvokeAsync<bool>("confirm",
+            $"Auslosung für „{group.Name}“ zurücksetzen? Alle Zuteilungen dieser Gruppe werden gelöscht.");
+        if (!confirmed)
             return;
 
         using var db = await DbFactory.CreateDbContextAsync();
-
-        var draws = await db.DrawResults
-            .Where(d => d.GroupId == groupId)
-            .ToListAsync();
-
+        var draws = await db.DrawResults.Where(draw => draw.GroupId == groupId).ToListAsync();
         db.DrawResults.RemoveRange(draws);
-
         await db.SaveChangesAsync();
+
+        await LoadGroups();
+        SetStatus("Die Auslosung wurde zurückgesetzt.");
     }
 
-    async Task DeleteGroup(int groupId)
+    private async Task DeleteGroup(int groupId)
     {
-        var confirm = await JS.InvokeAsync<bool>("confirm",
-            "Gruppe wirklich löschen?");
+        var group = groups.FirstOrDefault(item => item.GroupId == groupId);
+        if (group is null)
+            return;
 
-        if (!confirm)
+        var confirmed = await JS.InvokeAsync<bool>("confirm",
+            $"Gruppe „{group.Name}“ endgültig löschen? Mitglieder, Einladungen, Wünsche und Auslosungen dieser Gruppe gehen dabei verloren.");
+        if (!confirmed)
             return;
 
         using var db = await DbFactory.CreateDbContextAsync();
-
-        var group = await db.Groups.FindAsync(groupId);
-
-        if (group == null)
+        var dbGroup = await db.Groups.FindAsync(groupId);
+        if (dbGroup is null)
             return;
 
-        var members = await db.GroupMembers
-            .Where(m => m.GroupId == groupId)
-            .ToListAsync();
-
+        var members = await db.GroupMembers.Where(member => member.GroupId == groupId).ToListAsync();
+        var draws = await db.DrawResults.Where(draw => draw.GroupId == groupId).ToListAsync();
         db.GroupMembers.RemoveRange(members);
-
-        var draws = await db.DrawResults
-            .Where(d => d.GroupId == groupId)
-            .ToListAsync();
-
         db.DrawResults.RemoveRange(draws);
-
-        db.Groups.Remove(group);
-
+        db.Groups.Remove(dbGroup);
         await db.SaveChangesAsync();
 
         await LoadGroups();
+        SetStatus("Die Gruppe wurde gelöscht.");
     }
 
-    async Task RemoveMember(int groupId, string userId)
+    private async Task RegenerateInvite(GroupView group)
     {
-        using var db = await DbFactory.CreateDbContextAsync();
-
-        var member = await db.GroupMembers
-            .FirstOrDefaultAsync(m =>
-                m.GroupId == groupId &&
-                m.UserId == userId);
-
-        if (member == null)
+        var confirmed = await JS.InvokeAsync<bool>("confirm",
+            $"Einladungscode für „{group.Name}“ erneuern? Der bisherige Einladungslink funktioniert danach nicht mehr.");
+        if (!confirmed)
             return;
 
-        db.GroupMembers.Remove(member);
-
-        await db.SaveChangesAsync();
-
-        await LoadGroups();
-    }
-
-    async Task RegenerateInvite(GroupView group)
-    {
         using var db = await DbFactory.CreateDbContextAsync();
-
         var dbGroup = await db.Groups.FindAsync(group.GroupId);
-
-        if (dbGroup == null)
+        if (dbGroup is null)
             return;
 
-        dbGroup.InviteCode = Guid.NewGuid()
-            .ToString("N")
-            .Substring(0, 6)
-            .ToUpper();
+        string inviteCode;
+        do
+        {
+            inviteCode = Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
+        }
+        while (await db.Groups.AnyAsync(item => item.GroupId != group.GroupId && item.InviteCode == inviteCode));
 
+        dbGroup.InviteCode = inviteCode;
         await db.SaveChangesAsync();
 
         await LoadGroups();
+        SetStatus($"Der Einladungscode für „{group.Name}“ wurde erneuert.");
     }
 
-    class GroupView
+    private void SetStatus(string message, bool isError = false)
+    {
+        statusMessage = message;
+        statusIsError = isError;
+    }
+
+    private string GetInviteLink(GroupView group) => $"{Navigation.BaseUri}join/{group.InviteCode}";
+
+    private async Task CopyInviteLink(GroupView group)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", GetInviteLink(group));
+            SetStatus($"Der Einladungslink für „{group.Name}“ wurde kopiert.");
+        }
+        catch (JSException)
+        {
+            SetStatus("Der Einladungslink konnte nicht kopiert werden.", true);
+        }
+    }
+
+    private static string GetMemberName(GroupMember member)
+    {
+        if (!string.IsNullOrWhiteSpace(member.RealName))
+            return member.RealName;
+        if (!string.IsNullOrWhiteSpace(member.User?.FullName))
+            return member.User.FullName;
+        return member.User?.Email ?? member.User?.UserName ?? "Unbekannt";
+    }
+
+    private static string GetCreatorName(ApplicationUser? user)
+    {
+        if (user is null)
+            return "Unbekannt";
+        if (!string.IsNullOrWhiteSpace(user.FullName))
+            return user.FullName;
+        return user.Email ?? user.UserName ?? "Unbekannt";
+    }
+
+    private static string GetInitial(GroupMember member)
+    {
+        var name = GetMemberName(member);
+        return string.IsNullOrWhiteSpace(name) ? "?" : name[..1].ToUpperInvariant();
+    }
+
+    private sealed class GroupView
     {
         public int GroupId { get; set; }
-
         public string Name { get; set; } = "";
-
         public string InviteCode { get; set; } = "";
-
+        public string CreatorName { get; set; } = "";
+        public bool HasDraw { get; set; }
         public List<GroupMember> Members { get; set; } = new();
     }
-
 }
