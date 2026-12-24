@@ -1186,7 +1186,23 @@ a,
     border: 1px solid #eeeaf2;
     border-radius: 18px;
     background: #fff;
+    color: inherit;
     box-shadow: 0 5px 18px rgba(49, 31, 72, .035);
+    text-decoration: none;
+    transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+
+.overview-stat-card:hover,
+.overview-stat-card:focus-visible {
+    transform: translateY(-2px);
+    border-color: #d8c4f6;
+    box-shadow: 0 9px 22px rgba(49, 31, 72, .08);
+    color: inherit;
+}
+
+.overview-stat-card:focus-visible {
+    outline: 2px solid #7638d4;
+    outline-offset: 3px;
 }
 
 .overview-stat-icon,

@@ -22,21 +22,6 @@
         </NavLink>
     </section>
 
-    <section class="overview-stats" aria-label="Deine Aktivitäten">
-        <article class="overview-stat-card">
-            <div class="overview-stat-icon purple"><i class="bi bi-people-fill"></i></div>
-            <div><span class="overview-stat-label">Meine Gruppen</span><strong>@groupCount</strong></div>
-        </article>
-        <article class="overview-stat-card">
-            <div class="overview-stat-icon orange"><i class="bi bi-gift-fill"></i></div>
-            <div><span class="overview-stat-label">Meine Zuteilungen</span><strong>@drawCount</strong></div>
-        </article>
-        <article class="overview-stat-card">
-            <div class="overview-stat-icon pink"><i class="bi bi-stars"></i></div>
-            <div><span class="overview-stat-label">Wünsche gesammelt</span><strong>@wishCount</strong></div>
-        </article>
-    </section>
-
     <section class="overview-shortcuts" aria-labelledby="overview-shortcuts-title">
         <div class="overview-section-heading">
             <div>
@@ -62,6 +47,21 @@
                 <i class="bi bi-arrow-up-right overview-shortcut-arrow"></i>
             </NavLink>
         </div>
+    </section>
+
+    <section class="overview-stats" aria-label="Deine Aktivitäten">
+        <NavLink class="overview-stat-card" href="/groups" aria-label="Meine Gruppen öffnen">
+            <div class="overview-stat-icon purple"><i class="bi bi-people-fill"></i></div>
+            <div><span class="overview-stat-label">Meine Gruppen</span><strong>@groupCount</strong></div>
+        </NavLink>
+        <NavLink class="overview-stat-card" href="/my-draw" aria-label="Meine Zuteilungen öffnen">
+            <div class="overview-stat-icon orange"><i class="bi bi-gift-fill"></i></div>
+            <div><span class="overview-stat-label">Meine Zuteilungen</span><strong>@drawCount</strong></div>
+        </NavLink>
+        <NavLink class="overview-stat-card" href="/wishlist" aria-label="Wunschliste öffnen">
+            <div class="overview-stat-icon pink"><i class="bi bi-stars"></i></div>
+            <div><span class="overview-stat-label">Wünsche gesammelt</span><strong>@wishCount</strong></div>
+        </NavLink>
     </section>
 </div>
 

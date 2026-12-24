@@ -176,6 +176,7 @@ else
             .Include(d => d.ReceiverUser)
             .Include(d => d.Group)
             .Where(d => d.GiverUserId == userId)
+            .OrderBy(d => d.Group!.Name)
             .ToListAsync();
 
         if (draws.Any())
@@ -184,28 +185,29 @@ else
                 .Select(d => d.ReceiverUserId)
                 .Distinct()
                 .ToList();
-
             var groupIds = draws
                 .Select(d => d.GroupId)
                 .Distinct()
                 .ToList();
 
             var memberList = await db.GroupMembers
-                .Where(m => receiverIds.Contains(m.UserId))
+                .Where(m => receiverIds.Contains(m.UserId) && groupIds.Contains(m.GroupId))
                 .ToListAsync();
 
-            members = memberList
-                .GroupBy(m => m.GroupId)
-                .ToDictionary(g => g.Key, g => g.First());
+            members = draws
+                .Where(d => memberList.Any(m => m.GroupId == d.GroupId && m.UserId == d.ReceiverUserId))
+                .ToDictionary(
+                    d => d.GroupId,
+                    d => memberList.First(m => m.GroupId == d.GroupId && m.UserId == d.ReceiverUserId));
 
             var wishList = await db.Wishes
                 .Where(w => receiverIds.Contains(w.UserId))
                 .ToListAsync();
 
-            groupWishes = wishList
-                .GroupBy(w => draws
-                    .First(d => d.ReceiverUserId == w.UserId).GroupId)
-                .ToDictionary(g => g.Key, g => g.ToList());
+            groupWishes = draws
+                .ToDictionary(
+                    d => d.GroupId,
+                    d => wishList.Where(w => w.UserId == d.ReceiverUserId).ToList());
         }
 
         loading = false;
