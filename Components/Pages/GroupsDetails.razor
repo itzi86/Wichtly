@@ -182,16 +182,6 @@
                     </button>
                 }
 
-                @if (isAdmin && !isMember)
-                {
-                    <button class="btn btn-outline-primary mb-3"
-                            @onclick="JoinGroup">
-
-                        Selbst zur Gruppe hinzufügen
-
-                    </button>
-                }
-
                 @if (!drawResults.Any())
                 {
                     <div class="text-muted small">
@@ -316,49 +306,6 @@
             </div>
         </div>
 
-
-        <!-- ADD MEMBER -->
-        @if (isCreator || isAdmin)
-        {
-
-            <div class="card shadow-sm">
-                <div class="card-body">
-
-                    <h6 class="text-muted mb-3">
-                        <i class="bi bi-person-plus me-2"></i>
-                        Mitglied hinzufügen
-                    </h6>
-
-                    <div class="d-flex gap-2">
-
-                        <select class="form-select"
-                                @bind="selectedUserId">
-
-                            <option value="">User auswählen</option>
-
-                            @foreach (var u in availableUsers)
-                            {
-                                <option value="@u.Id">
-                                    @u.Email
-                                </option>
-                            }
-
-                        </select>
-
-                        <button class="btn btn-success"
-                                @onclick="AddMember">
-
-                            Hinzufügen
-
-                        </button>
-
-                    </div>
-
-                </div>
-            </div>
-
-        }
-
     }
 
 </div>
@@ -375,10 +322,8 @@
 
     private Group? group;
     private List<GroupMember> members = new();
-    private List<ApplicationUser> availableUsers = new();
     private List<DrawResult> drawResults = new();
 
-    private string? selectedUserId;
     string? currentUserId;
 
     bool showMySecret = false;
@@ -445,7 +390,6 @@
             .Include(d => d.ReceiverUser)
             .ToListAsync();
 
-    await LoadAvailableUsers();
 }
 
     string DisplayName(ApplicationUser? user, GroupMember? member = null)
@@ -463,84 +407,6 @@
 
         return user?.Email ?? "Unbekannt";
     }
-
-    async Task LoadAvailableUsers()
-{
-    using var db = await DbFactory.CreateDbContextAsync();
-
-    var memberIds = members
-        .Select(m => m.UserId)
-        .ToList();
-
-    availableUsers = await db.Users
-        .Where(u => !memberIds.Contains(u.Id))
-        .ToListAsync();
-}
-
-    async Task AddMember()
-    {
-        if (string.IsNullOrWhiteSpace(selectedUserId))
-            return;
-
-        using var db = await DbFactory.CreateDbContextAsync();
-
-        var exists =
-            await db.GroupMembers.AnyAsync(m =>
-                m.GroupId == GroupId &&
-                m.UserId == selectedUserId);
-
-        if (exists)
-            return;
-
-        db.GroupMembers.Add(new GroupMember
-        {
-            GroupId = GroupId,
-            UserId = selectedUserId
-        });
-
-        await db.SaveChangesAsync();
-
-        members =
-            await db.GroupMembers
-                .Where(m => m.GroupId == GroupId)
-                .Include(m => m.User)
-                .ToListAsync();
-
-        await LoadAvailableUsers();
-
-        selectedUserId = null;
-    }
-
-    async Task JoinGroup()
-{
-    if (currentUserId == null)
-        return;
-
-    using var db = await DbFactory.CreateDbContextAsync();
-
-    var exists = await db.GroupMembers
-        .AnyAsync(m => m.GroupId == GroupId && m.UserId == currentUserId);
-
-    if (exists)
-        return;
-
-    db.GroupMembers.Add(new GroupMember
-    {
-        GroupId = GroupId,
-        UserId = currentUserId
-    });
-
-    await db.SaveChangesAsync();
-
-    members = await db.GroupMembers
-        .Where(m => m.GroupId == GroupId)
-        .Include(m => m.User)
-        .ToListAsync();
-
-    isMember = true;
-
-    await LoadAvailableUsers();
-}
 
     async Task RemoveMember(string userId)
     {
@@ -573,7 +439,6 @@
                 .Include(m => m.User)
                 .ToListAsync();
 
-        await LoadAvailableUsers();
     }
 
     bool HasAddress(GroupMember m)

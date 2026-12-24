@@ -12,74 +12,56 @@
 
 @if (!isLoggedIn)
 {
-    <div class="hero">
+    <section class="landing-hero" aria-labelledby="landing-title">
+        <div class="landing-hero-copy">
+            <div class="landing-kicker"><span>✦</span> WICHTELN MIT WICHTLY</div>
+            <h1 id="landing-title">Wichteln, das einfach <span>Freude macht.</span></h1>
+            <p class="landing-intro">Gruppe starten, Einladungslink teilen und fair auslosen. So bleibt mehr Zeit für die Vorfreude.</p>
 
-        <div class="hero-decoration hero-decoration-one">🎁</div>
-        <div class="hero-decoration hero-decoration-two">✨</div>
-        <div class="hero-decoration hero-decoration-three">🎀</div>
-        <div class="hero-decoration hero-decoration-four">⭐</div>
-
-        <div class="hero-inner">
-
-            <div class="hero-eyebrow">
-                🎁 GEMEINSAM FREUDE SCHENKEN
+            <div class="landing-hero-actions">
+                <a class="landing-cta" href="/Account/Register">Kostenlos loslegen <i class="bi bi-arrow-right"></i></a>
+                <a class="landing-login-link" href="/Account/Login">Ich habe schon ein Konto</a>
             </div>
 
-            <h1 class="wichtly-logo">
-                Wichteln war noch nie
-                <span>so einfach!</span>
-            </h1>
-
-            <p class="wichtly-tagline">
-                Organisiere deine Wichtelrunde, lade Freunde ein
-                und lass die Vorfreude beginnen.
-            </p>
-
-            <div class="hero-actions">
-
-                <a class="hero-primary-button"
-                   href="/Account/Register">
-                    🎁 Jetzt kostenlos starten
-                </a>
-
-                <a class="hero-secondary-button"
-                   href="/Account/Login">
-                    Ich habe bereits ein Konto
-                </a>
-
+            <div class="landing-reassurance">
+                <span><i class="bi bi-check2-circle"></i> Einfach organisiert</span>
+                <span><i class="bi bi-shield-check"></i> Faire Auslosung</span>
             </div>
-
         </div>
 
-    </div>
+        <div class="landing-hero-art">
+            <img src="images/gnomes.png" alt="Wichtel mit Geschenken in einem verschneiten Winterwald" />
+            <div class="landing-art-note"><span>🎁</span><div><strong>Eine Runde voller Vorfreude</strong><small>Mit deinen Lieblingsmenschen</small></div></div>
+        </div>
+    </section>
 
     <section class="landing-features" aria-labelledby="landing-features-title">
         <div class="landing-section-heading">
-            <span class="landing-section-eyebrow">ALLES AN EINEM ORT</span>
-            <h2 id="landing-features-title">Deine Wichtelrunde, ganz einfach</h2>
-            <p>Von der ersten Einladung bis zur großen Überraschung – Wichtly kümmert sich um den Rest.</p>
+            <span class="landing-section-eyebrow">WENIGER ORGANISIEREN, MEHR VORFREUDE</span>
+            <h2 id="landing-features-title">Alles für eure Wichtelrunde</h2>
+            <p>Die wichtigsten Dinge an einem Ort – damit eure Runde entspannt starten kann.</p>
         </div>
 
         <div class="feature-cards">
-            <article class="feature-card">
-                <div class="feature-card-icon"><i class="bi bi-people"></i></div>
-                <h3>Gruppen erstellen</h3>
-                <p>Starte eine Wichtelrunde für Familie, Freunde oder dein Team.</p>
+            <article class="landing-feature-card">
+                <div class="landing-feature-icon"><i class="bi bi-people"></i></div>
+                <h3>Gruppe erstellen</h3>
+                <p>Lege eure Runde in wenigen Schritten an.</p>
             </article>
-            <article class="feature-card">
-                <div class="feature-card-icon"><i class="bi bi-person-plus"></i></div>
-                <h3>Freunde einladen</h3>
-                <p>Teile deine Gruppe und bring alle ganz unkompliziert zusammen.</p>
+            <article class="landing-feature-card">
+                <div class="landing-feature-icon"><i class="bi bi-link-45deg"></i></div>
+                <h3>Link teilen</h3>
+                <p>Lade Familie, Freunde oder dein Team per Link ein.</p>
             </article>
-            <article class="feature-card">
-                <div class="feature-card-icon"><i class="bi bi-star"></i></div>
+            <article class="landing-feature-card">
+                <div class="landing-feature-icon"><i class="bi bi-stars"></i></div>
                 <h3>Wünsche sammeln</h3>
-                <p>Halte Geschenkideen fest, damit das passende Geschenk leichter zu finden ist.</p>
+                <p>Alle halten ihre Geschenkideen direkt in der Wunschliste fest.</p>
             </article>
-            <article class="feature-card">
-                <div class="feature-card-icon"><i class="bi bi-shuffle"></i></div>
-                <h3>Automatisch auslosen</h3>
-                <p>Wichtly lost fair aus und verrät jedem nur den eigenen Wichtel.</p>
+            <article class="landing-feature-card">
+                <div class="landing-feature-icon"><i class="bi bi-shuffle"></i></div>
+                <h3>Fair auslosen</h3>
+                <p>Wichtly lost aus und verrät jedem nur den eigenen Wichtel.</p>
             </article>
         </div>
     </section>
@@ -90,7 +72,7 @@ else
 
         <h3 class="mb-4">
             <i class="bi bi-speedometer2 me-2"></i>
-            Dashboard
+            Übersicht
         </h3>
 
         <!-- STATS -->

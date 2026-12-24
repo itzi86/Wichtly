@@ -2,7 +2,7 @@
 @rendermode InteractiveServer
 
 @using WichtelApp.Data
-@using Microsoft.AspNetCore.Identity
+@using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.EntityFrameworkCore
 @using WichtelApp.Services
 
@@ -10,6 +10,8 @@
 @inject NavigationManager Nav
 @inject UserContextService UserContext
 @inject IJSRuntime JS
+@inject AuthenticationStateProvider AuthStateProvider
+@inject DrawService DrawService
 
 <h3 class="mb-4">
     <i class="bi bi-people-fill me-2"></i>
@@ -98,6 +100,15 @@
 
                         </button>
 
+                        @if (isAdmin || g.CreatedByUserId == currentUserId)
+                        {
+                            <button class="btn btn-warning btn-sm"
+                                    @onclick="() => DrawGroup(g.GroupId)">
+                                <i class="bi bi-shuffle"></i>
+                                Neu ziehen
+                            </button>
+                        }
+
                     </div>
 
                 </div>
@@ -112,13 +123,19 @@
 @code {
 
     private List<Group> groups = new();
+    private string? currentUserId;
+    private bool isAdmin;
 
     protected override async Task OnInitializedAsync()
     {
         var userId = await UserContext.GetUserIdAsync();
+        currentUserId = userId;
 
         if (userId == null)
             return;
+
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        isAdmin = authState.User.IsInRole("Admin");
 
         using var db = await DbFactory.CreateDbContextAsync();
 
@@ -144,6 +161,42 @@
 
         await JS.InvokeVoidAsync("navigator.clipboard.writeText", link);
         await JS.InvokeVoidAsync("alert", "Einladungslink kopiert!");
+    }
+
+    async Task DrawGroup(int groupId)
+    {
+        using var db = await DbFactory.CreateDbContextAsync();
+
+        var group = await db.Groups
+            .FirstOrDefaultAsync(g => g.GroupId == groupId);
+
+        if (group == null || (!isAdmin && group.CreatedByUserId != currentUserId))
+            return;
+
+        var memberCount = await db.GroupMembers
+            .CountAsync(m => m.GroupId == groupId);
+
+        if (memberCount < 2)
+        {
+            await JS.InvokeVoidAsync("alert", "Mindestens zwei Mitglieder sind für die Auslosung erforderlich.");
+            return;
+        }
+
+        var hasDraw = await db.DrawResults
+            .AnyAsync(d => d.GroupId == groupId);
+
+        if (hasDraw)
+        {
+            var confirmed = await JS.InvokeAsync<bool>(
+                "confirm",
+                "Es existiert bereits eine Auslosung. Wirklich neu ziehen?");
+
+            if (!confirmed)
+                return;
+        }
+
+        await DrawService.DrawGroupAsync(groupId);
+        await JS.InvokeVoidAsync("alert", "Die Auslosung wurde erstellt.");
     }
 
 }
