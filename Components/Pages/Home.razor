@@ -37,15 +37,15 @@
 
             <div class="hero-actions">
 
-                <NavLink class="hero-primary-button"
-                         href="/Account/Register">
+                <a class="hero-primary-button"
+                   href="/Account/Register">
                     🎁 Jetzt kostenlos starten
-                </NavLink>
+                </a>
 
-                <NavLink class="hero-secondary-button"
-                         href="/Account/Login">
+                <a class="hero-secondary-button"
+                   href="/Account/Login">
                     Ich habe bereits ein Konto
-                </NavLink>
+                </a>
 
             </div>
 
@@ -173,16 +173,8 @@ else
         if (!isLoggedIn)
             return;
 
-        using var db = await DbFactory.CreateDbContextAsync();
-
-        groupCount = await db.GroupMembers
-            .CountAsync(x => x.UserId == userId);
-
-        wishCount = await db.Wishes
-            .CountAsync(x => x.UserId == userId);
-
-        drawCount = await db.DrawResults
-            .CountAsync(x => x.GiverUserId == userId);
+        Nav.NavigateTo("/dashboard", replace: true);
+        return;
     }
 
     void GoDraw() => Nav.NavigateTo("/my-draw");
