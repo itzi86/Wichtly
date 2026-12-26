@@ -77,8 +77,8 @@ else
             <label class="form-label" for="wishlist-title">Was wünschst du dir?</label>
             <div class="wishlist-add-fields">
                 <input id="wishlist-title" class="form-control" placeholder="Zum Beispiel: ein gutes Buch" @bind="newWish.Title" />
-                <input class="form-control" aria-label="Produktlink optional" placeholder="Link zum Wunsch (optional)" @bind="newWish.Link" />
-                <button class="btn btn-primary" @onclick="AddWish" disabled="@string.IsNullOrWhiteSpace(newWish.Title)">
+                <input id="wishlist-link" class="form-control" aria-label="Produktlink optional" placeholder="Link zum Wunsch (optional)" @bind="newWish.Link" />
+                <button class="btn btn-primary wishlist-add-button" @onclick="AddWish" disabled="@string.IsNullOrWhiteSpace(newWish.Title)">
                     <i class="bi bi-plus-lg me-1"></i> Wunsch hinzufügen
                 </button>
             </div>
@@ -87,22 +87,38 @@ else
 
     @if (!wishes.Any())
     {
-        <div class="alert alert-light border">Für diese Gruppe hast du noch keine Wünsche eingetragen.</div>
+        <section class="wishlist-no-wishes">
+            <span class="wishlist-no-wishes-icon"><i class="bi bi-gift"></i></span>
+            <div>
+                <h2>Hier ist noch Platz für Ideen</h2>
+                <p>Trag deinen ersten Wunsch ein. Deine Wichtel sehen ihn in dieser Runde.</p>
+            </div>
+        </section>
     }
     else
     {
+        <header class="wishlist-list-heading">
+            <div>
+                <span>DEINE GESAMMELTEN IDEEN</span>
+                <h2>Wünsche für @SelectedGroupName</h2>
+            </div>
+            <span class="wishlist-count">@wishes.Count @(wishes.Count == 1 ? "Wunsch" : "Wünsche")</span>
+        </header>
         <div class="row">
             @foreach (var wish in wishes)
             {
                 <div class="col-12 col-md-6 mb-3">
                     <div class="card wish-card p-3 h-100">
-                        <div class="wish-title">🎁 @wish.Title</div>
-                        <div class="d-flex justify-content-center gap-2 mt-2">
+                        <div class="wishlist-card-heading">
+                            <span class="wishlist-card-gift"><i class="bi bi-gift"></i></span>
+                            <div class="wish-title">@wish.Title</div>
+                        </div>
+                        <div class="wishlist-card-actions">
                             @if (!string.IsNullOrWhiteSpace(wish.Link))
                             {
-                                <a href="@wish.Link" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary">Wunsch ansehen</a>
+                                <a href="@wish.Link" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary"><i class="bi bi-box-arrow-up-right me-1"></i>Wunsch ansehen</a>
                             }
-                            <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteWish(wish.WishId)" aria-label="Wunsch löschen">🗑</button>
+                            <button class="btn btn-sm btn-outline-danger wishlist-delete-button" @onclick="() => DeleteWish(wish.WishId)" aria-label="@($"{wish.Title} löschen")" title="Wunsch löschen"><i class="bi bi-trash"></i></button>
                         </div>
                     </div>
                 </div>
@@ -145,6 +161,7 @@ else
     private string? userId;
     private int? selectedGroupId;
     private bool loading = true;
+    private string SelectedGroupName => groups.FirstOrDefault(group => group.GroupId == selectedGroupId)?.Name ?? "deine Runde";
 
     protected override async Task OnInitializedAsync()
     {
