@@ -181,6 +181,46 @@ html[data-theme="dark"] .wishlist-no-wishes-icon {
     color: #ffba78;
 }
 
+html[data-theme="dark"] .admin-overview :is(.admin-stat-card strong, .admin-management-copy strong, .admin-activity-user strong) {
+    color: var(--theme-text) !important;
+}
+
+html[data-theme="dark"] .admin-overview :is(.admin-stat-card div span, .admin-management-copy small, .admin-activity-user small, .admin-activity-row time, .admin-overview-header p) {
+    color: var(--theme-muted) !important;
+}
+
+html[data-theme="dark"] .admin-overview .admin-overview-eyebrow,
+html[data-theme="dark"] .admin-overview .admin-management-arrow {
+    color: var(--theme-accent);
+}
+
+html[data-theme="dark"] .admin-overview :is(.admin-activity-list, .admin-empty-state, .admin-loading) {
+    background: var(--theme-surface) !important;
+    border-color: var(--theme-border) !important;
+    color: var(--theme-text);
+}
+
+html[data-theme="dark"] .admin-overview .admin-activity-row + .admin-activity-row {
+    border-color: var(--theme-border);
+}
+
+html[data-theme="dark"] .admin-overview .admin-management-card {
+    color: var(--theme-text) !important;
+    background: var(--theme-surface) !important;
+    border-color: var(--theme-border) !important;
+    text-decoration: none;
+}
+
+html[data-theme="dark"] .admin-overview .admin-management-card:is(:hover, :focus-visible) {
+    background: var(--theme-surface-raised) !important;
+    border-color: var(--theme-accent) !important;
+}
+
+html[data-theme="dark"] .admin-overview :is(.admin-management-icon, .admin-activity-avatar) {
+    background: var(--theme-accent-soft);
+    color: var(--theme-accent);
+}
+
 html[data-theme="dark"] .manage-profile-editor .form-floating > label {
     color: var(--theme-muted) !important;
 }
