@@ -223,6 +223,11 @@
         </div>
 
 
+        @if (isCreator || isAdmin)
+        {
+            <GroupExclusionSettings GroupId="@GroupId" />
+        }
+
         <!-- DRAW RESULTS -->
 
         <div class="card shadow-sm mb-4">

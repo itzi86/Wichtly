@@ -1,0 +1,128 @@
+@using Microsoft.EntityFrameworkCore
+@using System.Security.Claims
+@inject IDbContextFactory<ApplicationDbContext> DbFactory
+@inject AuthenticationStateProvider Auth
+
+@if (authorized)
+{
+    <section class="card shadow-sm mb-4 group-exclusions" aria-labelledby="exclusions-title">
+        <div class="card-body">
+            <h5 id="exclusions-title"><i class="bi bi-person-x me-2"></i>Ausschlussregeln</h5>
+            <p class="text-muted small">Optional für die nächste Auslosung. Ein ausgeschlossenes Paar kann sich gegenseitig nicht ziehen.</p>
+            <div class="form-check form-switch mb-3">
+                <input id="avoid-previous" type="checkbox" class="form-check-input" checked="@avoidPrevious"
+                       disabled="@busy" @onchange="TogglePrevious" />
+                <label class="form-check-label" for="avoid-previous">Paare der letzten Auslosung vermeiden</label>
+            </div>
+            <p class="text-muted small">Bei aktivierter Option werden die Paare für die nächste Runde gespeichert. Bereits gelöschte Auslosungen lassen sich nicht nachträglich berücksichtigen.</p>
+            <div class="row g-2 align-items-end">
+                <div class="col-12 col-md">
+                    <label class="form-label" for="exclude-first">Erstes Mitglied</label>
+                    <select id="exclude-first" class="form-select" @bind="first">
+                        <option value="">Bitte wählen</option>
+                        @foreach (var member in members)
+                        {
+                            <option value="@member.Id">@member.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-12 col-md">
+                    <label class="form-label" for="exclude-second">Zweites Mitglied</label>
+                    <select id="exclude-second" class="form-select" @bind="second">
+                        <option value="">Bitte wählen</option>
+                        @foreach (var member in members)
+                        {
+                            <option value="@member.Id">@member.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-12 col-md-auto">
+                    <button class="btn btn-primary" disabled="@(busy || string.IsNullOrEmpty(first) || string.IsNullOrEmpty(second) || first == second)" @onclick="AddPair">
+                        <i class="bi bi-plus-lg"></i> Ausschließen
+                    </button>
+                </div>
+            </div>
+            @if (pairs.Count > 0)
+            {
+                <ul class="list-group mt-3">
+                    @foreach (var pair in pairs)
+                    {
+                        <li class="list-group-item d-flex justify-content-between align-items-center gap-2">
+                            <span>@MemberName(pair.FirstUserId) ↔ @MemberName(pair.SecondUserId)</span>
+                            <button class="btn btn-sm btn-outline-danger" disabled="@busy" @onclick="() => RemovePair(pair)">
+                                Entfernen
+                            </button>
+                        </li>
+                    }
+                </ul>
+            }
+            @if (message is not null)
+            {
+                <p class="mt-2 mb-0" role="status">@message</p>
+            }
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter] public int GroupId { get; set; }
+    private bool authorized, avoidPrevious, busy, admin;
+    private string userId = "", first = "", second = "";
+    private string? message;
+    private List<(string Id, string Name)> members = new();
+    private List<GroupExclusion> pairs = new();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var principal = (await Auth.GetAuthenticationStateAsync()).User;
+        userId = principal.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+        admin = principal.IsInRole("Admin");
+        await using var db = await DbFactory.CreateDbContextAsync();
+        var group = await db.Groups.AsNoTracking().SingleOrDefaultAsync(g => g.GroupId == GroupId);
+        authorized = userId.Length > 0 && group is not null && (admin || group.CreatedByUserId == userId);
+        if (authorized)
+            await LoadAsync(db, group!);
+    }
+
+    private async Task LoadAsync(ApplicationDbContext db, Group? group = null)
+    {
+        group ??= await GroupExclusionService.RequireManagerAsync(db, GroupId, userId, admin);
+        avoidPrevious = group.AvoidPreviousDraw;
+        var rows = await db.GroupMembers.AsNoTracking().Where(m => m.GroupId == GroupId)
+            .Include(m => m.User).ToListAsync();
+        members = rows.Select(m => (m.UserId, !string.IsNullOrWhiteSpace(m.RealName) ? m.RealName :
+            !string.IsNullOrWhiteSpace($"{m.User.FirstName} {m.User.LastName}".Trim())
+                ? $"{m.User.FirstName} {m.User.LastName}".Trim() : m.User.Email ?? m.UserId))
+            .OrderBy(m => m.Item2).ToList();
+        pairs = await db.GroupExclusions.AsNoTracking().Where(e => e.GroupId == GroupId && !e.IsPreviousDraw).ToListAsync();
+    }
+
+    private string MemberName(string id) => members.FirstOrDefault(m => m.Id == id).Name ?? "Ehemaliges Mitglied";
+
+    private async Task ChangeAsync(Func<ApplicationDbContext, Task> action)
+    {
+        if (busy) return;
+        busy = true;
+        message = null;
+        try
+        {
+            await using var db = await DbFactory.CreateDbContextAsync();
+            await action(db);
+            first = second = "";
+            message = "Ausschlussregeln gespeichert.";
+        }
+        catch (InvalidOperationException exception) { message = exception.Message; }
+        finally
+        {
+            await using var db = await DbFactory.CreateDbContextAsync();
+            await LoadAsync(db);
+            busy = false;
+        }
+    }
+
+    private Task TogglePrevious(ChangeEventArgs args) =>
+        ChangeAsync(db => GroupExclusionService.SetPreviousAsync(db, GroupId, userId, admin, args.Value is true));
+    private Task AddPair() => ChangeAsync(db => GroupExclusionService.AddAsync(db, GroupId, userId, admin, first, second));
+    private Task RemovePair(GroupExclusion pair) =>
+        ChangeAsync(db => GroupExclusionService.RemoveAsync(db, GroupId, userId, admin, pair.FirstUserId, pair.SecondUserId));
+}

@@ -7,6 +7,7 @@
 @using WichtelApp.Data
 
 @inject IDbContextFactory<ApplicationDbContext> DbFactory
+@inject DrawService DrawService
 @inject IJSRuntime JS
 @inject NavigationManager Navigation
 
@@ -178,10 +179,7 @@
         if (!confirmed)
             return;
 
-        using var db = await DbFactory.CreateDbContextAsync();
-        var draws = await db.DrawResults.Where(draw => draw.GroupId == groupId).ToListAsync();
-        db.DrawResults.RemoveRange(draws);
-        await db.SaveChangesAsync();
+        await DrawService.ResetDrawAsync(groupId);
 
         await LoadGroups();
         SetStatus("Die Auslosung wurde zurückgesetzt.");

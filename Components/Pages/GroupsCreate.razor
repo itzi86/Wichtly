@@ -41,6 +41,15 @@
         <div class="form-text">An diesem Tag soll eure Wichtelrunde stattfinden.</div>
     </div>
 
+    <fieldset class="mb-4">
+        <legend class="fs-6 fw-semibold">Ausschlussregeln (optional)</legend>
+        <div class="form-check form-switch">
+            <InputCheckbox id="avoid-previous" class="form-check-input" @bind-Value="groupModel.AvoidPreviousDraw" />
+            <label class="form-check-label" for="avoid-previous">Paare der letzten Auslosung vermeiden</label>
+        </div>
+        <div class="form-text">Manuelle Paare kannst du in den Gruppen-Details festlegen, sobald Mitglieder beigetreten sind.</div>
+    </fieldset>
+
     <button type="submit" class="btn btn-success">Speichern</button>
     <button type="button" class="btn btn-secondary ms-2" @onclick="Cancel">Abbrechen</button>
 
@@ -78,6 +87,7 @@
             Name = groupModel.Name.Trim(),
             Budget = groupModel.Budget,
             EndDate = groupModel.EndDate,
+            AvoidPreviousDraw = groupModel.AvoidPreviousDraw,
             CreatedByUserId = userId,
             InviteCode = inviteCode
         };
@@ -121,6 +131,7 @@
         public string Name { get; set; } = "";
 
         public decimal? Budget { get; set; }
+        public bool AvoidPreviousDraw { get; set; }
 
         [Required(ErrorMessage = "Bitte wähle das Datum der Wichtelrunde aus.")]
         public DateOnly? EndDate { get; set; }

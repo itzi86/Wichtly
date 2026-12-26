@@ -316,15 +316,18 @@ namespace WichtelApp.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("GroupId"));
 
+                    b.Property<bool>("AvoidPreviousDraw")
+                        .HasColumnType("boolean");
+
                     b.Property<decimal?>("Budget")
                         .HasColumnType("numeric");
-
-                    b.Property<DateOnly?>("EndDate")
-                        .HasColumnType("date");
 
                     b.Property<string>("CreatedByUserId")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<DateOnly?>("EndDate")
+                        .HasColumnType("date");
 
                     b.Property<string>("InviteCode")
                         .IsRequired()
@@ -342,6 +345,25 @@ namespace WichtelApp.Migrations
                         .IsUnique();
 
                     b.ToTable("Groups");
+                });
+
+            modelBuilder.Entity("WichtelApp.Data.GroupExclusion", b =>
+                {
+                    b.Property<int>("GroupId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("FirstUserId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("SecondUserId")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("IsPreviousDraw")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("GroupId", "FirstUserId", "SecondUserId", "IsPreviousDraw");
+
+                    b.ToTable("GroupExclusions");
                 });
 
             modelBuilder.Entity("WichtelApp.Data.WichtelApp.Data.LoginHistory", b =>
@@ -396,9 +418,9 @@ namespace WichtelApp.Migrations
 
                     b.HasKey("WishId");
 
-                    b.HasIndex("UserId");
-
                     b.HasIndex("GroupId");
+
+                    b.HasIndex("UserId");
 
                     b.ToTable("Wishes");
                 });
@@ -509,6 +531,15 @@ namespace WichtelApp.Migrations
                         .IsRequired();
 
                     b.Navigation("CreatedByUser");
+                });
+
+            modelBuilder.Entity("WichtelApp.Data.GroupExclusion", b =>
+                {
+                    b.HasOne("WichtelApp.Data.Group", null)
+                        .WithMany()
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("WichtelApp.Data.WichtelApp.Data.LoginHistory", b =>

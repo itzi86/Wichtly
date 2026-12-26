@@ -40,9 +40,12 @@ public class DrawService
             .Where(x => x.GroupId == groupId)
             .ToListAsync();
 
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        await DrawExclusions.RememberDrawAsync(db, groupId, results);
         db.DrawResults.RemoveRange(results);
 
         await db.SaveChangesAsync();
+        await transaction.CommitAsync();
     }
 
     // =========================================
@@ -69,25 +72,27 @@ public class DrawService
         if (members.Count < 2)
             throw new InvalidOperationException("Mindestens zwei Mitglieder sind für die Auslosung erforderlich.");
 
-        var rnd = new Random();
-        List<GroupMember> shuffled;
-
-        // Shuffle until no one draws themselves
-        do
-        {
-            shuffled = members
-                .OrderBy(x => rnd.Next())
-                .ToList();
-
-        } while (members
-            .Zip(shuffled)
-            .Any(x => x.First.UserId == x.Second.UserId));
-
-        // Remove old draw
         var oldResults = await db.DrawResults
             .Where(d => d.GroupId == groupId)
             .ToListAsync();
 
+        var exclusions = await db.GroupExclusions.Where(e => e.GroupId == groupId && !e.IsPreviousDraw)
+            .ToListAsync();
+        if (group.AvoidPreviousDraw && oldResults.Count > 0)
+            exclusions.AddRange(oldResults.Select(d => new GroupExclusion
+            {
+                FirstUserId = d.GiverUserId, SecondUserId = d.ReceiverUserId
+            }));
+        else if (group.AvoidPreviousDraw)
+            exclusions.AddRange(await db.GroupExclusions.Where(e => e.GroupId == groupId && e.IsPreviousDraw).ToListAsync());
+
+        var excludedPairs = exclusions.Select(e => DrawExclusions.Pair(e.FirstUserId, e.SecondUserId)).ToHashSet();
+        var receivers = DrawExclusions.Match(members.Select(m => m.UserId).ToList(), excludedPairs);
+        if (receivers is null)
+            throw new InvalidOperationException("Mit diesen Ausschlüssen ist keine vollständige Auslosung möglich. Bitte ändere die Ausschlussregeln.");
+
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        await DrawExclusions.RememberDrawAsync(db, groupId, oldResults);
         db.DrawResults.RemoveRange(oldResults);
 
         // Create new draw
@@ -97,10 +102,11 @@ public class DrawService
             {
                 GroupId = groupId,
                 GiverUserId = members[i].UserId,
-                ReceiverUserId = shuffled[i].UserId
+                ReceiverUserId = receivers[i]
             });
         }
 
         await db.SaveChangesAsync();
+        await transaction.CommitAsync();
     }
 }
