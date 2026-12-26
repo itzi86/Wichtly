@@ -318,6 +318,17 @@ html[data-theme="dark"] .group-container .badge.bg-warning {
 }
 html[data-theme="dark"] .group-edit-dialog .btn-close { filter: invert(1) grayscale(100%) brightness(180%); }
 
+html[data-theme="dark"] .groups-empty-state {
+    background: var(--theme-surface) !important;
+    border-color: var(--theme-border) !important;
+}
+html[data-theme="dark"] .groups-empty-state h2 { color: var(--theme-text) !important; }
+html[data-theme="dark"] .groups-empty-state p { color: var(--theme-muted) !important; }
+html[data-theme="dark"] .groups-empty-state .groups-empty-icon {
+    background: var(--theme-accent-soft);
+    color: var(--theme-accent);
+}
+
 html[data-theme="dark"] .manage-profile-editor .form-floating > label {
     color: var(--theme-muted) !important;
 }
