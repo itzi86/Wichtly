@@ -43,6 +43,14 @@
             <div class="alert @(statusIsError ? "alert-danger" : "alert-success")" role="status">@statusMessage</div>
         }
 
+        @if (hasDraw)
+        {
+            <div class="alert alert-info" role="status">
+                <i class="bi bi-lock me-1" aria-hidden="true"></i>
+                Die Auslosung ist erfolgt. Mitglieder können nicht mehr entfernt werden.
+            </div>
+        }
+
         <section class="admin-member-panel" aria-labelledby="admin-member-panel-title">
             <div class="admin-member-panel-header">
                 <div>
@@ -117,9 +125,18 @@
                                             <button class="btn btn-outline-warning btn-sm" @onclick="() => ResetMemberPassword(member)">
                                                 <i class="bi bi-key me-1"></i>Passwort zurücksetzen
                                             </button>
-                                            <button class="btn btn-outline-danger btn-sm" @onclick="() => RemoveMember(member)">
-                                                <i class="bi bi-person-dash me-1"></i>Entfernen
-                                            </button>
+                                            @if (!hasDraw)
+                                            {
+                                                <button class="btn btn-outline-danger btn-sm" @onclick="() => RemoveMember(member)">
+                                                    <i class="bi bi-person-dash me-1"></i>Entfernen
+                                                </button>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge text-bg-secondary" title="Nach einer Auslosung gesperrt">
+                                                    <i class="bi bi-lock me-1" aria-hidden="true"></i>Gesperrt
+                                                </span>
+                                            }
                                         </div>
                                     </td>
                                 </tr>
@@ -177,6 +194,7 @@
 
     private Group? group;
     private bool loading = true;
+    private bool hasDraw;
     private bool statusIsError;
     private string? statusMessage;
     private string InviteLink => group is null ? "" : $"{Navigation.BaseUri}join/{group.InviteCode}";
@@ -204,6 +222,7 @@
             .Include(item => item.Members)
                 .ThenInclude(member => member.User)
             .FirstOrDefaultAsync(item => item.GroupId == GroupId);
+        hasDraw = await db.DrawResults.AnyAsync(draw => draw.GroupId == GroupId);
         loading = false;
     }
 
@@ -212,26 +231,40 @@
         if (group is null)
             return;
 
+        using var db = await DbFactory.CreateDbContextAsync();
+        if (await db.DrawResults.AnyAsync(draw => draw.GroupId == GroupId))
+        {
+            statusIsError = true;
+            statusMessage = "Nach einer Auslosung können Mitglieder nicht mehr entfernt werden.";
+            hasDraw = true;
+            return;
+        }
+
         var memberName = GetMemberName(member);
         var confirmed = await JS.InvokeAsync<bool>("confirm",
-            $"{memberName} aus „{group.Name}“ entfernen? Die Auslosung der gesamten Gruppe wird dabei zurückgesetzt.");
+            $"{memberName} aus „{group.Name}“ entfernen?");
         if (!confirmed)
             return;
 
-        using var db = await DbFactory.CreateDbContextAsync();
+        if (await db.DrawResults.AnyAsync(draw => draw.GroupId == GroupId))
+        {
+            statusIsError = true;
+            statusMessage = "Nach einer Auslosung können Mitglieder nicht mehr entfernt werden.";
+            hasDraw = true;
+            return;
+        }
+
         var memberToRemove = await db.GroupMembers.FirstOrDefaultAsync(item =>
             item.GroupId == GroupId && item.UserId == member.UserId);
         if (memberToRemove is null)
             return;
 
-        var draws = await db.DrawResults.Where(draw => draw.GroupId == GroupId).ToListAsync();
-        db.DrawResults.RemoveRange(draws);
         db.GroupMembers.Remove(memberToRemove);
         await db.SaveChangesAsync();
 
         await LoadGroup();
         statusIsError = false;
-        statusMessage = $"{memberName} wurde entfernt. Die Auslosung wurde zurückgesetzt.";
+        statusMessage = $"{memberName} wurde aus der Gruppe entfernt.";
     }
 
     private void OpenEditMember(GroupMember member)

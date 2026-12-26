@@ -27,6 +27,13 @@
             <NavLink class="account-menu-link" href="/my-draw" @onclick="CloseMenu">
                 <i class="bi bi-gift" aria-hidden="true"></i>Mein Wichtel
             </NavLink>
+            <AuthorizeView Roles="Admin" Context="adminAuth">
+                <Authorized>
+                    <NavLink class="account-menu-link" href="/admin" @onclick="CloseMenu">
+                        <i class="bi bi-shield-check" aria-hidden="true"></i>Adminbereich
+                    </NavLink>
+                </Authorized>
+            </AuthorizeView>
         </nav>
     }
 </div>

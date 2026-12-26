@@ -1,222 +1,93 @@
-﻿@using Microsoft.EntityFrameworkCore
+@using Microsoft.EntityFrameworkCore
 @using WichtelApp.Data
 @using WichtelApp.Services
 
 @inject IDbContextFactory<ApplicationDbContext> DbFactory
 @inject UserContextService UserContext
-@inject NavigationManager Nav
 
-<button class="menu-toggle"
-        @onclick="ToggleMenu">
-    ☰
-</button>
+<aside class="nav-rail" aria-label="Seitenleiste">
+    <a class="rail-brand" href="/dashboard">
+        <span class="rail-brand-mark" aria-hidden="true">🎁</span>
+        <span>Wichtly</span>
+    </a>
 
-<div class="sidebar-container @(menuOpen ? "open" : "")">
-
-    <div class="sidebar-header">
-        🎁 <span>Wichtly</span>
-    </div>
-
-    <nav class="sidebar">
-
-        <!-- HOME -->
-        <NavLink class="sidebar-link"
-                 href="/"
-                 Match="NavLinkMatch.All"
-                 @onclick="CloseMenu">
-            <i class="bi bi-house"></i>
-            <span>Home</span>
+    <nav class="rail-navigation" aria-label="Hauptnavigation">
+        <NavLink class="rail-link" href="/dashboard" Match="NavLinkMatch.All">
+            <i class="bi bi-grid-1x2" aria-hidden="true"></i><span>Übersicht</span>
         </NavLink>
 
         <AuthorizeView Context="authContext">
-
-            <!-- ===================== -->
-            <!-- LOGGED IN -->
-            <!-- ===================== -->
-
             <Authorized>
-
-                <!-- USER -->
-                <div class="sidebar-user">
-
-                    <div class="sidebar-link d-flex justify-content-between align-items-center"
-                         @onclick="ToggleUserMenu">
-
-                        <div>
-                            <i class="bi bi-person-circle"></i>
-                            <span>@GetUserDisplayName(authContext.User.Identity?.Name)</span>
-                        </div>
-
-                        <i class="bi @(userMenuOpen ? "bi-chevron-up" : "bi-chevron-down")"></i>
-                    </div>
-
-                    @if (userMenuOpen)
-                    {
-                        <div class="sidebar-submenu">
-
-                            <!-- PROFILE -->
-                            <NavLink class="sidebar-link ps-4"
-                                     href="Account/Manage"
-                                     @onclick="CloseMenu">
-
-                                <i class="bi bi-person"></i>
-                                <span>Profil</span>
-
-                            </NavLink>
-
-                        </div>
-                    }
-
-                </div>
-
-                <!-- LOGOUT (WICHTIG: außerhalb vom Dropdown!) -->
-                <form action="/Account/Logout"
-                      method="post"
-                      data-enhance-nav="false"
-                      class="sidebar-form">
-
-                    <AntiforgeryToken />
-
-                    <button type="submit"
-                            class="sidebar-link logout-button">
-
-                        <i class="bi bi-box-arrow-right"></i>
-                        <span>Logout</span>
-
-                    </button>
-
-                </form>
-
-                <!-- WICHTELRUNDEN -->
-                <div class="sidebar-title">
-                    Wichtelrunde
-                </div>
-
-                <NavLink class="sidebar-link" href="groups" @onclick="CloseMenu">
-                    <i class="bi bi-people"></i>
-                    <span>Gruppen</span>
+                <div class="rail-section-title">Wichtelrunde</div>
+                <NavLink class="rail-link" href="/groups">
+                    <i class="bi bi-people" aria-hidden="true"></i><span>Gruppen</span>
                 </NavLink>
-
                 @if (isMemberOfGroup)
                 {
-                    <NavLink class="sidebar-link" href="my-draw" @onclick="CloseMenu">
-                        <i class="bi bi-gift"></i>
-                        <span>Mein Wichtel</span>
+                    <NavLink class="rail-link" href="/my-draw">
+                        <i class="bi bi-gift" aria-hidden="true"></i><span>Mein Wichtel</span>
                     </NavLink>
-
-                    <NavLink class="sidebar-link" href="wishlist" @onclick="CloseMenu">
-                        <i class="bi bi-stars"></i>
-                        <span>Wunschliste</span>
+                    <NavLink class="rail-link" href="/wishlist">
+                        <i class="bi bi-stars" aria-hidden="true"></i><span>Wunschliste</span>
                     </NavLink>
                 }
-
-                <!-- ADMIN -->
+                <div class="rail-section-title">Konto</div>
+                <NavLink class="rail-link" href="/Account/Manage">
+                    <i class="bi bi-person" aria-hidden="true"></i><span>Mein Profil</span>
+                </NavLink>
                 @if (isAdmin)
                 {
-                    <div class="sidebar-title">
-                        Admin
-                    </div>
-
-                    <NavLink class="sidebar-link" href="admin" @onclick="CloseMenu">
-                        <i class="bi bi-speedometer2"></i>
-                        <span>Adminbereich</span>
+                    <div class="rail-section-title">Verwaltung</div>
+                    <NavLink class="rail-link" href="/admin">
+                        <i class="bi bi-shield-check" aria-hidden="true"></i><span>Adminbereich</span>
                     </NavLink>
                 }
-
             </Authorized>
-
-            <!-- ===================== -->
-            <!-- NOT LOGGED IN -->
-            <!-- ===================== -->
-
             <NotAuthorized>
-
-                <div class="sidebar-title">
-                    Account
-                </div>
-
-                <NavLink class="sidebar-link"
-                         href="Account/Login"
-                         @onclick="CloseMenu">
-
-                    <i class="bi bi-box-arrow-in-right"></i>
-                    <span>Login</span>
-
+                <div class="rail-section-title">Konto</div>
+                <NavLink class="rail-link" href="/Account/Login">
+                    <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i><span>Login</span>
                 </NavLink>
-
-                <NavLink class="sidebar-link"
-                         href="Account/Register"
-                         @onclick="CloseMenu">
-
-                    <i class="bi bi-person-plus"></i>
-                    <span>Register</span>
-
+                <NavLink class="rail-link" href="/Account/Register">
+                    <i class="bi bi-person-plus" aria-hidden="true"></i><span>Registrieren</span>
                 </NavLink>
-
             </NotAuthorized>
-
         </AuthorizeView>
-
     </nav>
 
-</div>
+    <AuthorizeView Context="footerAuth">
+        <Authorized>
+            <div class="rail-footer">
+                <div class="rail-account">
+                    <span class="rail-account-icon" aria-hidden="true"><i class="bi bi-person"></i></span>
+                    <span class="rail-account-name">@DisplayName(footerAuth.User.Identity?.Name)</span>
+                </div>
+                <form action="/Account/Logout" method="post" data-enhance-nav="false">
+                    <AntiforgeryToken />
+                    <button class="rail-logout" type="submit">
+                        <i class="bi bi-box-arrow-right" aria-hidden="true"></i><span>Abmelden</span>
+                    </button>
+                </form>
+            </div>
+        </Authorized>
+    </AuthorizeView>
+</aside>
 
 @code {
-
-    private bool isAdmin = false;
-    private bool isMemberOfGroup = false;
-
-    private bool menuOpen = false;
-    private bool userMenuOpen = false;
+    private bool isAdmin;
+    private bool isMemberOfGroup;
 
     protected override async Task OnInitializedAsync()
     {
-        await LoadUserState();
+        var userId = await UserContext.GetUserIdAsync();
+        if (userId is null)
+            return;
+
+        isAdmin = await UserContext.IsAdminAsync();
+        await using var db = await DbFactory.CreateDbContextAsync();
+        isMemberOfGroup = await db.GroupMembers.AnyAsync(member => member.UserId == userId);
     }
 
-    private async Task LoadUserState()
-    {
-        try
-        {
-            var userId = await UserContext.GetUserIdAsync();
-
-            if (userId == null)
-                return;
-
-            isAdmin = await UserContext.IsAdminAsync();
-
-            using var db = await DbFactory.CreateDbContextAsync();
-
-            isMemberOfGroup = await db.GroupMembers
-                .AnyAsync(m => m.UserId == userId);
-        }
-        catch
-        {
-            // verhindert Sidebar Fehler bei Auth Race Conditions
-        }
-    }
-
-    void ToggleMenu()
-    {
-        menuOpen = !menuOpen;
-    }
-
-    void ToggleUserMenu()
-    {
-        userMenuOpen = !userMenuOpen;
-    }
-
-    void CloseMenu()
-    {
-        menuOpen = false;
-        userMenuOpen = false;
-    }
-
-    string GetUserDisplayName(string? email)
-    {
-        if (string.IsNullOrWhiteSpace(email))
-            return "User";
-
-        return email.Split('@')[0];
-    }
+    private static string DisplayName(string? name) =>
+        string.IsNullOrWhiteSpace(name) ? "Mein Konto" : name.Split('@')[0];
 }

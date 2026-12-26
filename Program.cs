@@ -19,6 +19,7 @@ builder.Services.AddScoped<IdentityRedirectManager>();
 builder.Services.AddScoped<AuthenticationStateProvider, IdentityRevalidatingAuthenticationStateProvider>();
 builder.Services.AddScoped<GroupService>();
 builder.Services.AddScoped<DrawService>();
+builder.Services.AddHostedService<ExpiredDrawCleanupService>();
 builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<UserContextService>();
 builder.Services.AddScoped<LoginHistoryService>();

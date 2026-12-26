@@ -20,7 +20,7 @@
         <!-- TOP BAR -->
         <!-- ===================== -->
 
-        <div class="top-row px-4 d-flex justify-content-end align-items-center">
+        <div class="top-row px-4 d-flex align-items-center">
 
             <AuthorizeView Context="authState">
 
@@ -30,7 +30,8 @@
 
                 <Authorized>
 
-                    <div class="d-flex align-items-center gap-3">
+                    <a class="mobile-brand" href="/dashboard" aria-label="Wichtly Übersicht">🎁 <span>Wichtly</span></a>
+                    <div class="top-account-actions d-flex align-items-center gap-3">
 
                         <button type="button"
                                 class="theme-toggle"
@@ -54,12 +55,12 @@
                         <form action="/Account/Logout"
                               method="post"
                               data-enhance-nav="false"
-                              style="display:inline;">
+                              class="top-logout-form">
 
                             <AntiforgeryToken />
 
                             <button type="submit"
-                                    class="btn btn-outline-danger btn-sm">
+                                    class="btn btn-outline-danger btn-sm" aria-label="Abmelden" title="Abmelden">
 
                                 <i class="bi bi-box-arrow-right"></i>
 
@@ -116,11 +117,13 @@
 <!-- MOBILE NAV -->
 <!-- ===================== -->
 
-<div class="bottom-nav">
+<AuthorizeView>
+<Authorized>
+<nav class="bottom-nav" aria-label="Mobile Hauptnavigation">
 
-    <NavLink class="bottom-nav-item" href="/" Match="NavLinkMatch.All">
-        <i class="bi bi-house"></i>
-        <span>Home</span>
+    <NavLink class="bottom-nav-item" href="/dashboard" Match="NavLinkMatch.All">
+        <i class="bi bi-grid-1x2"></i>
+        <span>Übersicht</span>
     </NavLink>
 
     <NavLink href="/groups" class="bottom-nav-item">
@@ -129,13 +132,10 @@
     </NavLink>
 
     <NavLink href="/my-draw" class="bottom-nav-item">
-        <i class="bi bi-gift"></i>
-        <span>Wichtel</span>
+        <i class="bi bi-gift"></i><span>Wichtel</span>
     </NavLink>
-
     <NavLink href="/wishlist" class="bottom-nav-item">
-        <i class="bi bi-stars"></i>
-        <span>Wünsche</span>
+        <i class="bi bi-stars"></i><span>Wünsche</span>
     </NavLink>
 
     <NavLink href="/Account/Manage" class="bottom-nav-item">
@@ -143,7 +143,9 @@
         <span>Profil</span>
     </NavLink>
 
-</div>
+</nav>
+</Authorized>
+</AuthorizeView>
 
 <!-- ===================== -->
 <!-- ERROR UI -->

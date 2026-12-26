@@ -1554,6 +1554,7 @@ a,
 }
 
 .overview-shortcuts .overview-eyebrow { margin-bottom: 5px; }
+.overview-shortcuts { margin-top: 30px; }
 
 .overview-shortcuts h2 {
     margin: 0 0 17px;

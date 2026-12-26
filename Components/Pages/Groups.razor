@@ -67,6 +67,10 @@
                         @if (g.EndDate.HasValue)
                         {
                             <span><i class="bi bi-calendar-event"></i> @g.EndDate.Value.ToString("dd.MM.yyyy")</span>
+                            @if (g.EndDate.Value < RoundCalendar.Today)
+                            {
+                                <span class="group-card-date-missing"><i class="bi bi-check-circle"></i> Runde beendet</span>
+                            }
                         }
                         else
                         {
@@ -83,7 +87,9 @@
                         </button>
                         @if (isAdmin || g.CreatedByUserId == currentUserId)
                         {
-                            <button class="group-action-draw" @onclick="() => DrawGroup(g.GroupId)">
+                            <button class="group-action-draw" disabled="@(!g.EndDate.HasValue || g.EndDate.Value < RoundCalendar.Today)"
+                                    title="@(!g.EndDate.HasValue || g.EndDate.Value < RoundCalendar.Today ? "Zuerst ein aktuelles Datum festlegen" : "Auslosung starten")"
+                                    @onclick="() => DrawGroup(g.GroupId)">
                                 <i class="bi bi-shuffle"></i> Neu ziehen
                             </button>
                         }
@@ -246,8 +252,15 @@
                 return;
         }
 
-        await DrawService.DrawGroupAsync(groupId);
-        await JS.InvokeVoidAsync("alert", "Die Auslosung wurde erstellt.");
+        try
+        {
+            await DrawService.DrawGroupAsync(groupId);
+            await JS.InvokeVoidAsync("alert", "Die Auslosung wurde erstellt.");
+        }
+        catch (InvalidOperationException exception)
+        {
+            await JS.InvokeVoidAsync("alert", exception.Message);
+        }
     }
 
 }

@@ -3,6 +3,7 @@
 
 @using Microsoft.EntityFrameworkCore
 @using WichtelApp.Data
+@using WichtelApp.Services
 
 @inject IDbContextFactory<ApplicationDbContext> DbFactory
 @inject UserContextService UserContext
@@ -19,7 +20,7 @@
 else if (!draws.Any())
 {
     <div class="alert alert-info text-center">
-        In keiner deiner Gruppen wurde bisher ausgelost.
+        Für dich ist derzeit keine aktive Auslosung vorhanden.
     </div>
 }
 else
@@ -171,6 +172,8 @@ else
             return;
 
         using var db = await DbFactory.CreateDbContextAsync();
+
+        await RoundCalendar.DeleteExpiredDrawsAsync(db);
 
         draws = await db.DrawResults
             .Include(d => d.ReceiverUser)

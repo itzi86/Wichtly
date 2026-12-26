@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using WichtelApp.Data;
+using WichtelApp.Services;
 
 public class DrawService
 {
@@ -17,6 +18,8 @@ public class DrawService
     public async Task<List<DrawResult>> GetDrawsAsync()
     {
         using var db = await _dbFactory.CreateDbContextAsync();
+
+        await RoundCalendar.DeleteExpiredDrawsAsync(db);
 
         return await db.DrawResults
             .Include(d => d.Group)
@@ -51,12 +54,20 @@ public class DrawService
     {
         using var db = await _dbFactory.CreateDbContextAsync();
 
+        var group = await db.Groups.FirstOrDefaultAsync(item => item.GroupId == groupId);
+        if (group is null)
+            throw new InvalidOperationException("Die Gruppe wurde nicht gefunden.");
+        if (!group.EndDate.HasValue)
+            throw new InvalidOperationException("Bitte lege vor der Auslosung ein Datum für die Wichtelrunde fest.");
+        if (group.EndDate.Value < RoundCalendar.Today)
+            throw new InvalidOperationException("Die Wichtelrunde ist beendet. Bitte lege zuerst ein neues Datum fest.");
+
         var members = await db.GroupMembers
             .Where(m => m.GroupId == groupId)
             .ToListAsync();
 
         if (members.Count < 2)
-            throw new Exception("At least two members required.");
+            throw new InvalidOperationException("Mindestens zwei Mitglieder sind für die Auslosung erforderlich.");
 
         var rnd = new Random();
         List<GroupMember> shuffled;
