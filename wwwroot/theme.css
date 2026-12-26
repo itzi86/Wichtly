@@ -221,6 +221,103 @@ html[data-theme="dark"] .admin-overview :is(.admin-management-icon, .admin-activ
     color: var(--theme-accent);
 }
 
+html[data-theme="dark"] .admin-groups-page :is(.admin-group-title h2, .admin-group-stats strong, .admin-group-members-heading h3, .admin-group-member-copy strong, .admin-groups-empty strong) {
+    color: var(--theme-text);
+}
+
+html[data-theme="dark"] .admin-groups-page :is(.admin-groups-header p, .admin-groups-results, .admin-group-title span, .admin-group-stats > div > span, .admin-group-end-date, .admin-group-invite-link > span, .admin-group-member-copy small, .admin-groups-empty) {
+    color: var(--theme-muted);
+}
+
+html[data-theme="dark"] .admin-groups-page :is(.admin-group-invite, .admin-group-members) {
+    background: var(--theme-surface-raised) !important;
+}
+
+html[data-theme="dark"] .admin-groups-page :is(.admin-group-invite, .admin-group-actions, .admin-group-members, .admin-group-member + .admin-group-member) {
+    border-color: var(--theme-border) !important;
+}
+
+html[data-theme="dark"] .admin-groups-page :is(.admin-groups-total, .admin-group-icon, .admin-group-members-heading span, .admin-group-member-avatar) {
+    background: var(--theme-accent-soft);
+    color: var(--theme-accent);
+    border-color: var(--theme-border);
+}
+
+html[data-theme="dark"] .admin-groups-page :is(.admin-groups-eyebrow, .admin-group-stats > div, .admin-group-end-date i) {
+    color: var(--theme-accent);
+}
+
+html[data-theme="dark"] .admin-groups-page .admin-group-stats .has-draw { color: #68d6ac; }
+html[data-theme="dark"] .admin-groups-page .admin-group-stats .no-draw { color: #e9c47d; }
+
+html[data-theme="dark"] .admin-groups-page .btn-outline-primary {
+    --bs-btn-color: #c9aaff;
+    --bs-btn-border-color: #8864bc;
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: #6841a2;
+    --bs-btn-hover-border-color: #a77be4;
+}
+html[data-theme="dark"] .admin-groups-page .btn-outline-secondary {
+    --bs-btn-color: #d3cbdc;
+    --bs-btn-border-color: #71677e;
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: #51465f;
+}
+html[data-theme="dark"] .admin-groups-page .btn-outline-warning {
+    --bs-btn-color: #ffd18a;
+    --bs-btn-border-color: #a67b3a;
+    --bs-btn-hover-color: #21180b;
+}
+html[data-theme="dark"] .admin-groups-page .btn-outline-danger {
+    --bs-btn-color: #ff9aa7;
+    --bs-btn-border-color: #a94c60;
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: #a62e47;
+}
+
+html[data-theme="dark"] .group-container :is(.alert-info, .alert-success) {
+    --bs-alert-color: #b9dcf5;
+    --bs-alert-bg: #233344;
+    --bs-alert-border-color: #37546c;
+    background: var(--bs-alert-bg);
+    color: var(--bs-alert-color);
+    border-color: var(--bs-alert-border-color);
+}
+html[data-theme="dark"] .group-container .alert-success {
+    --bs-alert-color: #a8e5cb;
+    --bs-alert-bg: #20372f;
+    --bs-alert-border-color: #365848;
+}
+
+html[data-theme="dark"] .group-container :is(.group-end-date-value, .group-members-page-status) {
+    color: var(--theme-muted);
+}
+html[data-theme="dark"] .group-container :is(.group-end-date-value i, .group-end-date-edit, .group-members-page-button) {
+    color: var(--theme-accent);
+}
+html[data-theme="dark"] .group-container :is(.group-end-date-edit, .group-members-page-button) {
+    background: var(--theme-surface-raised);
+    border-color: var(--theme-border);
+}
+html[data-theme="dark"] .group-container :is(.group-end-date-edit, .group-members-page-button):hover:not(:disabled) {
+    background: var(--theme-accent-soft);
+    border-color: var(--theme-accent);
+}
+html[data-theme="dark"] .group-container .group-members-page-button:disabled { color: #898092; }
+html[data-theme="dark"] .group-container .group-end-date-missing { color: #ffd18a; }
+html[data-theme="dark"] .group-container .list-group-item { border-color: var(--theme-border); }
+html[data-theme="dark"] .group-container .btn-outline-dark {
+    --bs-btn-color: #e4d9ef;
+    --bs-btn-border-color: #887b97;
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: #51465f;
+}
+html[data-theme="dark"] .group-container .badge.bg-warning {
+    background: #493723 !important;
+    color: #ffda96 !important;
+}
+html[data-theme="dark"] .group-edit-dialog .btn-close { filter: invert(1) grayscale(100%) brightness(180%); }
+
 html[data-theme="dark"] .manage-profile-editor .form-floating > label {
     color: var(--theme-muted) !important;
 }
