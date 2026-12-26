@@ -82,6 +82,21 @@
                         Code: @group.InviteCode
                     </span>
 
+                    @if (isCreator)
+                    {
+                        <button type="button" class="btn btn-outline-danger btn-sm ms-auto" disabled="@deletingGroup" @onclick="DeleteGroup">
+                            @if (deletingGroup)
+                            {
+                                <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                            }
+                            else
+                            {
+                                <i class="bi bi-trash me-1"></i>
+                            }
+                            Gruppe löschen
+                        </button>
+                    }
+
                 </div>
 
                 @if (isAdmin && !isMember)
@@ -443,6 +458,7 @@
     private bool savingEndDate;
     private DateOnly? editEndDate;
     private string? endDateError;
+    private bool deletingGroup;
     private const int MembersPerPage = 10;
     private int currentMemberPage = 1;
 
@@ -735,6 +751,42 @@
         {
             savingEndDate = false;
         }
+    }
+
+    private async Task DeleteGroup()
+    {
+        if (group is null || currentUserId is null || group.CreatedByUserId != currentUserId || deletingGroup)
+            return;
+
+        var confirmed = await JS.InvokeAsync<bool>("confirm",
+            $"Gruppe „{group.Name}“ wirklich löschen? Mitglieder, Wünsche, Auslosungen und Einladungslink dieser Gruppe werden entfernt.");
+        if (!confirmed)
+            return;
+
+        deletingGroup = true;
+        try
+        {
+            using var db = await DbFactory.CreateDbContextAsync();
+            var groupToDelete = await db.Groups.FirstOrDefaultAsync(item => item.GroupId == GroupId);
+            if (groupToDelete is null || groupToDelete.CreatedByUserId != currentUserId)
+                return;
+
+            var membersToDelete = await db.GroupMembers.Where(item => item.GroupId == GroupId).ToListAsync();
+            var drawsToDelete = await db.DrawResults.Where(item => item.GroupId == GroupId).ToListAsync();
+            var wishesToDelete = await db.Wishes.Where(item => item.GroupId == GroupId).ToListAsync();
+
+            db.GroupMembers.RemoveRange(membersToDelete);
+            db.DrawResults.RemoveRange(drawsToDelete);
+            db.Wishes.RemoveRange(wishesToDelete);
+            db.Groups.Remove(groupToDelete);
+            await db.SaveChangesAsync();
+        }
+        finally
+        {
+            deletingGroup = false;
+        }
+
+        Nav.NavigateTo("/groups");
     }
 
     async Task DrawLots()

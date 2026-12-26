@@ -338,6 +338,9 @@ namespace WichtelApp.Migrations
 
                     b.HasIndex("CreatedByUserId");
 
+                    b.HasIndex("InviteCode")
+                        .IsUnique();
+
                     b.ToTable("Groups");
                 });
 

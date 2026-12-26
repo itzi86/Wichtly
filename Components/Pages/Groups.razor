@@ -43,6 +43,19 @@
                     <div class="group-card-heading">
                         <span class="group-card-icon"><i class="bi bi-people-fill"></i></span>
                         <h2>@g.Name</h2>
+                        @if (g.CreatedByUserId == currentUserId)
+                        {
+                            <button type="button" class="group-card-delete" aria-label="Gruppe löschen" title="Gruppe löschen" disabled="@(deletingGroupId == g.GroupId)" @onclick="() => DeleteGroup(g.GroupId)">
+                                @if (deletingGroupId == g.GroupId)
+                                {
+                                    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                                }
+                                else
+                                {
+                                    <i class="bi bi-trash" aria-hidden="true"></i>
+                                }
+                            </button>
+                        }
                     </div>
 
                     <div class="group-card-details">
@@ -79,17 +92,20 @@
             }
         </section>
 
-        <nav class="groups-pagination" aria-label="Seitennavigation für Gruppen">
-            <button type="button" class="groups-page-button" disabled="@(currentPage == 1)" @onclick="PreviousPage">
-                <i class="bi bi-chevron-left"></i> Zurück
-            </button>
-            <span class="groups-page-status">
-                @PageStart–@PageEnd von @groups.Count Gruppen
-            </span>
-            <button type="button" class="groups-page-button" disabled="@(currentPage >= PageCount)" @onclick="NextPage">
-                Weiter <i class="bi bi-chevron-right"></i>
-            </button>
-        </nav>
+        @if (PageCount > 1)
+        {
+            <nav class="groups-pagination" aria-label="Seitennavigation für Gruppen">
+                <button type="button" class="groups-page-button" disabled="@(currentPage == 1)" @onclick="PreviousPage">
+                    <i class="bi bi-chevron-left"></i> Zurück
+                </button>
+                <span class="groups-page-status">
+                    @PageStart–@PageEnd von @groups.Count Gruppen
+                </span>
+                <button type="button" class="groups-page-button" disabled="@(currentPage >= PageCount)" @onclick="NextPage">
+                    Weiter <i class="bi bi-chevron-right"></i>
+                </button>
+            </nav>
+        }
     }
 </div>
 
@@ -98,6 +114,7 @@
     private List<Group> groups = new();
     private string? currentUserId;
     private bool isAdmin;
+    private int? deletingGroupId;
     private const int PageSize = 10;
     private int currentPage = 1;
 
@@ -116,6 +133,48 @@
     {
         if (currentPage < PageCount)
             currentPage++;
+    }
+
+    private async Task DeleteGroup(int groupId)
+    {
+        var group = groups.FirstOrDefault(item => item.GroupId == groupId);
+        if (group is null || string.IsNullOrWhiteSpace(currentUserId) || group.CreatedByUserId != currentUserId || deletingGroupId.HasValue)
+            return;
+
+        var confirmed = await JS.InvokeAsync<bool>("confirm",
+            $"Gruppe „{group.Name}“ wirklich löschen? Mitglieder, Wünsche, Auslosungen und Einladungslink dieser Gruppe werden entfernt.");
+        if (!confirmed)
+            return;
+
+        deletingGroupId = groupId;
+        try
+        {
+            using var db = await DbFactory.CreateDbContextAsync();
+            var groupToDelete = await db.Groups.FirstOrDefaultAsync(item => item.GroupId == groupId);
+            if (groupToDelete is null || groupToDelete.CreatedByUserId != currentUserId)
+                return;
+
+            var members = await db.GroupMembers.Where(item => item.GroupId == groupId).ToListAsync();
+            var draws = await db.DrawResults.Where(item => item.GroupId == groupId).ToListAsync();
+            var wishes = await db.Wishes.Where(item => item.GroupId == groupId).ToListAsync();
+
+            db.GroupMembers.RemoveRange(members);
+            db.DrawResults.RemoveRange(draws);
+            db.Wishes.RemoveRange(wishes);
+            db.Groups.Remove(groupToDelete);
+            await db.SaveChangesAsync();
+
+            groups.RemoveAll(item => item.GroupId == groupId);
+            currentPage = Math.Min(currentPage, PageCount);
+        }
+        catch (Exception)
+        {
+            await JS.InvokeVoidAsync("alert", "Die Gruppe konnte nicht gelöscht werden. Bitte versuche es erneut.");
+        }
+        finally
+        {
+            deletingGroupId = null;
+        }
     }
 
     protected override async Task OnInitializedAsync()

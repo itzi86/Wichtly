@@ -43,6 +43,10 @@ namespace WichtelApp.Data
                 .WithMany(g => g.Wishes)
                 .HasForeignKey(w => w.GroupId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Entity<Group>()
+                .HasIndex(group => group.InviteCode)
+                .IsUnique();
         }
     }
 }

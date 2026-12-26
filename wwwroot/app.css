@@ -1266,6 +1266,9 @@ a,
 .group-card-heading { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .group-card-icon { display: grid; flex: 0 0 auto; width: 44px; height: 44px; place-items: center; border-radius: 14px; background: #f0e8ff; color: #7638d4; font-size: 1.15rem; }
 .group-card-heading h2 { min-width: 0; margin: 0; color: #30243c; font-size: 1.1rem; font-weight: 730; overflow-wrap: anywhere; }
+.group-card-delete { display: grid; flex: 0 0 auto; width: 37px; height: 37px; margin-left: auto; place-items: center; border: 1px solid #f0d7d9; border-radius: 11px; background: #fff8f8; color: #ad5360; }
+.group-card-delete:hover:not(:disabled) { border-color: #e8b8bd; background: #ffeded; color: #962e3b; }
+.group-card-delete:disabled { opacity: .65; cursor: wait; }
 
 .group-card-details { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 18px; }
 .group-card-details span { display: inline-flex; align-items: center; gap: 6px; padding: 6px 9px; border-radius: 999px; background: #faf7fc; color: #71677c; font-size: .8rem; }
