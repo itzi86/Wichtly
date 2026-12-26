@@ -325,3 +325,15 @@ html:not([data-theme="dark"]) .theme-toggle:hover {
 @media (max-width: 600px) {
     .public-navigation .theme-toggle { display: none; }
 }
+
+html[data-theme="dark"] .landing-join {
+    background: var(--theme-surface);
+    border-color: var(--theme-border);
+    color: var(--theme-text);
+}
+html[data-theme="dark"] .landing-join p { color: var(--theme-muted); }
+html[data-theme="dark"] .landing-join-button {
+    background: var(--theme-accent-soft);
+    color: var(--theme-accent);
+    border-color: var(--theme-border);
+}
