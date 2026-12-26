@@ -120,6 +120,14 @@
                     Mitglieder (@members.Count)
                 </h5>
 
+                @if (drawResults.Count > 0)
+                {
+                    <div class="alert alert-info py-2" role="status">
+                        <i class="bi bi-lock me-1" aria-hidden="true"></i>
+                        Die Auslosung ist erfolgt. Mitglieder können nicht mehr entfernt werden.
+                    </div>
+                }
+
                 <ul class="list-group">
 
                     @foreach (var m in PagedMembers)
@@ -178,10 +186,15 @@
 
                                     @if ((isCreator || isAdmin) && m.UserId != group.CreatedByUserId)
                                     {
-                                        <button class="btn btn-sm btn-outline-danger"
-                                                @onclick="() => RemoveMember(m.UserId)">
-                                            <i class="bi bi-x-lg"></i>
-                                        </button>
+                                        @if (drawResults.Count == 0)
+                                        {
+                                            <button class="btn btn-sm btn-outline-danger"
+                                                    aria-label="Mitglied entfernen"
+                                                    title="Mitglied entfernen"
+                                                    @onclick="() => RemoveMember(m.UserId)">
+                                                <i class="bi bi-x-lg"></i>
+                                            </button>
+                                        }
                                     }
 
                                 </div>
@@ -222,7 +235,13 @@
 
                 @if (isCreator || isAdmin)
                 {
-                    <button class="btn btn-warning mb-3"
+                    @if (group.EndDate is null || group.EndDate.Value < RoundCalendar.Today)
+                    {
+                        <div class="alert alert-info py-2" role="status">
+                            @(group.EndDate is null ? "Bitte lege zuerst ein Datum für die Wichtelrunde fest." : "Diese Runde ist beendet. Lege für die nächste Runde ein neues Datum fest.")
+                        </div>
+                    }
+                    <button class="btn btn-warning mb-3" disabled="@(group.EndDate is null || group.EndDate.Value < RoundCalendar.Today)"
                             @onclick="DrawLots">
 
                         🎲 Neu ziehen
@@ -232,7 +251,7 @@
                 @if (!drawResults.Any())
                 {
                     <div class="text-muted small">
-                        Noch keine Auslosung vorhanden
+                        @(group.EndDate.HasValue && group.EndDate.Value < RoundCalendar.Today ? "Die Zuteilungen dieser Runde wurden entfernt." : "Noch keine Auslosung vorhanden")
                     </div>
                 }
 
@@ -497,6 +516,8 @@
 
     using var db = await DbFactory.CreateDbContextAsync();
 
+    await RoundCalendar.DeleteExpiredDrawsAsync(db, GroupId);
+
     // Rolle prüfen
     isAdmin = authState.User.IsInRole("Admin");
 
@@ -560,6 +581,13 @@
 
     async Task RemoveMember(string userId)
     {
+        using var db = await DbFactory.CreateDbContextAsync();
+        if (await db.DrawResults.AnyAsync(draw => draw.GroupId == GroupId))
+        {
+            await JS.InvokeVoidAsync("alert", "Nach einer Auslosung können Mitglieder nicht mehr entfernt werden.");
+            return;
+        }
+
         var confirm =
             await JS.InvokeAsync<bool>(
                 "confirm",
@@ -568,7 +596,11 @@
         if (!confirm)
             return;
 
-            using var db = await DbFactory.CreateDbContextAsync();
+        if (await db.DrawResults.AnyAsync(draw => draw.GroupId == GroupId))
+        {
+            await JS.InvokeVoidAsync("alert", "Nach einer Auslosung können Mitglieder nicht mehr entfernt werden.");
+            return;
+        }
 
         var member =
             await db.GroupMembers
@@ -725,6 +757,11 @@
             endDateError = "Bitte wähle das Datum der Wichtelrunde aus.";
             return;
         }
+        if (editEndDate.Value < RoundCalendar.Today)
+        {
+            endDateError = "Bitte wähle heute oder ein zukünftiges Datum.";
+            return;
+        }
 
         savingEndDate = true;
         endDateError = null;
@@ -738,8 +775,13 @@
                 return;
             }
 
+            await using var transaction = await db.Database.BeginTransactionAsync();
+            await RoundCalendar.DeleteExpiredDrawsAsync(db, GroupId);
             groupToUpdate.EndDate = editEndDate;
             await db.SaveChangesAsync();
+            await transaction.CommitAsync();
+            drawResults = await db.DrawResults.Where(draw => draw.GroupId == GroupId)
+                .Include(draw => draw.GiverUser).Include(draw => draw.ReceiverUser).ToListAsync();
             group.EndDate = editEndDate;
             CancelEditEndDate();
         }
@@ -808,7 +850,15 @@
                 return;
         }
 
-        await DrawService.DrawGroupAsync(GroupId);
+        try
+        {
+            await DrawService.DrawGroupAsync(GroupId);
+        }
+        catch (InvalidOperationException exception)
+        {
+            await JS.InvokeVoidAsync("alert", exception.Message);
+            return;
+        }
 
         using var db = await DbFactory.CreateDbContextAsync();
 

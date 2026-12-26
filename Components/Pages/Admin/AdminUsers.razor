@@ -457,6 +457,10 @@
             userGroups.Remove(userId);
             CancelDeleteUser();
         }
+        catch (InvalidOperationException exception)
+        {
+            deleteError = exception.Message;
+        }
         catch (Exception)
         {
             deleteError = "Das Konto konnte nicht gelöscht werden. Bitte versuche es erneut.";

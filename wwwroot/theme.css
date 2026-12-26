@@ -1,5 +1,6 @@
 html[data-theme="dark"] {
     color-scheme: dark;
+    background-color: #15131b;
     --theme-bg: #15131b;
     --theme-surface: #211e2a;
     --theme-surface-raised: #2a2635;
@@ -33,9 +34,13 @@ html[data-theme="dark"] :is(label, small, .text-muted, .text-secondary, .text-bo
     color: var(--theme-muted) !important;
 }
 
-html[data-theme="dark"] a:not(.btn):not(.nav-link):not(.sidebar-link) {
+html[data-theme="dark"] a:not(.btn):not(.nav-link):not(.sidebar-link):not(.rail-link):not(.rail-brand):not(.bottom-nav-item) {
     color: var(--theme-accent);
 }
+
+html[data-theme="dark"] .bottom-nav-item { color: var(--theme-muted); }
+html[data-theme="dark"] .bottom-nav-item.active { color: var(--theme-accent); }
+html[data-theme="dark"] .bottom-nav-item.active i { background: var(--theme-accent-soft); }
 
 html[data-theme="dark"] :is(
     .top-row,
@@ -108,6 +113,18 @@ html[data-theme="dark"] :is(
     color: var(--theme-text) !important;
 }
 
+html[data-theme="dark"] :is(.overview-shortcut-copy strong, .overview-stat-card strong) {
+    color: var(--theme-text) !important;
+}
+
+html[data-theme="dark"] :is(.overview-shortcut-copy small, .overview-stat-label) {
+    color: var(--theme-muted) !important;
+}
+
+html[data-theme="dark"] .overview-create-button {
+    color: #fff !important;
+}
+
 html[data-theme="dark"] :is(
     .landing-intro,
     .landing-section-heading p,
@@ -149,6 +166,19 @@ html[data-theme="dark"] .account-settings-nav {
 
 html[data-theme="dark"] .form-floating > label {
     color: var(--theme-muted) !important;
+}
+
+html[data-theme="dark"] .wishlist-no-wishes {
+    background: var(--theme-surface) !important;
+    border-color: var(--theme-border) !important;
+    color: var(--theme-text);
+}
+
+html[data-theme="dark"] .wishlist-no-wishes h2 { color: var(--theme-text) !important; }
+html[data-theme="dark"] .wishlist-no-wishes p { color: var(--theme-muted) !important; }
+html[data-theme="dark"] .wishlist-no-wishes-icon {
+    background: #433027;
+    color: #ffba78;
 }
 
 html[data-theme="dark"] .manage-profile-editor .form-floating > label {

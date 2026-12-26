@@ -31,8 +31,13 @@
 
     <div class="mb-3">
         <label class="form-label" for="group-end-date">Datum der Wichtelrunde</label>
-        <InputDate id="group-end-date" Type="InputDateType.Date" class="form-control" @bind-Value="groupModel.EndDate" />
+        <InputDate id="group-end-date" Type="InputDateType.Date" class="form-control" required
+                   min="@RoundCalendar.Today.ToString("yyyy-MM-dd")" @bind-Value="groupModel.EndDate" />
         <ValidationMessage For="() => groupModel.EndDate" class="text-danger" />
+        @if (dateError is not null)
+        {
+            <div class="text-danger" role="alert">@dateError</div>
+        }
         <div class="form-text">An diesem Tag soll eure Wichtelrunde stattfinden.</div>
     </div>
 
@@ -44,9 +49,17 @@
 @code {
 
     private GroupCreateModel groupModel = new();
+    private string? dateError;
 
     async Task SaveGroup()
     {
+        dateError = null;
+        if (!groupModel.EndDate.HasValue || groupModel.EndDate.Value < RoundCalendar.Today)
+        {
+            dateError = "Bitte wähle für die Wichtelrunde heute oder ein zukünftiges Datum.";
+            return;
+        }
+
         var userId = await UserContext.GetUserIdAsync();
 
         if (userId == null)

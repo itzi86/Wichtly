@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using WichtelApp.Data;
+using WichtelApp.Services;
 
 public class UserService
 {
@@ -20,6 +21,15 @@ public class UserService
     public async Task DeleteUserAsync(string userId)
     {
         using var db = await _dbFactory.CreateDbContextAsync();
+
+        await RoundCalendar.DeleteExpiredDrawsAsync(db);
+
+        var isMemberOfDrawnGroup = await db.GroupMembers
+            .Where(membership => membership.UserId == userId)
+            .AnyAsync(membership => db.DrawResults.Any(draw => draw.GroupId == membership.GroupId));
+
+        if (isMemberOfDrawnGroup)
+            throw new InvalidOperationException("Dieses Konto gehört zu einer Gruppe mit erfolgter Auslosung und kann deshalb nicht gelöscht werden.");
 
         var memberships = db.GroupMembers
             .Where(x => x.UserId == userId);

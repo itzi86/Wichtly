@@ -28,7 +28,7 @@
     <section class="overview-shortcuts" aria-labelledby="overview-shortcuts-title">
         <div class="overview-section-heading">
             <div>
-                <span class="overview-eyebrow">SCHNELLZUGRIFF</span>
+                <span class="overview-eyebrow">DEINE BEREICHE</span>
                 <h2 id="overview-shortcuts-title">Womit möchtest du weitermachen?</h2>
             </div>
         </div>
@@ -80,6 +80,7 @@
             return;
 
         using var db = await DbFactory.CreateDbContextAsync();
+        await RoundCalendar.DeleteExpiredDrawsAsync(db);
         groupCount = await db.GroupMembers.CountAsync(x => x.UserId == userId);
         wishCount = await db.Wishes.CountAsync(x => x.UserId == userId);
         drawCount = await db.DrawResults.CountAsync(x => x.GiverUserId == userId);
