@@ -6,7 +6,10 @@
 
 main {
     flex: 1;
+    min-width: 0;
 }
+
+article.content { min-width: 0; }
 
 .sidebar {
     background-image: linear-gradient(180deg, rgb(5, 39, 103) 0%, #3a0647 70%);
