@@ -34,7 +34,8 @@
             <ValidationSummary class="text-danger" role="alert" />
 
             <div class="form-floating mb-3">
-                <InputText @bind-Value="Input.Email"
+                <InputText id="login-email"
+                           @bind-Value="Input.Email"
                            class="form-control"
                            autocomplete="username"
                            placeholder="name@example.com" />
@@ -43,7 +44,8 @@
             </div>
 
             <div class="form-floating mb-3">
-                <InputText @bind-Value="Input.Password"
+                <InputText id="login-password"
+                           @bind-Value="Input.Password"
                            type="password"
                            class="form-control"
                            autocomplete="current-password"
