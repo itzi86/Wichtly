@@ -203,6 +203,14 @@ html[data-theme="dark"] :is(input, textarea, select)::placeholder {
     color: #a79caf !important;
 }
 
+html[data-theme="dark"] .form-floating > .form-control::placeholder {
+    color: transparent !important;
+}
+
+html[data-theme="dark"] .form-floating > .form-control:focus::placeholder {
+    color: #a79caf !important;
+}
+
 html[data-theme="dark"] :is(.table, .table > :not(caption) > * > *) {
     color: var(--theme-text) !important;
     --bs-table-bg: var(--theme-surface);
