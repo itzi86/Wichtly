@@ -1,6 +1,7 @@
 ﻿@page "/groups/create"
 @rendermode InteractiveServer
 
+@using System.ComponentModel.DataAnnotations
 @using Microsoft.AspNetCore.Identity
 @using Microsoft.EntityFrameworkCore
 @using WichtelApp.Data
@@ -14,15 +15,25 @@
 <h3>Neue Gruppe erstellen</h3>
 
 <EditForm Model="groupModel" OnValidSubmit="SaveGroup">
+    <DataAnnotationsValidator />
+    <ValidationSummary class="alert alert-danger" />
 
     <div class="mb-3">
-        <label>Name</label>
-        <InputText class="form-control" @bind-Value="groupModel.Name" />
+        <label class="form-label" for="group-name">Name</label>
+        <InputText id="group-name" class="form-control" @bind-Value="groupModel.Name" />
+        <ValidationMessage For="() => groupModel.Name" class="text-danger" />
     </div>
 
     <div class="mb-3">
-        <label>Budget (optional)</label>
-        <InputNumber class="form-control" @bind-Value="groupModel.Budget" />
+        <label class="form-label" for="group-budget">Budget (optional)</label>
+        <InputNumber id="group-budget" class="form-control" @bind-Value="groupModel.Budget" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label" for="group-end-date">Datum der Wichtelrunde</label>
+        <InputDate id="group-end-date" Type="InputDateType.Date" class="form-control" @bind-Value="groupModel.EndDate" />
+        <ValidationMessage For="() => groupModel.EndDate" class="text-danger" />
+        <div class="form-text">An diesem Tag soll eure Wichtelrunde stattfinden.</div>
     </div>
 
     <button type="submit" class="btn btn-success">Speichern</button>
@@ -32,7 +43,7 @@
 
 @code {
 
-    private Group groupModel = new();
+    private GroupCreateModel groupModel = new();
 
     async Task SaveGroup()
     {
@@ -48,25 +59,28 @@
         if (user == null)
             return;
 
-        // Creator setzen
-        groupModel.CreatedByUserId = userId;
+        var group = new Group
+        {
+            Name = groupModel.Name.Trim(),
+            Budget = groupModel.Budget,
+            EndDate = groupModel.EndDate,
+            CreatedByUserId = userId,
+            InviteCode = GenerateInviteCode()
+        };
 
-        // InviteCode erzeugen
-        groupModel.InviteCode = GenerateInviteCode();
-
-        db.Groups.Add(groupModel);
+        db.Groups.Add(group);
         await db.SaveChangesAsync();
 
         // Creator immer Mitglied
         db.GroupMembers.Add(new GroupMember
         {
-            GroupId = groupModel.GroupId,
+            GroupId = group.GroupId,
             UserId = userId
         });
 
         await db.SaveChangesAsync();
 
-        Nav.NavigateTo($"/groups/{groupModel.GroupId}");
+        Nav.NavigateTo($"/groups/{group.GroupId}");
     }
 
     void Cancel()
@@ -80,5 +94,17 @@
             .ToString("N")
             .Substring(0, 6)
             .ToUpper();
+    }
+
+    private sealed class GroupCreateModel
+    {
+        [Required(ErrorMessage = "Bitte gib einen Gruppennamen ein.")]
+        [StringLength(100, ErrorMessage = "Der Gruppenname darf höchstens 100 Zeichen lang sein.")]
+        public string Name { get; set; } = "";
+
+        public decimal? Budget { get; set; }
+
+        [Required(ErrorMessage = "Bitte wähle das Datum der Wichtelrunde aus.")]
+        public DateOnly? EndDate { get; set; }
     }
 }

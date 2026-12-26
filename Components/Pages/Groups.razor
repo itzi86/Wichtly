@@ -51,6 +51,14 @@
                         {
                             <span><i class="bi bi-wallet2"></i> Budget @g.Budget €</span>
                         }
+                        @if (g.EndDate.HasValue)
+                        {
+                            <span><i class="bi bi-calendar-event"></i> @g.EndDate.Value.ToString("dd.MM.yyyy")</span>
+                        }
+                        else
+                        {
+                            <span class="group-card-date-missing"><i class="bi bi-exclamation-circle"></i> Datum fehlt</span>
+                        }
                     </div>
 
                     <div class="group-card-actions">

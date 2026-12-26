@@ -1270,6 +1270,8 @@ a,
 .group-card-details { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 18px; }
 .group-card-details span { display: inline-flex; align-items: center; gap: 6px; padding: 6px 9px; border-radius: 999px; background: #faf7fc; color: #71677c; font-size: .8rem; }
 .group-card-details i { color: #8c62c7; }
+.group-card-details .group-card-date-missing { background: #fff5e8; color: #a45920; }
+.group-card-details .group-card-date-missing i { color: #c47b36; }
 
 .group-card-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); gap: 8px; padding-top: 15px; border-top: 1px solid #f0edf3; }
 .group-card-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: 42px; padding: 7px 9px; border: 1px solid; border-radius: 10px; font-size: .82rem; font-weight: 650; }
@@ -1359,6 +1361,17 @@ a,
 .group-edit-address-row { display: grid; grid-template-columns: minmax(100px, .7fr) minmax(0, 1.3fr); gap: 10px; }
 .group-edit-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 20px; padding-top: 16px; border-top: 1px solid #f0edf3; }
 .group-edit-actions .btn { min-height: 42px; border-radius: 10px; }
+.group-end-date-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 13px; }
+.group-end-date-value,
+.group-end-date-missing { display: inline-flex; align-items: center; gap: 7px; color: #655b70; font-size: .88rem; }
+.group-end-date-value i { color: #7638d4; }
+.group-end-date-missing { color: #a45920; }
+.group-end-date-edit { display: inline-flex; align-items: center; gap: 5px; padding: 5px 9px; border: 1px solid #e7e0eb; border-radius: 8px; background: #fff; color: #6731b6; font-size: .8rem; font-weight: 650; }
+.group-end-date-edit:hover { border-color: #d3bbed; background: #f8f3fd; }
+.group-end-date-dialog .form-label { margin: 0 0 5px; color: #55485f; font-size: .84rem; font-weight: 650; }
+.group-end-date-dialog .form-control { min-height: 44px; border-color: #e7e0eb; border-radius: 10px; }
+.admin-group-end-date { display: flex; align-items: center; gap: 7px; margin-top: 12px; color: #756a7b; font-size: .83rem; }
+.admin-group-end-date i { color: #7638d4; }
 
 @media (max-width: 600px) {
     .groups-page { padding-top: 0; }

@@ -69,6 +69,17 @@
                                 <strong>@(group.HasDraw ? "Erfolgt" : "Offen")</strong><span>Auslosung</span>
                             </div>
                         </div>
+                        <div class="admin-group-end-date">
+                            <i class="bi bi-calendar-event"></i>
+                            @if (group.EndDate.HasValue)
+                            {
+                                <span>Wichtelrunde am @group.EndDate.Value.ToString("dd.MM.yyyy")</span>
+                            }
+                            else
+                            {
+                                <span>Enddatum noch offen</span>
+                            }
+                        </div>
                     </div>
 
                     <div class="admin-group-invite">
@@ -143,6 +154,7 @@
             {
                 GroupId = group.GroupId,
                 Name = group.Name,
+                EndDate = group.EndDate,
                 InviteCode = group.InviteCode ?? "—",
                 CreatorName = GetCreatorName(group.CreatedByUser),
                 HasDraw = group.DrawResults.Any(),
@@ -277,6 +289,7 @@
     {
         public int GroupId { get; set; }
         public string Name { get; set; } = "";
+        public DateOnly? EndDate { get; set; }
         public string InviteCode { get; set; } = "";
         public string CreatorName { get; set; } = "";
         public bool HasDraw { get; set; }

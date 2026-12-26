@@ -51,6 +51,23 @@
                     </div>
                 }
 
+                <div class="group-end-date-row">
+                    @if (group.EndDate.HasValue)
+                    {
+                        <span class="group-end-date-value"><i class="bi bi-calendar-event"></i> Wichtelrunde am @group.EndDate.Value.ToString("dd.MM.yyyy")</span>
+                    }
+                    else
+                    {
+                        <span class="group-end-date-missing"><i class="bi bi-exclamation-circle"></i> Datum der Wichtelrunde fehlt</span>
+                    }
+                    @if (isCreator || isAdmin)
+                    {
+                        <button type="button" class="group-end-date-edit" @onclick="OpenEditEndDate">
+                            <i class="bi bi-pencil"></i> @(group.EndDate.HasValue ? "Datum ändern" : "Datum festlegen")
+                        </button>
+                    }
+                </div>
+
                 <div class="mt-3 d-flex align-items-center gap-2">
 
                     <button class="btn btn-outline-secondary btn-sm"
@@ -365,6 +382,36 @@
     </div>
 }
 
+@if (showEditEndDate)
+{
+    <div class="group-edit-backdrop">
+        <section class="group-edit-dialog group-end-date-dialog" role="dialog" aria-modal="true" aria-labelledby="group-end-date-title">
+            <div class="group-edit-dialog-heading">
+                <span class="group-edit-dialog-icon"><i class="bi bi-calendar-event"></i></span>
+                <button type="button" class="btn-close" aria-label="Schließen" @onclick="CancelEditEndDate"></button>
+            </div>
+            <h2 id="group-end-date-title">Datum der Wichtelrunde</h2>
+            <p>Lege fest, an welchem Tag eure Wichtelrunde stattfindet.</p>
+            <label class="form-label" for="group-end-date-edit-input">Datum</label>
+            <InputDate id="group-end-date-edit-input" Type="InputDateType.Date" class="form-control" @bind-Value="editEndDate" />
+            @if (!string.IsNullOrWhiteSpace(endDateError))
+            {
+                <div class="alert alert-danger mt-3 mb-0" role="alert">@endDateError</div>
+            }
+            <div class="group-edit-actions">
+                <button type="button" class="btn btn-outline-secondary" @onclick="CancelEditEndDate">Abbrechen</button>
+                <button type="button" class="btn btn-primary" disabled="@savingEndDate" @onclick="SaveGroupEndDate">
+                    @if (savingEndDate)
+                    {
+                        <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                    }
+                    Datum speichern
+                </button>
+            </div>
+        </section>
+    </div>
+}
+
 @code {
 
     [Parameter]
@@ -392,6 +439,10 @@
     private string editCity = "";
     private string editCountry = "";
     private string? editError;
+    private bool showEditEndDate;
+    private bool savingEndDate;
+    private DateOnly? editEndDate;
+    private string? endDateError;
     private const int MembersPerPage = 10;
     private int currentMemberPage = 1;
 
@@ -631,6 +682,60 @@
     }
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private void OpenEditEndDate()
+    {
+        if (group is null || (!isCreator && !isAdmin))
+            return;
+
+        editEndDate = group.EndDate;
+        endDateError = null;
+        showEditEndDate = true;
+    }
+
+    private void CancelEditEndDate()
+    {
+        showEditEndDate = false;
+        endDateError = null;
+    }
+
+    private async Task SaveGroupEndDate()
+    {
+        if (group is null || (!isCreator && !isAdmin) || savingEndDate)
+            return;
+
+        if (!editEndDate.HasValue)
+        {
+            endDateError = "Bitte wähle das Datum der Wichtelrunde aus.";
+            return;
+        }
+
+        savingEndDate = true;
+        endDateError = null;
+        try
+        {
+            using var db = await DbFactory.CreateDbContextAsync();
+            var groupToUpdate = await db.Groups.FirstOrDefaultAsync(item => item.GroupId == GroupId);
+            if (groupToUpdate is null)
+            {
+                endDateError = "Die Gruppe wurde nicht gefunden.";
+                return;
+            }
+
+            groupToUpdate.EndDate = editEndDate;
+            await db.SaveChangesAsync();
+            group.EndDate = editEndDate;
+            CancelEditEndDate();
+        }
+        catch (Exception)
+        {
+            endDateError = "Das Datum konnte nicht gespeichert werden. Bitte versuche es erneut.";
+        }
+        finally
+        {
+            savingEndDate = false;
+        }
+    }
 
     async Task DrawLots()
     {

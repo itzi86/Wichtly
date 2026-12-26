@@ -5,6 +5,7 @@ namespace WichtelApp.Data
     public class Group
     {
         public int GroupId { get; set; }
+        public DateOnly? EndDate { get; set; }
         public string Name { get; set; }
         public decimal? Budget { get; set; }
 

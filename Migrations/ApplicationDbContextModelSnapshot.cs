@@ -319,6 +319,9 @@ namespace WichtelApp.Migrations
                     b.Property<decimal?>("Budget")
                         .HasColumnType("numeric");
 
+                    b.Property<DateOnly?>("EndDate")
+                        .HasColumnType("date");
+
                     b.Property<string>("CreatedByUserId")
                         .IsRequired()
                         .HasColumnType("text");
