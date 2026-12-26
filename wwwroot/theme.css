@@ -1,0 +1,289 @@
+html[data-theme="dark"] {
+    color-scheme: dark;
+    --theme-bg: #15131b;
+    --theme-surface: #211e2a;
+    --theme-surface-raised: #2a2635;
+    --theme-border: #393344;
+    --theme-text: #f4eff9;
+    --theme-muted: #b7adbf;
+    --theme-accent: #bb91ff;
+    --theme-accent-soft: #372b49;
+    --bs-body-bg: #15131b;
+    --bs-body-color: #f4eff9;
+    --bs-secondary-bg: #211e2a;
+    --bs-tertiary-bg: #2a2635;
+    --bs-border-color: #393344;
+}
+
+html[data-theme="dark"] body,
+html[data-theme="dark"] .page,
+html[data-theme="dark"] main,
+html[data-theme="dark"] article.content,
+html[data-theme="dark"] .public-layout,
+html[data-theme="dark"] .public-content {
+    background-color: var(--theme-bg) !important;
+    color: var(--theme-text) !important;
+}
+
+html[data-theme="dark"] :is(h1, h2, h3, h4, h5, h6, p, .form-label, .text-dark) {
+    color: var(--theme-text) !important;
+}
+
+html[data-theme="dark"] :is(label, small, .text-muted, .text-secondary, .text-body-secondary, .form-text) {
+    color: var(--theme-muted) !important;
+}
+
+html[data-theme="dark"] a:not(.btn):not(.nav-link):not(.sidebar-link) {
+    color: var(--theme-accent);
+}
+
+html[data-theme="dark"] :is(
+    .top-row,
+    .public-header,
+    .account-menu-panel,
+    .public-mobile-menu-panel,
+    .account-settings-nav,
+    .card,
+    .feature-card,
+    .landing-feature-card,
+    .features-step,
+    .features-detail-card,
+    .dashboard-card,
+    .overview-shortcut-card,
+    .overview-stat-card,
+    .stat-card,
+    .admin-stat-card,
+    .admin-management-card,
+    .admin-activity-item,
+    .admin-activity-row,
+    .admin-confirmation-dialog,
+    .admin-user-card,
+    .admin-group-card,
+    .auth-card,
+    .manage-profile-card,
+    .group-card,
+    .group-edit-dialog,
+    .group-end-date-dialog,
+    .wishlist-compose,
+    .wish-card,
+    .wishlist-empty-state,
+    .wishlist-no-wishes,
+    .address-card,
+    .modal-content,
+    .dropdown-menu,
+    .list-group-item
+) {
+    color: var(--theme-text) !important;
+    background-color: var(--theme-surface) !important;
+    border-color: var(--theme-border) !important;
+}
+
+html[data-theme="dark"] :is(
+    .landing-hero,
+    .groups-hero,
+    .wishlist-hero,
+    .overview-welcome,
+    .account-settings-header,
+    .features-cta,
+    .features-detail-heading
+) {
+    color: var(--theme-text) !important;
+    background: linear-gradient(120deg, #261e31 0%, #211e2a 58%, #30233a 100%) !important;
+    border-color: var(--theme-border) !important;
+}
+
+html[data-theme="dark"] :is(
+    .landing-hero h1,
+    .landing-section-heading h2,
+    .landing-feature-card h3,
+    .features-page-heading h1,
+    .features-detail-heading h2,
+    .groups-hero h1,
+    .wishlist-hero h1,
+    .overview-welcome h1,
+    .account-settings-header h1,
+    .group-card-heading h2,
+    .wish-title
+) {
+    color: var(--theme-text) !important;
+}
+
+html[data-theme="dark"] :is(
+    .landing-intro,
+    .landing-section-heading p,
+    .landing-feature-card p,
+    .features-page-heading p,
+    .features-step p,
+    .features-detail-card p,
+    .groups-hero p,
+    .wishlist-hero p,
+    .overview-welcome p,
+    .account-settings-header p
+) {
+    color: var(--theme-muted) !important;
+}
+
+html[data-theme="dark"] :is(
+    .top-row,
+    .public-header,
+    .public-footer,
+    .account-settings-nav,
+    .account-menu-panel,
+    .public-mobile-menu-panel,
+    .group-card-actions,
+    .groups-pagination,
+    .group-members-pagination
+) {
+    border-color: var(--theme-border) !important;
+}
+
+html[data-theme="dark"] :is(.bottom-nav, .account-settings-nav .nav-link:not(.active)) {
+    color: var(--theme-muted) !important;
+    background-color: var(--theme-surface) !important;
+    border-color: var(--theme-border) !important;
+}
+
+html[data-theme="dark"] .account-settings-nav {
+    background: var(--theme-surface) !important;
+}
+
+html[data-theme="dark"] .form-floating > label {
+    color: var(--theme-muted) !important;
+}
+
+html[data-theme="dark"] .manage-profile-editor .form-floating > label {
+    color: var(--theme-muted) !important;
+}
+
+html[data-theme="dark"] .form-floating > label::after {
+    background-color: var(--theme-surface-raised) !important;
+}
+
+html[data-theme="dark"] :is(.manage-profile-username, .manage-address-empty) {
+    color: #d7bcff !important;
+    background-color: var(--theme-accent-soft) !important;
+}
+
+html[data-theme="dark"] .manage-identity-email {
+    color: #e2d3f5 !important;
+    background: var(--theme-surface-raised) !important;
+    border-color: var(--theme-border) !important;
+}
+
+html[data-theme="dark"] .manage-identity-email:hover {
+    color: #fff !important;
+    background: var(--theme-accent-soft) !important;
+    border-color: #8765ad !important;
+}
+
+html[data-theme="dark"] :is(.manage-address-card address, .manage-address-note, .manage-profile-submit-row > span) {
+    color: var(--theme-muted) !important;
+}
+
+html[data-theme="dark"] .manage-map-wrap {
+    background-color: var(--theme-surface-raised) !important;
+    border-color: var(--theme-border) !important;
+}
+
+html[data-theme="dark"] :is(.account-menu-toggle, .account-menu-panel .dropdown-item, .public-mobile-menu-panel a) {
+    color: var(--theme-text) !important;
+}
+
+html[data-theme="dark"] :is(.account-menu-toggle:hover, .account-menu[open] .account-menu-toggle, .account-menu-panel .dropdown-item:hover, .public-mobile-menu-panel a:hover) {
+    background-color: var(--theme-accent-soft) !important;
+}
+
+html[data-theme="dark"] :is(input.form-control, textarea.form-control, select.form-select, .form-control, .form-select, .input-group-text) {
+    color: var(--theme-text) !important;
+    background-color: var(--theme-surface-raised) !important;
+    border-color: var(--theme-border) !important;
+}
+
+html[data-theme="dark"] :is(input, textarea, select)::placeholder {
+    color: #a79caf !important;
+}
+
+html[data-theme="dark"] :is(.table, .table > :not(caption) > * > *) {
+    color: var(--theme-text) !important;
+    --bs-table-bg: var(--theme-surface);
+    --bs-table-color: var(--theme-text);
+    --bs-table-border-color: var(--theme-border);
+}
+
+html[data-theme="dark"] :is(.group-card-details span, .wishlist-count, .admin-stat-icon, .overview-shortcut-icon) {
+    background-color: var(--theme-accent-soft) !important;
+    color: #d7bcff !important;
+}
+
+html[data-theme="dark"] .btn-outline-primary {
+    color: #d7bcff !important;
+    border-color: #8e67bf !important;
+}
+
+html[data-theme="dark"] .btn-outline-primary:hover {
+    color: #fff !important;
+    background-color: #7144a6 !important;
+}
+
+html[data-theme="dark"] .theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-width: 42px;
+    min-height: 42px;
+    padding: 8px 11px;
+    color: var(--theme-text);
+    background: var(--theme-surface-raised);
+    border: 1px solid var(--theme-border);
+    border-radius: 12px;
+    cursor: pointer;
+    transition: background-color .18s ease, border-color .18s ease, transform .18s ease;
+}
+
+html[data-theme="dark"] .theme-toggle:hover {
+    background: var(--theme-accent-soft);
+    border-color: #8765ad;
+    transform: translateY(-1px);
+}
+
+html[data-theme="light"] .theme-toggle,
+html:not([data-theme="dark"]) .theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-width: 42px;
+    min-height: 42px;
+    padding: 8px 11px;
+    color: #554467;
+    background: #fff;
+    border: 1px solid #e8e0ef;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: background-color .18s ease, border-color .18s ease, transform .18s ease;
+}
+
+html[data-theme="light"] .theme-toggle:hover,
+html:not([data-theme="dark"]) .theme-toggle:hover {
+    background: #f6f0fc;
+    border-color: #d6c3eb;
+    transform: translateY(-1px);
+}
+
+.theme-toggle:focus-visible {
+    outline: 3px solid #9a6be0;
+    outline-offset: 2px;
+}
+
+.public-mobile-menu-panel .theme-toggle {
+    justify-content: flex-start;
+    width: 100%;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+}
+
+@media (max-width: 600px) {
+    .public-navigation .theme-toggle { display: none; }
+}

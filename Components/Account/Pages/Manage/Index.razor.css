@@ -10,7 +10,9 @@
 .manage-profile-card { border: 1px solid #eeeaf2; border-radius: 18px; background: #fff; box-shadow: 0 5px 18px rgba(49, 31, 72, .035); }
 .manage-identity-card { display: grid; justify-items: center; padding: 24px 18px; text-align: center; }
 .manage-identity-card h2 { margin: 0; color: #2b1d3e; font-size: 1.15rem; font-weight: 750; }
-.manage-identity-card > p { margin: 5px 0 12px; color: #81788a; font-size: .87rem; overflow-wrap: anywhere; }
+.manage-identity-email { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; margin-top: 9px; padding: 8px 11px; border: 1px solid #eeeaf2; border-radius: 12px; background: #faf8fc; color: #655273; font-size: .83rem; line-height: 1.35; text-decoration: none; overflow-wrap: anywhere; }
+.manage-identity-email i { flex: 0 0 auto; color: #8a63b8; }
+.manage-identity-email:hover { border-color: #d7c6eb; background: #f5effb; color: #5f2bb3; }
 .manage-profile-username { padding: 5px 10px; border-radius: 999px; background: #f7f2fc; color: #6b32c3; font-size: .8rem; }
 
 .manage-address-card { padding: 18px; }
