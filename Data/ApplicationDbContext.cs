@@ -14,6 +14,7 @@ namespace WichtelApp.Data
         public DbSet<Group> Groups { get; set; }
         public DbSet<GroupMember> GroupMembers { get; set; }
         public DbSet<DrawResult> DrawResults { get; set; }
+        public DbSet<GroupExclusion> GroupExclusions { get; set; }
         public DbSet<Wish> Wishes { get; set; }
         public DbSet<LoginHistory> LoginHistories { get; set; }
 
@@ -47,6 +48,12 @@ namespace WichtelApp.Data
             builder.Entity<Group>()
                 .HasIndex(group => group.InviteCode)
                 .IsUnique();
+
+            builder.Entity<GroupExclusion>().HasKey(e =>
+                new { e.GroupId, e.FirstUserId, e.SecondUserId, e.IsPreviousDraw });
+            builder.Entity<GroupExclusion>()
+                .HasOne<Group>().WithMany().HasForeignKey(e => e.GroupId)
+                .OnDelete(DeleteBehavior.Cascade);
         }
     }
 }

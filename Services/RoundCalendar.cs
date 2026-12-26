@@ -18,7 +18,7 @@ public static class RoundCalendar
         return TimeZoneInfo.ConvertTimeToUtc(nextMidnight, TimeZone) - utcNow + TimeSpan.FromSeconds(2);
     }
 
-    public static Task<int> DeleteExpiredDrawsAsync(
+    public static async Task<int> DeleteExpiredDrawsAsync(
         ApplicationDbContext db, int? groupId = null, CancellationToken cancellationToken = default)
     {
         var today = Today;
@@ -27,7 +27,25 @@ public static class RoundCalendar
         if (groupId.HasValue)
             draws = draws.Where(draw => draw.GroupId == groupId.Value);
 
-        return draws.ExecuteDeleteAsync(cancellationToken);
+        var groupIds = await draws.Select(d => d.GroupId).Distinct().ToListAsync(cancellationToken);
+        var removed = 0;
+        foreach (var id in groupIds)
+        {
+            await using var transaction = db.Database.CurrentTransaction is null
+                ? await db.Database.BeginTransactionAsync(cancellationToken) : null;
+            var results = await db.DrawResults.Where(d => d.GroupId == id &&
+                d.Group.EndDate.HasValue && d.Group.EndDate.Value < today).ToListAsync(cancellationToken);
+            if (results.Count > 0)
+            {
+                await DrawExclusions.RememberDrawAsync(db, id, results, cancellationToken);
+                db.DrawResults.RemoveRange(results);
+                await db.SaveChangesAsync(cancellationToken);
+                removed += results.Count;
+            }
+            if (transaction is not null)
+                await transaction.CommitAsync(cancellationToken);
+        }
+        return removed;
     }
 
     private static TimeZoneInfo FindTimeZone()
