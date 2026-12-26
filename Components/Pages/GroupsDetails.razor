@@ -90,7 +90,7 @@
 
                 <ul class="list-group">
 
-                    @foreach (var m in members)
+                    @foreach (var m in PagedMembers)
                     {
                         <li class="list-group-item">
 
@@ -137,6 +137,8 @@
                                     @if (m.UserId == currentUserId || isCreator || isAdmin)
                                     {
                                         <button class="btn btn-sm btn-outline-primary"
+                                                aria-label="Mitgliedsdaten bearbeiten"
+                                                title="Mitgliedsdaten bearbeiten"
                                                 @onclick="() => EditMember(m)">
                                             <i class="bi bi-pencil"></i>
                                         </button>
@@ -158,6 +160,19 @@
                     }
 
                 </ul>
+
+                @if (members.Any())
+                {
+                    <nav class="group-members-pagination" aria-label="Seitennavigation für Gruppenmitglieder">
+                        <button type="button" class="group-members-page-button" disabled="@(currentMemberPage == 1)" @onclick="PreviousMemberPage">
+                            <i class="bi bi-chevron-left"></i> Zurück
+                        </button>
+                        <span class="group-members-page-status">Mitglieder @MemberPageStart–@MemberPageEnd von @members.Count</span>
+                        <button type="button" class="group-members-page-button" disabled="@(currentMemberPage >= MemberPageCount)" @onclick="NextMemberPage">
+                            Weiter <i class="bi bi-chevron-right"></i>
+                        </button>
+                    </nav>
+                }
 
             </div>
         </div>
@@ -310,6 +325,46 @@
 
 </div>
 
+@if (showEditMember)
+{
+    <div class="group-edit-backdrop">
+        <section class="group-edit-dialog" role="dialog" aria-modal="true" aria-labelledby="group-edit-title">
+            <div class="group-edit-dialog-heading">
+                <span class="group-edit-dialog-icon"><i class="bi bi-person-lines-fill"></i></span>
+                <button type="button" class="btn-close" aria-label="Schließen" @onclick="CancelEditMember"></button>
+            </div>
+            <h2 id="group-edit-title">Mitgliedsdaten bearbeiten</h2>
+            <p>Diese Angaben werden in dieser Wichtelgruppe angezeigt.</p>
+
+            <div class="group-edit-fields">
+                <label class="form-label">Name<input class="form-control" @bind="editRealName" /></label>
+                <label class="form-label">Straße und Hausnummer<input class="form-control" @bind="editStreet" /></label>
+                <div class="group-edit-address-row">
+                    <label class="form-label">Postleitzahl<input class="form-control" @bind="editPostalCode" /></label>
+                    <label class="form-label">Ort<input class="form-control" @bind="editCity" /></label>
+                </div>
+                <label class="form-label">Land<input class="form-control" @bind="editCountry" /></label>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(editError))
+            {
+                <div class="alert alert-danger mt-3 mb-0" role="alert">@editError</div>
+            }
+
+            <div class="group-edit-actions">
+                <button type="button" class="btn btn-outline-secondary" @onclick="CancelEditMember">Abbrechen</button>
+                <button type="button" class="btn btn-primary" disabled="@savingMember" @onclick="SaveMemberDetails">
+                    @if (savingMember)
+                    {
+                        <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                    }
+                    Änderungen speichern
+                </button>
+            </div>
+        </section>
+    </div>
+}
+
 @code {
 
     [Parameter]
@@ -328,6 +383,34 @@
 
     bool showMySecret = false;
     bool showDrawResults = false;
+    private bool showEditMember;
+    private bool savingMember;
+    private string? editingMemberUserId;
+    private string editRealName = "";
+    private string editStreet = "";
+    private string editPostalCode = "";
+    private string editCity = "";
+    private string editCountry = "";
+    private string? editError;
+    private const int MembersPerPage = 10;
+    private int currentMemberPage = 1;
+
+    private int MemberPageCount => Math.Max(1, (members.Count + MembersPerPage - 1) / MembersPerPage);
+    private int MemberPageStart => members.Count == 0 ? 0 : (currentMemberPage - 1) * MembersPerPage + 1;
+    private int MemberPageEnd => Math.Min(currentMemberPage * MembersPerPage, members.Count);
+    private IEnumerable<GroupMember> PagedMembers => members.Skip((currentMemberPage - 1) * MembersPerPage).Take(MembersPerPage);
+
+    private void PreviousMemberPage()
+    {
+        if (currentMemberPage > 1)
+            currentMemberPage--;
+    }
+
+    private void NextMemberPage()
+    {
+        if (currentMemberPage < MemberPageCount)
+            currentMemberPage++;
+    }
 
     protected override async Task OnInitializedAsync()
 {
@@ -439,6 +522,8 @@
                 .Include(m => m.User)
                 .ToListAsync();
 
+        currentMemberPage = Math.Min(currentMemberPage, MemberPageCount);
+
     }
 
     bool HasAddress(GroupMember m)
@@ -473,7 +558,79 @@
 
     void EditMember(GroupMember m)
     {
+        editingMemberUserId = m.UserId;
+        editRealName = m.RealName ?? DisplayName(m.User, m);
+        editStreet = m.Street ?? "";
+        editPostalCode = m.PostalCode ?? "";
+        editCity = m.City ?? "";
+        editCountry = m.Country ?? "";
+        editError = null;
+        showEditMember = true;
     }
+
+    private void CancelEditMember()
+    {
+        showEditMember = false;
+        editingMemberUserId = null;
+        editError = null;
+    }
+
+    private async Task SaveMemberDetails()
+    {
+        if (string.IsNullOrWhiteSpace(editingMemberUserId) || savingMember)
+            return;
+
+        if (!isAdmin && !isCreator && editingMemberUserId != currentUserId)
+        {
+            editError = "Du darfst die Angaben dieses Mitglieds nicht bearbeiten.";
+            return;
+        }
+
+        savingMember = true;
+        editError = null;
+        try
+        {
+            using var db = await DbFactory.CreateDbContextAsync();
+            var member = await db.GroupMembers.FirstOrDefaultAsync(item =>
+                item.GroupId == GroupId && item.UserId == editingMemberUserId);
+
+            if (member is null)
+            {
+                editError = "Dieses Mitglied wurde in der Gruppe nicht gefunden.";
+                return;
+            }
+
+            member.RealName = Clean(editRealName);
+            member.Street = Clean(editStreet);
+            member.PostalCode = Clean(editPostalCode);
+            member.City = Clean(editCity);
+            member.Country = Clean(editCountry);
+
+            await db.SaveChangesAsync();
+
+            var displayedMember = members.FirstOrDefault(item => item.UserId == editingMemberUserId);
+            if (displayedMember is not null)
+            {
+                displayedMember.RealName = member.RealName;
+                displayedMember.Street = member.Street;
+                displayedMember.PostalCode = member.PostalCode;
+                displayedMember.City = member.City;
+                displayedMember.Country = member.Country;
+            }
+
+            CancelEditMember();
+        }
+        catch (Exception)
+        {
+            editError = "Die Angaben konnten nicht gespeichert werden. Bitte versuche es erneut.";
+        }
+        finally
+        {
+            savingMember = false;
+        }
+    }
+
+    private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     async Task DrawLots()
     {

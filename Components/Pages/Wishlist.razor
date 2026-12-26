@@ -10,22 +10,35 @@
 
 <PageTitle>Wunschliste | Wichtly</PageTitle>
 
-<h3 class="mb-2">Meine Wunschliste</h3>
-<p class="text-muted mb-4">Jede Wichtelrunde hat ihre eigene Wunschliste.</p>
+<div class="wishlist-page">
+    <header class="wishlist-hero">
+        <div class="wishlist-hero-copy">
+            <span class="wishlist-eyebrow"><i class="bi bi-stars"></i> KLEINE IDEEN, GROSSE FREUDE</span>
+            <h1>Meine Wunschliste</h1>
+            <p>Sammle Geschenkideen für jede deiner Wichtelrunden an einem Ort.</p>
+        </div>
+        <div class="wishlist-hero-art">
+            <img src="images/gnomes.png" width="250" height="164" loading="lazy" alt="Wichtel mit Geschenken im Winterwald" />
+        </div>
+    </header>
 
 @if (loading)
 {
-    <p>Lade Wunschlisten...</p>
+    <div class="wishlist-message"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Wunschlisten werden geladen …</div>
 }
 else if (userId is null)
 {
-    <div class="alert alert-info">Bitte melde dich an, um deine Wunschlisten zu sehen.</div>
+    <div class="wishlist-message">Bitte melde dich an, um deine Wunschlisten zu sehen.</div>
 }
 else if (!groups.Any())
 {
-    <div class="alert alert-info">
+    <div class="wishlist-empty-state">
+        <span class="wishlist-empty-icon"><i class="bi bi-people"></i></span>
+        <div>
+            <h2>Deine Wünsche warten auf eine Runde</h2>
         Du bist noch keiner Gruppe beigetreten. Tritt einer Gruppe bei, um dort deine Wünsche einzutragen.
-        <div class="mt-2"><a class="btn btn-outline-primary btn-sm" href="/groups">Zu meinen Gruppen</a></div>
+            <div class="mt-3"><a class="btn btn-outline-primary btn-sm" href="/groups">Zu meinen Gruppen</a></div>
+        </div>
     </div>
 
     @if (legacyWishes.Any())
@@ -49,23 +62,28 @@ else if (!groups.Any())
 }
 else
 {
-    <div class="mb-4">
-        <label class="form-label fw-semibold" for="wishlist-group">Wunschliste für</label>
-        <select id="wishlist-group" class="form-select" value="@selectedGroupId" @onchange="OnGroupChanged">
+    <section class="wishlist-compose" aria-label="Wunschliste auswählen und Wunsch hinzufügen">
+        <div class="wishlist-group-picker">
+            <label class="form-label" for="wishlist-group">Wichtelrunde</label>
+            <select id="wishlist-group" class="form-select" value="@selectedGroupId" @onchange="OnGroupChanged">
             @foreach (var group in groups)
             {
                 <option value="@group.GroupId">@group.Name</option>
             }
-        </select>
-    </div>
+            </select>
+        </div>
 
-    <div class="card p-3 mb-4">
-        <input class="form-control" placeholder="Wunsch" @bind="newWish.Title" />
-        <input class="form-control mt-2" placeholder="Link (optional)" @bind="newWish.Link" />
-        <button class="btn btn-primary mt-2 align-self-start" @onclick="AddWish" disabled="@string.IsNullOrWhiteSpace(newWish.Title)">
-            Wunsch für diese Gruppe hinzufügen
-        </button>
-    </div>
+        <div class="wishlist-add-form">
+            <label class="form-label" for="wishlist-title">Was wünschst du dir?</label>
+            <div class="wishlist-add-fields">
+                <input id="wishlist-title" class="form-control" placeholder="Zum Beispiel: ein gutes Buch" @bind="newWish.Title" />
+                <input class="form-control" aria-label="Produktlink optional" placeholder="Link zum Wunsch (optional)" @bind="newWish.Link" />
+                <button class="btn btn-primary" @onclick="AddWish" disabled="@string.IsNullOrWhiteSpace(newWish.Title)">
+                    <i class="bi bi-plus-lg me-1"></i> Wunsch hinzufügen
+                </button>
+            </div>
+        </div>
+    </section>
 
     @if (!wishes.Any())
     {
@@ -117,6 +135,7 @@ else
         </section>
     }
 }
+</div>
 
 @code {
     private List<Group> groups = new();
