@@ -3,7 +3,6 @@
 @attribute [Authorize(Roles = "Admin")]
 
 @using Microsoft.AspNetCore.Authorization
-@using Microsoft.AspNetCore.Identity
 @using WichtelApp.Data
 @using WichtelApp.Data.WichtelApp.Data
 @using WichtelApp.Services
@@ -13,404 +12,122 @@
 @inject GroupService GroupService
 @inject DrawService DrawService
 @inject LoginHistoryService LoginHistoryService
-@inject UserManager<ApplicationUser> UserManager
-@inject AuthenticationStateProvider AuthStateProvider
-@inject IJSRuntime JS
 
-<h3 class="mb-4">
-    <i class="bi bi-speedometer2 me-2"></i>
-    Admin Dashboard
-</h3>
+<PageTitle>Administration | Wichtly</PageTitle>
 
-<!-- ===================== -->
-<!-- STATS -->
-<!-- ===================== -->
-
-<div class="row mb-4">
-    <div class="col-md-4">
-        <div class="card text-center shadow-sm">
-            <div class="card-body">
-                <div class="text-muted small">Users</div>
-                <h3>@users.Count</h3>
-            </div>
+<div class="admin-overview">
+    <header class="admin-overview-header">
+        <div>
+            <span class="admin-overview-eyebrow"><i class="bi bi-shield-lock"></i> VERWALTUNG</span>
+            <h1>Adminbereich</h1>
+            <p>Nutzer, Gruppen und Aktivitäten deiner Wichtly-App im Überblick.</p>
         </div>
-    </div>
+    </header>
 
-    <div class="col-md-4">
-        <div class="card text-center shadow-sm">
-            <div class="card-body">
-                <div class="text-muted small">Groups</div>
-                <h3>@groups.Count</h3>
-            </div>
-        </div>
-    </div>
+    @if (loading)
+    {
+        <div class="admin-loading"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Übersicht wird geladen …</div>
+    }
+    else
+    {
+        <section class="admin-stats" aria-label="Zusammenfassung">
+            <article class="admin-stat-card">
+                <span class="admin-stat-icon users"><i class="bi bi-people-fill"></i></span>
+                <div><span>Nutzerkonten</span><strong>@users.Count</strong></div>
+            </article>
+            <article class="admin-stat-card">
+                <span class="admin-stat-icon groups"><i class="bi bi-collection-fill"></i></span>
+                <div><span>Wichtelgruppen</span><strong>@groups.Count</strong></div>
+            </article>
+            <article class="admin-stat-card">
+                <span class="admin-stat-icon draws"><i class="bi bi-gift-fill"></i></span>
+                <div><span>Gruppen mit Auslosung</span><strong>@draws.Select(d => d.GroupId).Distinct().Count()</strong></div>
+            </article>
+        </section>
 
-    <div class="col-md-4">
-        <div class="card text-center shadow-sm">
-            <div class="card-body">
-                <div class="text-muted small">Draws</div>
-                <h3>@draws.Select(d => d.GroupId).Distinct().Count()</h3>
+        <section class="admin-management" aria-labelledby="admin-management-title">
+            <div class="admin-section-heading">
+                <span class="admin-overview-eyebrow">SCHNELLZUGRIFF</span>
+                <h2 id="admin-management-title">Was möchtest du verwalten?</h2>
             </div>
-        </div>
-    </div>
+
+            <div class="admin-management-grid">
+                <NavLink class="admin-management-card" href="/admin/users">
+                    <span class="admin-management-icon"><i class="bi bi-person-gear"></i></span>
+                    <span class="admin-management-copy">
+                        <strong>Nutzer &amp; Rollen</strong>
+                        <small>Konten ansehen und Adminrechte verwalten</small>
+                    </span>
+                    <i class="bi bi-arrow-up-right admin-management-arrow" aria-hidden="true"></i>
+                </NavLink>
+                <NavLink class="admin-management-card" href="/admin/groups">
+                    <span class="admin-management-icon"><i class="bi bi-people"></i></span>
+                    <span class="admin-management-copy">
+                        <strong>Gruppen</strong>
+                        <small>Mitglieder, Einladungen und Auslosungen verwalten</small>
+                    </span>
+                    <i class="bi bi-arrow-up-right admin-management-arrow" aria-hidden="true"></i>
+                </NavLink>
+            </div>
+        </section>
+
+        <section class="admin-activity" aria-labelledby="admin-activity-title">
+            <div class="admin-section-heading">
+                <span class="admin-overview-eyebrow">AKTIVITÄT</span>
+                <h2 id="admin-activity-title">Letzte Anmeldungen</h2>
+            </div>
+
+            @if (!loginHistory.Any())
+            {
+                <p class="admin-empty-state">Noch keine Anmeldungen protokolliert.</p>
+            }
+            else
+            {
+                <div class="admin-activity-list">
+                    @foreach (var login in loginHistory.Take(5))
+                    {
+                        <div class="admin-activity-row" @key="login.Id">
+                            <span class="admin-activity-avatar"><i class="bi bi-person"></i></span>
+                            <div class="admin-activity-user">
+                                <strong>@DisplayName(login.User)</strong>
+                                <small>@login.User?.Email</small>
+                            </div>
+                            <time>@login.LoginAt.ToLocalTime().ToString("g")</time>
+                        </div>
+                    }
+                </div>
+            }
+        </section>
+    }
 </div>
-
-<!-- ===================== -->
-<!-- USERS -->
-<!-- ===================== -->
-
-<h4>
-    <i class="bi bi-people me-2"></i>
-    Users
-</h4>
-
-<div class="d-flex justify-content-between mb-2">
-    <input class="form-control w-50"
-           placeholder="Search users..."
-           @bind="searchTerm"
-           @bind:event="oninput" />
-
-    <select class="form-select w-auto"
-            @bind="pageSize">
-        <option value="5">5</option>
-        <option value="10">10</option>
-        <option value="20">20</option>
-    </select>
-</div>
-
-<table class="table table-hover">
-    <thead class="table-light">
-        <tr>
-            <th>User</th>
-            <th style="width:200px;">Actions</th>
-        </tr>
-    </thead>
-
-    <tbody>
-        @foreach (var u in pagedUsers)
-        {
-            <tr>
-                <td>
-                    <div><b>@DisplayName(u)</b></div>
-                    <div class="text-muted small">@u.Email</div>
-                </td>
-
-                <td>
-                    <div class="d-flex gap-2">
-
-                        <button class="btn btn-outline-primary btn-sm"
-                                @onclick="() => OpenEditModal(u)">
-                            <i class="bi bi-pencil"></i>
-                        </button>
-
-                        <button class="btn btn-outline-warning btn-sm"
-                                @onclick="() => OpenPasswordModal(u.Id)">
-                            <i class="bi bi-key"></i>
-                        </button>
-
-                        @if (u.Id != currentUserId)
-                        {
-                            <button class="btn btn-danger btn-sm"
-                                    @onclick="() => DeleteUser(u.Id)">
-                                <i class="bi bi-trash"></i>
-                            </button>
-                        }
-
-                    </div>
-                </td>
-            </tr>
-        }
-    </tbody>
-</table>
-
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <button class="btn btn-outline-secondary btn-sm"
-            disabled="@(currentPage == 1)"
-            @onclick="PrevPage">
-        Prev
-    </button>
-
-    <span>Page @currentPage / @totalPages</span>
-
-    <button class="btn btn-outline-secondary btn-sm"
-            disabled="@(currentPage == totalPages)"
-            @onclick="NextPage">
-        Next
-    </button>
-</div>
-
-<!-- ===================== -->
-<!-- GROUPS -->
-<!-- ===================== -->
-
-<h4 class="mt-5">
-    <i class="bi bi-collection me-2"></i>
-    Groups
-</h4>
-
-<table class="table table-hover">
-    <thead class="table-light">
-        <tr>
-            <th>Name</th>
-            <th>Created By</th>
-            <th style="width:120px;">Actions</th>
-        </tr>
-    </thead>
-
-    <tbody>
-        @foreach (var g in groups)
-        {
-            <tr>
-                <td>@g.Name</td>
-                <td>@(g.CreatedByUser != null ? DisplayName(g.CreatedByUser) : "Unknown")</td>
-
-                <td>
-                    <button class="btn btn-danger btn-sm"
-                            @onclick="() => DeleteGroup(g.GroupId)">
-                        <i class="bi bi-trash"></i>
-                    </button>
-                </td>
-            </tr>
-        }
-    </tbody>
-</table>
-
-<!-- ===================== -->
-<!-- LOGIN HISTORY -->
-<!-- ===================== -->
-
-<h4 class="mt-5">
-    <i class="bi bi-clock-history me-2"></i>
-    Recent Logins
-</h4>
-
-<table class="table table-sm table-hover">
-    <thead class="table-light">
-        <tr>
-            <th>User</th>
-            <th>Time</th>
-            <th>IP</th>
-        </tr>
-    </thead>
-
-    <tbody>
-        @foreach (var l in loginHistory)
-        {
-            <tr>
-                <td>@DisplayName(l.User)</td>
-                <td>@l.LoginAt.ToLocalTime().ToString("g")</td>
-                <td>@(l.IpAddress ?? "-")</td>
-            </tr>
-        }
-    </tbody>
-</table>
-
-<!-- ===================== -->
-<!-- MODALS -->
-<!-- ===================== -->
-@if (showPasswordModal)
-{
-    <div class="modal fade show d-block" style="background: rgba(0,0,0,0.5);">
-        <div class="modal-dialog">
-            <div class="modal-content">
-
-                <div class="modal-header">
-                    <h5>Reset Password</h5>
-                    <button class="btn-close" @onclick="ClosePasswordModal"></button>
-                </div>
-
-                <div class="modal-body">
-                    <input class="form-control mb-2" type="password" placeholder="New password" @bind="newPassword" />
-                    <input class="form-control" type="password" placeholder="Confirm password" @bind="confirmPassword" />
-                </div>
-
-                <div class="modal-footer">
-                    <button class="btn btn-secondary" @onclick="ClosePasswordModal">Cancel</button>
-                    <button class="btn btn-success" @onclick="ConfirmPasswordReset">Save</button>
-                </div>
-
-            </div>
-        </div>
-    </div>
-}
-
-@if (showEditModal && editUser != null)
-{
-    <div class="modal fade show d-block" style="background: rgba(0,0,0,0.5);">
-        <div class="modal-dialog">
-            <div class="modal-content">
-
-                <div class="modal-header">
-                    <h5>Edit User</h5>
-                    <button class="btn-close" @onclick="CloseEditModal"></button>
-                </div>
-
-                <div class="modal-body">
-                    <input class="form-control mb-2" @bind="editUser.FirstName" placeholder="First Name" />
-                    <input class="form-control mb-2" @bind="editUser.LastName" placeholder="Last Name" />
-                    <input class="form-control mb-2" @bind="editUser.Street" placeholder="Street" />
-                    <input class="form-control mb-2" @bind="editUser.PostalCode" placeholder="Postal Code" />
-                    <input class="form-control mb-2" @bind="editUser.City" placeholder="City" />
-                    <input class="form-control mb-2" @bind="editUser.Country" placeholder="Country" />
-                </div>
-
-                <div class="modal-footer">
-                    <button class="btn btn-secondary" @onclick="CloseEditModal">Cancel</button>
-                    <button class="btn btn-success" @onclick="SaveUser">Save</button>
-                </div>
-
-            </div>
-        </div>
-    </div>
-}
 
 @code {
-
     private List<ApplicationUser> users = new();
     private List<Group> groups = new();
     private List<DrawResult> draws = new();
     private List<LoginHistory> loginHistory = new();
-
-    private string? currentUserId;
-
-    private string searchTerm = "";
-    private int currentPage = 1;
-    private int pageSize = 10;
-
-    private IEnumerable<ApplicationUser> filteredUsers =>
-        users.Where(u =>
-            string.IsNullOrWhiteSpace(searchTerm) ||
-            (u.Email?.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ?? false) ||
-            (u.FullName?.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) ?? false));
-
-    private IEnumerable<ApplicationUser> pagedUsers =>
-        filteredUsers.Skip((currentPage - 1) * pageSize).Take(pageSize);
-
-    private int totalPages =>
-        (int)Math.Ceiling(filteredUsers.Count() / (double)pageSize);
-
-    private bool showPasswordModal = false;
-    private string? selectedUserId;
-    private string newPassword = "";
-    private string confirmPassword = "";
-
-    private bool showEditModal = false;
-    private ApplicationUser? editUser;
+    private bool loading = true;
 
     protected override async Task OnInitializedAsync()
     {
         users = await UserService.GetUsersAsync();
         groups = await GroupService.GetGroupsAsync();
         draws = await DrawService.GetDrawsAsync();
-        loginHistory = await LoginHistoryService.GetRecentLoginsAsync();
-
-        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
-        var currentUser = await UserManager.GetUserAsync(authState.User);
-        currentUserId = currentUser?.Id;
+        loginHistory = await LoginHistoryService.GetRecentLoginsAsync(5);
+        loading = false;
     }
 
-    void NextPage() { if (currentPage < totalPages) currentPage++; }
-    void PrevPage() { if (currentPage > 1) currentPage--; }
-
-    void OpenPasswordModal(string userId)
+    private static string DisplayName(ApplicationUser? user)
     {
-        selectedUserId = userId;
-        newPassword = "";
-        confirmPassword = "";
-        showPasswordModal = true;
-    }
+        if (user is null)
+            return "Unbekannt";
 
-    void ClosePasswordModal()
-    {
-        showPasswordModal = false;
-        selectedUserId = null;
-        newPassword = "";
-        confirmPassword = "";
-    }
+        if (!string.IsNullOrWhiteSpace(user.FullName))
+            return user.FullName;
 
-    async Task ConfirmPasswordReset()
-    {
-        if (selectedUserId == null || selectedUserId == currentUserId)
-            return;
+        if (!string.IsNullOrWhiteSpace(user.FirstName))
+            return $"{user.FirstName} {user.LastName}".Trim();
 
-        if (string.IsNullOrWhiteSpace(newPassword) || newPassword != confirmPassword)
-            return;
-
-        var user = await UserManager.FindByIdAsync(selectedUserId);
-        if (user == null) return;
-
-        var token = await UserManager.GeneratePasswordResetTokenAsync(user);
-        await UserManager.ResetPasswordAsync(user, token, newPassword);
-
-        ClosePasswordModal();
-    }
-
-    void OpenEditModal(ApplicationUser user)
-    {
-        editUser = new ApplicationUser
-        {
-            Id = user.Id,
-            FirstName = user.FirstName,
-            LastName = user.LastName,
-            Street = user.Street,
-            City = user.City,
-            PostalCode = user.PostalCode,
-            Country = user.Country
-        };
-
-        showEditModal = true;
-    }
-
-    void CloseEditModal()
-    {
-        showEditModal = false;
-        editUser = null;
-    }
-
-    async Task SaveUser()
-    {
-        if (editUser == null) return;
-
-        var user = await UserManager.FindByIdAsync(editUser.Id);
-        if (user == null) return;
-
-        user.FirstName = editUser.FirstName;
-        user.LastName = editUser.LastName;
-        user.Street = editUser.Street;
-        user.City = editUser.City;
-        user.PostalCode = editUser.PostalCode;
-        user.Country = editUser.Country;
-        user.FullName = $"{user.FirstName} {user.LastName}".Trim();
-
-        await UserManager.UpdateAsync(user);
-
-        users = await UserService.GetUsersAsync();
-        CloseEditModal();
-    }
-
-    async Task DeleteUser(string userId)
-    {
-        var confirm = await JS.InvokeAsync<bool>("confirm", "Delete user?");
-        if (!confirm) return;
-
-        await UserService.DeleteUserAsync(userId);
-        users = await UserService.GetUsersAsync();
-    }
-
-    async Task DeleteGroup(int groupId)
-    {
-        var confirm = await JS.InvokeAsync<bool>("confirm", "Delete group?");
-        if (!confirm) return;
-
-        await GroupService.DeleteGroupAsync(groupId);
-        groups = await GroupService.GetGroupsAsync();
-    }
-
-    string DisplayName(ApplicationUser? u)
-    {
-        if (u == null) return "User";
-        if (!string.IsNullOrWhiteSpace(u.FullName)) return u.FullName;
-        if (!string.IsNullOrWhiteSpace(u.FirstName)) return $"{u.FirstName} {u.LastName}".Trim();
-        return u.Email ?? "User";
+        return user.Email ?? "Unbekannt";
     }
 }

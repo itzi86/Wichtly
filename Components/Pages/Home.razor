@@ -1,4 +1,5 @@
 ﻿@page "/"
+@layout Layout.PublicLayout
 @rendermode InteractiveServer
 
 @using Microsoft.EntityFrameworkCore
@@ -9,190 +10,141 @@
 @inject UserContextService UserContext
 @inject NavigationManager Nav
 
-<h3 class="mb-4">
-    <i class="bi bi-speedometer2 me-2"></i>
-    Dashboard
-</h3>
-
 @if (!isLoggedIn)
 {
-    <div class="hero">
+    <section class="landing-hero" aria-labelledby="landing-title">
+        <div class="landing-hero-copy">
+            <div class="landing-kicker"><span>✦</span> WICHTELN MIT WICHTLY</div>
+            <h1 id="landing-title">Wichteln, das einfach <span>Freude macht.</span></h1>
+            <p class="landing-intro">Gruppe starten, Einladungslink teilen und fair auslosen. So bleibt mehr Zeit für die Vorfreude.</p>
 
-        <div class="hero-inner">
-
-            <h1 class="wichtly-logo">
-                🎁 Wichtly
-            </h1>
-
-            <p class="wichtly-tagline">
-                Die moderne Art Wichtelgruppen zu organisieren
-            </p>
-
-            <div class="hero-features">
-
-                <div class="hero-feature">
-                    <i class="bi bi-people"></i>
-                    Gruppen erstellen
-                </div>
-
-                <div class="hero-feature">
-                    <i class="bi bi-person-plus"></i>
-                    Freunde einladen
-                </div>
-
-                <div class="hero-feature">
-                    <i class="bi bi-star"></i>
-                    Wünsche sammeln
-                </div>
-
-                <div class="hero-feature">
-                    <i class="bi bi-shuffle"></i>
-                    Automatisch auslosen
-                </div>
-
+            <div class="landing-hero-actions">
+                <a class="landing-cta" href="/Account/Register">Kostenlos loslegen <i class="bi bi-arrow-right"></i></a>
+                <a class="landing-login-link" href="/Account/Login">Ich habe schon ein Konto</a>
             </div>
 
-            <div class="hero-actions">
-
-                <NavLink class="btn btn-light btn-lg"
-                         href="/Account/Login">
-
-                    Login
-
-                </NavLink>
-
-                <NavLink class="btn btn-outline-light btn-lg"
-                         href="/Account/Register">
-
-                    Registrieren
-
-                </NavLink>
-
+            <div class="landing-reassurance">
+                <span><i class="bi bi-check2-circle"></i> Einfach organisiert</span>
+                <span><i class="bi bi-shield-check"></i> Faire Auslosung</span>
             </div>
-
         </div>
 
-    </div>
+        <div class="landing-hero-art">
+            <img src="images/gnomes.png" alt="Wichtel mit Geschenken in einem verschneiten Winterwald" />
+            <div class="landing-art-note"><span>🎁</span><div><strong>Eine Runde voller Vorfreude</strong><small>Mit deinen Lieblingsmenschen</small></div></div>
+        </div>
+    </section>
+
+    <section class="landing-features" aria-labelledby="landing-features-title">
+        <div class="landing-section-heading">
+            <span class="landing-section-eyebrow">WENIGER ORGANISIEREN, MEHR VORFREUDE</span>
+            <h2 id="landing-features-title">Alles für eure Wichtelrunde</h2>
+            <p>Die wichtigsten Dinge an einem Ort – damit eure Runde entspannt starten kann.</p>
+        </div>
+
+        <div class="feature-cards">
+            <a class="landing-feature-card" href="/funktionen#gruppe-erstellen">
+                <div class="landing-feature-icon"><i class="bi bi-people"></i></div>
+                <h3>Gruppe erstellen</h3>
+                <p>Lege eure Runde mit Namen und Budget an.</p>
+                <span class="landing-card-link">Mehr erfahren <i class="bi bi-arrow-right"></i></span>
+            </a>
+            <a class="landing-feature-card" href="/funktionen#einladungslink">
+                <div class="landing-feature-icon"><i class="bi bi-link-45deg"></i></div>
+                <h3>Link teilen</h3>
+                <p>Lade andere ganz einfach mit eurem persönlichen Link ein.</p>
+                <span class="landing-card-link">Mehr erfahren <i class="bi bi-arrow-right"></i></span>
+            </a>
+            <a class="landing-feature-card" href="/funktionen#wunschliste">
+                <div class="landing-feature-icon"><i class="bi bi-stars"></i></div>
+                <h3>Wünsche sammeln</h3>
+                <p>Sammle Geschenkideen und hilfreiche Produktlinks.</p>
+                <span class="landing-card-link">Mehr erfahren <i class="bi bi-arrow-right"></i></span>
+            </a>
+            <a class="landing-feature-card" href="/funktionen#auslosung">
+                <div class="landing-feature-icon"><i class="bi bi-shuffle"></i></div>
+                <h3>Fair auslosen</h3>
+                <p>Erfahre, wie die geheime und faire Zuteilung funktioniert.</p>
+                <span class="landing-card-link">Mehr erfahren <i class="bi bi-arrow-right"></i></span>
+            </a>
+        </div>
+
+        <div class="landing-more-link">
+            <span>Möchtest du wissen, wie alles genau funktioniert?</span>
+            <a href="/funktionen">Alle Funktionen entdecken <i class="bi bi-arrow-right"></i></a>
+        </div>
+    </section>
 }
 else
 {
-
     <div class="dashboard-container">
+
+        <h3 class="mb-4">
+            <i class="bi bi-speedometer2 me-2"></i>
+            Übersicht
+        </h3>
 
         <!-- STATS -->
 
-        <div class="row g-3 mb-4">
+        <div class="row g-3 mb-4 dashboard-stats">
 
             <div class="col-4">
-
-                <div class="stat-card">
-
+                <div class="stat-item">
                     <i class="bi bi-people stat-icon"></i>
-
-                    <div class="stat-number">
-                        @groupCount
-                    </div>
-
-                    <div class="stat-label">
-                        Gruppen
-                    </div>
-
+                    <div class="stat-number">@groupCount</div>
+                    <div class="stat-label">Gruppen</div>
                 </div>
-
             </div>
 
-
             <div class="col-4">
-
-                <div class="stat-card">
-
+                <div class="stat-item">
                     <i class="bi bi-gift stat-icon"></i>
-
-                    <div class="stat-number">
-                        @drawCount
-                    </div>
-
-                    <div class="stat-label">
-                        Auslosungen
-                    </div>
-
+                    <div class="stat-number">@drawCount</div>
+                    <div class="stat-label">Auslosungen</div>
                 </div>
-
             </div>
 
-
             <div class="col-4">
-
-                <div class="stat-card">
-
+                <div class="stat-item">
                     <i class="bi bi-star stat-icon"></i>
-
-                    <div class="stat-number">
-                        @wishCount
-                    </div>
-
-                    <div class="stat-label">
-                        Wünsche
-                    </div>
-
+                    <div class="stat-number">@wishCount</div>
+                    <div class="stat-label">Wünsche</div>
                 </div>
-
             </div>
 
         </div>
-
 
         <!-- ACTIONS -->
 
         <div class="dashboard-grid">
 
             <div class="dashboard-card" @onclick="GoDraw">
-
                 <div class="dash-icon">🎁</div>
-
                 <h5>Mein Wichtel</h5>
-
                 <p>Deine Auslosung ansehen</p>
-
             </div>
-
 
             <div class="dashboard-card" @onclick="GoGroups">
-
                 <div class="dash-icon">👥</div>
-
                 <h5>Gruppen</h5>
-
                 <p>Gruppen verwalten</p>
-
             </div>
-
 
             <div class="dashboard-card" @onclick="GoWishlist">
-
                 <div class="dash-icon">⭐</div>
-
                 <h5>Wunschliste</h5>
-
                 <p>Wünsche bearbeiten</p>
-
             </div>
 
-
             <div class="dashboard-card" @onclick="CreateGroup">
-
                 <div class="dash-icon">➕</div>
-
                 <h5>Neue Gruppe</h5>
-
                 <p>Wichtelrunde starten</p>
-
             </div>
 
         </div>
 
     </div>
-
 }
 
 @code {
@@ -212,21 +164,16 @@ else
         if (!isLoggedIn)
             return;
 
-        using var db = await DbFactory.CreateDbContextAsync();
-
-        groupCount = await db.GroupMembers
-            .CountAsync(x => x.UserId == userId);
-
-        wishCount = await db.Wishes
-            .CountAsync(x => x.UserId == userId);
-
-        drawCount = await db.DrawResults
-            .CountAsync(x => x.GiverUserId == userId);
+        Nav.NavigateTo("/dashboard", replace: true);
+        return;
     }
 
     void GoDraw() => Nav.NavigateTo("/my-draw");
+
     void GoGroups() => Nav.NavigateTo("/groups");
+
     void GoWishlist() => Nav.NavigateTo("/wishlist");
+
     void CreateGroup() => Nav.NavigateTo("/groups/create");
 
 }

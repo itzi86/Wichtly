@@ -1,0 +1,120 @@
+.admin-confirmation-backdrop {
+    position: fixed;
+    z-index: 1100;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 18px;
+    background: rgba(25, 18, 35, .48);
+}
+
+.admin-confirmation-dialog {
+    width: min(100%, 440px);
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 24px;
+    border: 1px solid #eee8f5;
+    border-radius: 20px;
+    background: #fff;
+    box-shadow: 0 24px 70px rgba(24, 16, 36, .25);
+}
+
+.admin-edit-dialog { width: min(100%, 520px); }
+.admin-edit-fields { display: grid; gap: 12px; }
+.admin-edit-fields .form-label { display: grid; gap: 5px; margin: 0; color: #51475d; }
+.admin-edit-address-row { display: grid; grid-template-columns: minmax(110px, .7fr) minmax(0, 1.3fr); gap: 10px; }
+
+.admin-user-groups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    min-width: 130px;
+}
+
+.admin-user-group-chip {
+    display: inline-flex;
+    padding: 3px 8px;
+    border: 1px solid #e6dcf3;
+    border-radius: 999px;
+    background: #f7f2fc;
+    color: #5f2bb3;
+    font-size: .78rem;
+    line-height: 1.35;
+}
+
+.admin-confirmation-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+}
+
+.admin-confirmation-icon {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    background: #f0e8ff;
+    color: #7638d4;
+    font-size: 1.2rem;
+}
+
+.admin-confirmation-icon.danger {
+    background: #fff0ef;
+    color: #c53b36;
+}
+
+.admin-confirmation-dialog h4 {
+    margin: 0 0 8px;
+    color: #24143d;
+    font-weight: 750;
+}
+
+.admin-confirmation-dialog > p {
+    margin-bottom: 20px;
+    color: #71677c;
+    line-height: 1.5;
+}
+
+.admin-confirmation-code {
+    display: grid;
+    place-items: center;
+    margin-bottom: 12px;
+    padding: 12px;
+    border: 1px dashed #cdb8ed;
+    border-radius: 12px;
+    background: #faf7ff;
+    color: #652bc0;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 1.55rem;
+    font-weight: 800;
+    letter-spacing: .3em;
+}
+
+.admin-confirmation-code.danger {
+    border-color: #efb4b1;
+    background: #fff8f7;
+    color: #b8322c;
+}
+
+.admin-confirmation-input {
+    min-height: 46px;
+    text-align: center;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 1.15rem;
+    letter-spacing: .25em;
+}
+
+.admin-confirmation-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 9px;
+    margin-top: 20px;
+}
+
+@media (max-width: 480px) {
+    .admin-confirmation-dialog { padding: 20px; }
+    .admin-confirmation-actions { flex-direction: column-reverse; }
+    .admin-confirmation-actions .btn { width: 100%; }
+}

@@ -1,31 +1,87 @@
-﻿@page "/dashboard"
+@page "/dashboard"
 @using Microsoft.AspNetCore.Authorization
+@using Microsoft.EntityFrameworkCore
+@using WichtelApp.Data
+@using WichtelApp.Services
 @attribute [Authorize]
 
-<h3>Mein Wichtel-Dashboard</h3>
+@inject IDbContextFactory<ApplicationDbContext> DbFactory
+@inject UserContextService UserContext
 
-<p>Willkommen bei deiner Wichtel-App 🎅</p>
+<PageTitle>Meine Übersicht | Wichtly</PageTitle>
 
-<div class="mt-4">
+<div class="overview-page">
+    <section class="overview-welcome">
+        <div class="overview-welcome-copy">
+            <span class="overview-eyebrow"><i class="bi bi-stars"></i> DEINE WICHTLY-ÜBERSICHT</span>
+            <h1>Schön, dass du da bist!</h1>
+            <p>Alles für deine Wichtelrunden – gesammelt an einem Ort.</p>
+            <NavLink class="overview-create-button" href="/groups/create">
+                <i class="bi bi-plus-lg"></i> Neue Gruppe erstellen
+            </NavLink>
+        </div>
+        <div class="overview-welcome-art">
+            <img src="images/gnomes.png" width="250" height="164" loading="lazy" alt="Wichtel mit Geschenken in einem verschneiten Winterwald" />
+        </div>
+    </section>
 
-    <button class="btn btn-primary me-2" @onclick="CreateGroup">
-        Neue Wichtelgruppe
-    </button>
+    <section class="overview-shortcuts" aria-labelledby="overview-shortcuts-title">
+        <div class="overview-section-heading">
+            <div>
+                <span class="overview-eyebrow">SCHNELLZUGRIFF</span>
+                <h2 id="overview-shortcuts-title">Womit möchtest du weitermachen?</h2>
+            </div>
+        </div>
 
-    <button class="btn btn-outline-secondary">
-        Meine Gruppen
-    </button>
+        <div class="overview-shortcut-grid">
+            <NavLink class="overview-shortcut-card" href="/my-draw">
+                <span class="overview-shortcut-icon gift"><i class="bi bi-gift"></i></span>
+                <span class="overview-shortcut-copy"><strong>Mein Wichtel</strong><small>Deine Zuteilungen ansehen</small></span>
+                <i class="bi bi-arrow-up-right overview-shortcut-arrow"></i>
+            </NavLink>
+            <NavLink class="overview-shortcut-card" href="/groups">
+                <span class="overview-shortcut-icon people"><i class="bi bi-people"></i></span>
+                <span class="overview-shortcut-copy"><strong>Gruppen</strong><small>Runden und Einladungen verwalten</small></span>
+                <i class="bi bi-arrow-up-right overview-shortcut-arrow"></i>
+            </NavLink>
+            <NavLink class="overview-shortcut-card" href="/wishlist">
+                <span class="overview-shortcut-icon wishes"><i class="bi bi-stars"></i></span>
+                <span class="overview-shortcut-copy"><strong>Wunschliste</strong><small>Geschenkideen festhalten</small></span>
+                <i class="bi bi-arrow-up-right overview-shortcut-arrow"></i>
+            </NavLink>
+        </div>
+    </section>
 
+    <section class="overview-stats" aria-label="Deine Aktivitäten">
+        <NavLink class="overview-stat-card" href="/groups" aria-label="Meine Gruppen öffnen">
+            <div class="overview-stat-icon purple"><i class="bi bi-people-fill"></i></div>
+            <div><span class="overview-stat-label">Meine Gruppen</span><strong>@groupCount</strong></div>
+        </NavLink>
+        <NavLink class="overview-stat-card" href="/my-draw" aria-label="Meine Zuteilungen öffnen">
+            <div class="overview-stat-icon orange"><i class="bi bi-gift-fill"></i></div>
+            <div><span class="overview-stat-label">Meine Zuteilungen</span><strong>@drawCount</strong></div>
+        </NavLink>
+        <NavLink class="overview-stat-card" href="/wishlist" aria-label="Wunschliste öffnen">
+            <div class="overview-stat-icon pink"><i class="bi bi-stars"></i></div>
+            <div><span class="overview-stat-label">Wünsche gesammelt</span><strong>@wishCount</strong></div>
+        </NavLink>
+    </section>
 </div>
 
 @code {
+    private int groupCount;
+    private int wishCount;
+    private int drawCount;
 
-    [Inject]
-    NavigationManager Navigation { get; set; }
-
-    void CreateGroup()
+    protected override async Task OnInitializedAsync()
     {
-        Navigation.NavigateTo("/groups/create");
-    }
+        var userId = await UserContext.GetUserIdAsync();
+        if (userId is null)
+            return;
 
+        using var db = await DbFactory.CreateDbContextAsync();
+        groupCount = await db.GroupMembers.CountAsync(x => x.UserId == userId);
+        wishCount = await db.Wishes.CountAsync(x => x.UserId == userId);
+        drawCount = await db.DrawResults.CountAsync(x => x.GiverUserId == userId);
+    }
 }

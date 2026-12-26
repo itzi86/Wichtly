@@ -1,0 +1,139 @@
+.admin-overview {
+    width: min(100%, 1120px);
+    margin: 0 auto;
+    padding: 8px 0 36px;
+}
+
+.admin-overview-header {
+    margin-bottom: 24px;
+}
+
+.admin-overview-eyebrow {
+    display: block;
+    margin-bottom: 7px;
+    color: #7638d4;
+    font-size: .72rem;
+    font-weight: 800;
+    letter-spacing: .12em;
+}
+
+.admin-overview-header h1 {
+    margin: 0;
+    color: #24143d;
+    font-size: clamp(1.8rem, 3vw, 2.3rem);
+    font-weight: 750;
+}
+
+.admin-overview-header p {
+    margin: 7px 0 0;
+    color: #71677c;
+}
+
+.admin-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 15px;
+    margin-bottom: 34px;
+}
+
+.admin-stat-card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 100px;
+    padding: 18px;
+    border: 1px solid #eeeaf2;
+    border-radius: 17px;
+    background: #fff;
+    box-shadow: 0 5px 18px rgba(49, 31, 72, .035);
+}
+
+.admin-stat-icon,
+.admin-management-icon,
+.admin-activity-avatar {
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+    font-size: 1.2rem;
+}
+
+.admin-stat-icon.users { background: #f0e8ff; color: #7638d4; }
+.admin-stat-icon.groups { background: #e8f4ff; color: #2874bd; }
+.admin-stat-icon.draws { background: #fff0e3; color: #d97706; }
+
+.admin-stat-card div { display: grid; gap: 3px; }
+.admin-stat-card div span { color: #766d80; font-size: .86rem; }
+.admin-stat-card strong { color: #24143d; font-size: 1.55rem; line-height: 1; }
+
+.admin-section-heading { margin-bottom: 13px; }
+.admin-section-heading .admin-overview-eyebrow { margin-bottom: 4px; }
+.admin-section-heading h2 { margin: 0; color: #2b1d3e; font-size: 1.3rem; font-weight: 730; }
+
+.admin-management { margin-bottom: 34px; }
+.admin-management-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
+
+.admin-management-card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+    padding: 19px;
+    border: 1px solid #eeeaf2;
+    border-radius: 17px;
+    background: #fff;
+    color: inherit;
+    text-decoration: none;
+    transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+
+.admin-management-card:hover,
+.admin-management-card:focus-visible {
+    transform: translateY(-2px);
+    border-color: #d8c4f6;
+    box-shadow: 0 9px 22px rgba(49, 31, 72, .08);
+    color: inherit;
+}
+
+.admin-management-card:focus-visible { outline: 2px solid #7638d4; outline-offset: 3px; }
+.admin-management-icon { background: #f0e8ff; color: #7638d4; }
+.admin-management-copy { display: grid; min-width: 0; gap: 4px; }
+.admin-management-copy strong { color: #2b1d3e; }
+.admin-management-copy small { color: #796f82; line-height: 1.4; }
+.admin-management-arrow { margin-left: auto; color: #9b8da9; }
+
+.admin-activity-list {
+    overflow: hidden;
+    border: 1px solid #eeeaf2;
+    border-radius: 16px;
+    background: #fff;
+}
+
+.admin-activity-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 16px;
+}
+
+.admin-activity-row + .admin-activity-row { border-top: 1px solid #f0edf3; }
+.admin-activity-avatar { width: 38px; height: 38px; border-radius: 12px; background: #f5f0fb; color: #7638d4; font-size: 1rem; }
+.admin-activity-user { display: grid; min-width: 0; gap: 2px; }
+.admin-activity-user strong { color: #342d42; font-size: .92rem; }
+.admin-activity-user small { overflow: hidden; color: #81788a; text-overflow: ellipsis; white-space: nowrap; }
+.admin-activity-row time { margin-left: auto; color: #81788a; font-size: .85rem; white-space: nowrap; }
+.admin-empty-state,.admin-loading { padding: 18px; border: 1px solid #eeeaf2; border-radius: 15px; color: #766d80; background: #fff; }
+
+@media (max-width: 720px) {
+    .admin-stats { grid-template-columns: 1fr; gap: 10px; }
+    .admin-stat-card { min-height: 80px; }
+    .admin-management-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 480px) {
+    .admin-overview { padding-top: 0; }
+    .admin-activity-row { gap: 9px; padding: 12px; }
+    .admin-activity-row time { font-size: .75rem; }
+}

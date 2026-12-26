@@ -1,17 +1,22 @@
-﻿@inherits LayoutComponentBase
+@inherits LayoutComponentBase
 @layout AccountLayout
 
-<h1>Manage your account</h1>
+<div class="account-settings-page">
+    <header class="account-settings-header">
+        <span class="account-settings-gift" aria-hidden="true">🎁</span>
+        <div class="account-settings-header-copy">
+            <span class="account-settings-eyebrow">DEIN WICHTLY-KONTO</span>
+            <h1>Alles für deine Wichtelrunde</h1>
+            <p>Hier pflegst du die Angaben, die deine Wichtelrunde persönlicher machen.</p>
+        </div>
+    </header>
 
-<div>
-    <h2>Change your account settings</h2>
-    <hr />
-    <div class="row">
-        <div class="col-md-3">
+    <div class="account-settings-layout">
+        <aside class="account-settings-nav" aria-label="Kontoeinstellungen">
             <ManageNavMenu />
-        </div>
-        <div class="col-md-9">
+        </aside>
+        <main class="account-settings-content">
             @Body
-        </div>
+        </main>
     </div>
 </div>

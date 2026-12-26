@@ -2,7 +2,7 @@
 @rendermode InteractiveServer
 
 @using WichtelApp.Data
-@using Microsoft.AspNetCore.Identity
+@using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.EntityFrameworkCore
 @using WichtelApp.Services
 
@@ -10,115 +10,183 @@
 @inject NavigationManager Nav
 @inject UserContextService UserContext
 @inject IJSRuntime JS
+@inject AuthenticationStateProvider AuthStateProvider
+@inject DrawService DrawService
 
-<h3 class="mb-4">
-    <i class="bi bi-people-fill me-2"></i>
-    Meine Gruppen
-</h3>
-
-<button class="btn btn-primary mb-4"
-        @onclick="CreateGroup">
-
-    <i class="bi bi-plus-circle"></i>
-    Neue Gruppe
-
-</button>
-
-<div class="row">
+<div class="groups-page">
+    <header class="groups-hero">
+        <div class="groups-hero-copy">
+            <span class="groups-eyebrow"><i class="bi bi-stars"></i> DEINE WICHTELRUNDE</span>
+            <h1>Meine Gruppen</h1>
+            <p>Hier findest du deine Runden, Einladungen und Auslosungen.</p>
+        </div>
+        <button class="groups-create-button" @onclick="CreateGroup">
+            <i class="bi bi-plus-lg"></i> Neue Gruppe erstellen
+        </button>
+    </header>
 
     @if (!groups.Any())
     {
-        <div class="alert alert-info">
-
-            <i class="bi bi-info-circle me-2"></i>
-
-            Du bist noch in keiner Gruppe.
-
-            <br /><br />
-
-            <button class="btn btn-primary"
-                    @onclick="CreateGroup">
-
-                Erste Gruppe erstellen
-
-            </button>
-
-        </div>
+        <section class="groups-empty-state">
+            <span class="groups-empty-icon"><i class="bi bi-people"></i></span>
+            <h2>Deine erste Wichtelrunde wartet</h2>
+            <p>Erstelle eine Gruppe und lade deine Lieblingsmenschen mit einem Link ein.</p>
+            <button class="groups-create-button" @onclick="CreateGroup"><i class="bi bi-plus-lg"></i> Erste Gruppe erstellen</button>
+        </section>
     }
-
-    @foreach (var g in groups)
+    else
     {
-        <div class="col-md-4 mb-4">
-
-            <div class="card shadow-sm h-100">
-
-                <div class="card-body">
-
-                    <h5 class="card-title">
-
-                        <i class="bi bi-people-fill me-2"></i>
-                        @g.Name
-
-                    </h5>
-
-                    <p class="text-muted small">
-
-                        <i class="bi bi-person"></i>
-                        @g.Members.Count Mitglieder
-
-                        <br />
-
-                        @if (g.Budget != null)
+        <section class="groups-grid" aria-label="Deine Gruppen">
+            @foreach (var g in PagedGroups)
+            {
+                <article class="group-card" @key="g.GroupId">
+                    <div class="group-card-heading">
+                        <span class="group-card-icon"><i class="bi bi-people-fill"></i></span>
+                        <h2>@g.Name</h2>
+                        @if (g.CreatedByUserId == currentUserId)
                         {
-                            <span>
-                                <i class="bi bi-cash"></i>
-                                Budget: @g.Budget €
-                            </span>
+                            <button type="button" class="group-card-delete" aria-label="Gruppe löschen" title="Gruppe löschen" disabled="@(deletingGroupId == g.GroupId)" @onclick="() => DeleteGroup(g.GroupId)">
+                                @if (deletingGroupId == g.GroupId)
+                                {
+                                    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                                }
+                                else
+                                {
+                                    <i class="bi bi-trash" aria-hidden="true"></i>
+                                }
+                            </button>
                         }
-
-                    </p>
-
-                    <hr />
-
-                    <div class="d-flex gap-2">
-
-                        <button class="btn btn-outline-primary btn-sm"
-                                @onclick="() => OpenGroup(g.GroupId)">
-
-                            <i class="bi bi-box-arrow-in-right"></i>
-                            Öffnen
-
-                        </button>
-
-                        <button class="btn btn-outline-secondary btn-sm"
-                                @onclick="() => CopyInvite(g.InviteCode)">
-
-                            <i class="bi bi-link-45deg"></i>
-                            Einladung
-
-                        </button>
-
                     </div>
 
-                </div>
+                    <div class="group-card-details">
+                        <span><i class="bi bi-person"></i> @g.Members.Count Mitglieder</span>
+                        @if (g.Budget != null)
+                        {
+                            <span><i class="bi bi-wallet2"></i> Budget @g.Budget €</span>
+                        }
+                        @if (g.EndDate.HasValue)
+                        {
+                            <span><i class="bi bi-calendar-event"></i> @g.EndDate.Value.ToString("dd.MM.yyyy")</span>
+                        }
+                        else
+                        {
+                            <span class="group-card-date-missing"><i class="bi bi-exclamation-circle"></i> Datum fehlt</span>
+                        }
+                    </div>
 
-            </div>
+                    <div class="group-card-actions">
+                        <button class="group-action-open" @onclick="() => OpenGroup(g.GroupId)">
+                            <i class="bi bi-box-arrow-in-right"></i> Öffnen
+                        </button>
+                        <button class="group-action-invite" @onclick="() => CopyInvite(g.InviteCode)">
+                            <i class="bi bi-link-45deg"></i> Einladen
+                        </button>
+                        @if (isAdmin || g.CreatedByUserId == currentUserId)
+                        {
+                            <button class="group-action-draw" @onclick="() => DrawGroup(g.GroupId)">
+                                <i class="bi bi-shuffle"></i> Neu ziehen
+                            </button>
+                        }
+                    </div>
+                </article>
+            }
+        </section>
 
-        </div>
+        @if (PageCount > 1)
+        {
+            <nav class="groups-pagination" aria-label="Seitennavigation für Gruppen">
+                <button type="button" class="groups-page-button" disabled="@(currentPage == 1)" @onclick="PreviousPage">
+                    <i class="bi bi-chevron-left"></i> Zurück
+                </button>
+                <span class="groups-page-status">
+                    @PageStart–@PageEnd von @groups.Count Gruppen
+                </span>
+                <button type="button" class="groups-page-button" disabled="@(currentPage >= PageCount)" @onclick="NextPage">
+                    Weiter <i class="bi bi-chevron-right"></i>
+                </button>
+            </nav>
+        }
     }
-
 </div>
 
 @code {
 
     private List<Group> groups = new();
+    private string? currentUserId;
+    private bool isAdmin;
+    private int? deletingGroupId;
+    private const int PageSize = 10;
+    private int currentPage = 1;
+
+    private int PageCount => Math.Max(1, (groups.Count + PageSize - 1) / PageSize);
+    private int PageStart => groups.Count == 0 ? 0 : (currentPage - 1) * PageSize + 1;
+    private int PageEnd => Math.Min(currentPage * PageSize, groups.Count);
+    private IEnumerable<Group> PagedGroups => groups.Skip((currentPage - 1) * PageSize).Take(PageSize);
+
+    private void PreviousPage()
+    {
+        if (currentPage > 1)
+            currentPage--;
+    }
+
+    private void NextPage()
+    {
+        if (currentPage < PageCount)
+            currentPage++;
+    }
+
+    private async Task DeleteGroup(int groupId)
+    {
+        var group = groups.FirstOrDefault(item => item.GroupId == groupId);
+        if (group is null || string.IsNullOrWhiteSpace(currentUserId) || group.CreatedByUserId != currentUserId || deletingGroupId.HasValue)
+            return;
+
+        var confirmed = await JS.InvokeAsync<bool>("confirm",
+            $"Gruppe „{group.Name}“ wirklich löschen? Mitglieder, Wünsche, Auslosungen und Einladungslink dieser Gruppe werden entfernt.");
+        if (!confirmed)
+            return;
+
+        deletingGroupId = groupId;
+        try
+        {
+            using var db = await DbFactory.CreateDbContextAsync();
+            var groupToDelete = await db.Groups.FirstOrDefaultAsync(item => item.GroupId == groupId);
+            if (groupToDelete is null || groupToDelete.CreatedByUserId != currentUserId)
+                return;
+
+            var members = await db.GroupMembers.Where(item => item.GroupId == groupId).ToListAsync();
+            var draws = await db.DrawResults.Where(item => item.GroupId == groupId).ToListAsync();
+            var wishes = await db.Wishes.Where(item => item.GroupId == groupId).ToListAsync();
+
+            db.GroupMembers.RemoveRange(members);
+            db.DrawResults.RemoveRange(draws);
+            db.Wishes.RemoveRange(wishes);
+            db.Groups.Remove(groupToDelete);
+            await db.SaveChangesAsync();
+
+            groups.RemoveAll(item => item.GroupId == groupId);
+            currentPage = Math.Min(currentPage, PageCount);
+        }
+        catch (Exception)
+        {
+            await JS.InvokeVoidAsync("alert", "Die Gruppe konnte nicht gelöscht werden. Bitte versuche es erneut.");
+        }
+        finally
+        {
+            deletingGroupId = null;
+        }
+    }
 
     protected override async Task OnInitializedAsync()
     {
         var userId = await UserContext.GetUserIdAsync();
+        currentUserId = userId;
 
         if (userId == null)
             return;
+
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        isAdmin = authState.User.IsInRole("Admin");
 
         using var db = await DbFactory.CreateDbContextAsync();
 
@@ -144,6 +212,42 @@
 
         await JS.InvokeVoidAsync("navigator.clipboard.writeText", link);
         await JS.InvokeVoidAsync("alert", "Einladungslink kopiert!");
+    }
+
+    async Task DrawGroup(int groupId)
+    {
+        using var db = await DbFactory.CreateDbContextAsync();
+
+        var group = await db.Groups
+            .FirstOrDefaultAsync(g => g.GroupId == groupId);
+
+        if (group == null || (!isAdmin && group.CreatedByUserId != currentUserId))
+            return;
+
+        var memberCount = await db.GroupMembers
+            .CountAsync(m => m.GroupId == groupId);
+
+        if (memberCount < 2)
+        {
+            await JS.InvokeVoidAsync("alert", "Mindestens zwei Mitglieder sind für die Auslosung erforderlich.");
+            return;
+        }
+
+        var hasDraw = await db.DrawResults
+            .AnyAsync(d => d.GroupId == groupId);
+
+        if (hasDraw)
+        {
+            var confirmed = await JS.InvokeAsync<bool>(
+                "confirm",
+                "Es existiert bereits eine Auslosung. Wirklich neu ziehen?");
+
+            if (!confirmed)
+                return;
+        }
+
+        await DrawService.DrawGroupAsync(groupId);
+        await JS.InvokeVoidAsync("alert", "Die Auslosung wurde erstellt.");
     }
 
 }

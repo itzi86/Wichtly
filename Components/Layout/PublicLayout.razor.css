@@ -1,0 +1,112 @@
+.public-layout {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: #f8fafc;
+}
+
+.public-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 35px;
+    background: white;
+    border-bottom: 1px solid #eee;
+}
+
+.public-brand {
+    color: #7c3aed;
+    font-size: 1.6rem;
+    font-weight: 800;
+    text-decoration: none;
+}
+
+.public-navigation {
+    display: flex;
+    gap: 12px;
+}
+
+.public-mobile-menu {
+    display: none;
+    position: relative;
+}
+
+.public-mobile-menu summary {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    color: #7136c8;
+    list-style: none;
+    cursor: pointer;
+    border: 1px solid #e8def5;
+    border-radius: 12px;
+    background: #fff;
+}
+
+.public-mobile-menu summary::-webkit-details-marker { display: none; }
+.public-mobile-menu summary i { font-size: 1.65rem; line-height: 1; }
+
+.public-mobile-menu-panel {
+    position: absolute;
+    top: calc(100% + 9px);
+    right: 0;
+    z-index: 20;
+    display: grid;
+    gap: 4px;
+    min-width: 190px;
+    padding: 8px;
+    background: #fff;
+    border: 1px solid #eee8f5;
+    border-radius: 14px;
+    box-shadow: 0 12px 30px rgba(39, 31, 52, .14);
+}
+
+.public-mobile-menu-panel a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 12px;
+    color: #332b42;
+    font-weight: 650;
+    text-decoration: none;
+    border-radius: 9px;
+}
+
+.public-mobile-menu-panel a:hover,
+.public-mobile-menu-panel a:focus-visible {
+    color: #5f2bb3;
+    background: #f5f0fb;
+}
+
+.public-content {
+    flex: 1;
+    width: 100%;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 30px;
+}
+
+.public-footer {
+    padding: 20px;
+    text-align: center;
+    color: #9ca3af;
+    font-size: 0.85rem;
+    border-top: 1px solid #eee;
+}
+
+@media (max-width: 768px) {
+    .public-header {
+        padding: 14px 18px;
+    }
+
+    .public-content {
+        padding: 20px 15px;
+    }
+}
+
+@media (max-width: 600px) {
+    .public-navigation { display: none; }
+    .public-mobile-menu { display: block; }
+    .public-brand { font-size: 1.4rem; }
+}

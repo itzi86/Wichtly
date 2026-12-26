@@ -51,6 +51,23 @@
                     </div>
                 }
 
+                <div class="group-end-date-row">
+                    @if (group.EndDate.HasValue)
+                    {
+                        <span class="group-end-date-value"><i class="bi bi-calendar-event"></i> Wichtelrunde am @group.EndDate.Value.ToString("dd.MM.yyyy")</span>
+                    }
+                    else
+                    {
+                        <span class="group-end-date-missing"><i class="bi bi-exclamation-circle"></i> Datum der Wichtelrunde fehlt</span>
+                    }
+                    @if (isCreator || isAdmin)
+                    {
+                        <button type="button" class="group-end-date-edit" @onclick="OpenEditEndDate">
+                            <i class="bi bi-pencil"></i> @(group.EndDate.HasValue ? "Datum ändern" : "Datum festlegen")
+                        </button>
+                    }
+                </div>
+
                 <div class="mt-3 d-flex align-items-center gap-2">
 
                     <button class="btn btn-outline-secondary btn-sm"
@@ -64,6 +81,21 @@
                     <span class="text-muted small">
                         Code: @group.InviteCode
                     </span>
+
+                    @if (isCreator)
+                    {
+                        <button type="button" class="btn btn-outline-danger btn-sm ms-auto" disabled="@deletingGroup" @onclick="DeleteGroup">
+                            @if (deletingGroup)
+                            {
+                                <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                            }
+                            else
+                            {
+                                <i class="bi bi-trash me-1"></i>
+                            }
+                            Gruppe löschen
+                        </button>
+                    }
 
                 </div>
 
@@ -90,7 +122,7 @@
 
                 <ul class="list-group">
 
-                    @foreach (var m in members)
+                    @foreach (var m in PagedMembers)
                     {
                         <li class="list-group-item">
 
@@ -137,6 +169,8 @@
                                     @if (m.UserId == currentUserId || isCreator || isAdmin)
                                     {
                                         <button class="btn btn-sm btn-outline-primary"
+                                                aria-label="Mitgliedsdaten bearbeiten"
+                                                title="Mitgliedsdaten bearbeiten"
                                                 @onclick="() => EditMember(m)">
                                             <i class="bi bi-pencil"></i>
                                         </button>
@@ -159,6 +193,19 @@
 
                 </ul>
 
+                @if (members.Any())
+                {
+                    <nav class="group-members-pagination" aria-label="Seitennavigation für Gruppenmitglieder">
+                        <button type="button" class="group-members-page-button" disabled="@(currentMemberPage == 1)" @onclick="PreviousMemberPage">
+                            <i class="bi bi-chevron-left"></i> Zurück
+                        </button>
+                        <span class="group-members-page-status">Mitglieder @MemberPageStart–@MemberPageEnd von @members.Count</span>
+                        <button type="button" class="group-members-page-button" disabled="@(currentMemberPage >= MemberPageCount)" @onclick="NextMemberPage">
+                            Weiter <i class="bi bi-chevron-right"></i>
+                        </button>
+                    </nav>
+                }
+
             </div>
         </div>
 
@@ -179,16 +226,6 @@
                             @onclick="DrawLots">
 
                         🎲 Neu ziehen
-                    </button>
-                }
-
-                @if (isAdmin && !isMember)
-                {
-                    <button class="btn btn-outline-primary mb-3"
-                            @onclick="JoinGroup">
-
-                        Selbst zur Gruppe hinzufügen
-
                     </button>
                 }
 
@@ -316,52 +353,79 @@
             </div>
         </div>
 
-
-        <!-- ADD MEMBER -->
-        @if (isCreator || isAdmin)
-        {
-
-            <div class="card shadow-sm">
-                <div class="card-body">
-
-                    <h6 class="text-muted mb-3">
-                        <i class="bi bi-person-plus me-2"></i>
-                        Mitglied hinzufügen
-                    </h6>
-
-                    <div class="d-flex gap-2">
-
-                        <select class="form-select"
-                                @bind="selectedUserId">
-
-                            <option value="">User auswählen</option>
-
-                            @foreach (var u in availableUsers)
-                            {
-                                <option value="@u.Id">
-                                    @u.Email
-                                </option>
-                            }
-
-                        </select>
-
-                        <button class="btn btn-success"
-                                @onclick="AddMember">
-
-                            Hinzufügen
-
-                        </button>
-
-                    </div>
-
-                </div>
-            </div>
-
-        }
-
     }
 
 </div>
+
+@if (showEditMember)
+{
+    <div class="group-edit-backdrop">
+        <section class="group-edit-dialog" role="dialog" aria-modal="true" aria-labelledby="group-edit-title">
+            <div class="group-edit-dialog-heading">
+                <span class="group-edit-dialog-icon"><i class="bi bi-person-lines-fill"></i></span>
+                <button type="button" class="btn-close" aria-label="Schließen" @onclick="CancelEditMember"></button>
+            </div>
+            <h2 id="group-edit-title">Mitgliedsdaten bearbeiten</h2>
+            <p>Diese Angaben werden in dieser Wichtelgruppe angezeigt.</p>
+
+            <div class="group-edit-fields">
+                <label class="form-label">Name<input class="form-control" @bind="editRealName" /></label>
+                <label class="form-label">Straße und Hausnummer<input class="form-control" @bind="editStreet" /></label>
+                <div class="group-edit-address-row">
+                    <label class="form-label">Postleitzahl<input class="form-control" @bind="editPostalCode" /></label>
+                    <label class="form-label">Ort<input class="form-control" @bind="editCity" /></label>
+                </div>
+                <label class="form-label">Land<input class="form-control" @bind="editCountry" /></label>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(editError))
+            {
+                <div class="alert alert-danger mt-3 mb-0" role="alert">@editError</div>
+            }
+
+            <div class="group-edit-actions">
+                <button type="button" class="btn btn-outline-secondary" @onclick="CancelEditMember">Abbrechen</button>
+                <button type="button" class="btn btn-primary" disabled="@savingMember" @onclick="SaveMemberDetails">
+                    @if (savingMember)
+                    {
+                        <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                    }
+                    Änderungen speichern
+                </button>
+            </div>
+        </section>
+    </div>
+}
+
+@if (showEditEndDate)
+{
+    <div class="group-edit-backdrop">
+        <section class="group-edit-dialog group-end-date-dialog" role="dialog" aria-modal="true" aria-labelledby="group-end-date-title">
+            <div class="group-edit-dialog-heading">
+                <span class="group-edit-dialog-icon"><i class="bi bi-calendar-event"></i></span>
+                <button type="button" class="btn-close" aria-label="Schließen" @onclick="CancelEditEndDate"></button>
+            </div>
+            <h2 id="group-end-date-title">Datum der Wichtelrunde</h2>
+            <p>Lege fest, an welchem Tag eure Wichtelrunde stattfindet.</p>
+            <label class="form-label" for="group-end-date-edit-input">Datum</label>
+            <InputDate id="group-end-date-edit-input" Type="InputDateType.Date" class="form-control" @bind-Value="editEndDate" />
+            @if (!string.IsNullOrWhiteSpace(endDateError))
+            {
+                <div class="alert alert-danger mt-3 mb-0" role="alert">@endDateError</div>
+            }
+            <div class="group-edit-actions">
+                <button type="button" class="btn btn-outline-secondary" @onclick="CancelEditEndDate">Abbrechen</button>
+                <button type="button" class="btn btn-primary" disabled="@savingEndDate" @onclick="SaveGroupEndDate">
+                    @if (savingEndDate)
+                    {
+                        <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                    }
+                    Datum speichern
+                </button>
+            </div>
+        </section>
+    </div>
+}
 
 @code {
 
@@ -375,14 +439,45 @@
 
     private Group? group;
     private List<GroupMember> members = new();
-    private List<ApplicationUser> availableUsers = new();
     private List<DrawResult> drawResults = new();
 
-    private string? selectedUserId;
     string? currentUserId;
 
     bool showMySecret = false;
     bool showDrawResults = false;
+    private bool showEditMember;
+    private bool savingMember;
+    private string? editingMemberUserId;
+    private string editRealName = "";
+    private string editStreet = "";
+    private string editPostalCode = "";
+    private string editCity = "";
+    private string editCountry = "";
+    private string? editError;
+    private bool showEditEndDate;
+    private bool savingEndDate;
+    private DateOnly? editEndDate;
+    private string? endDateError;
+    private bool deletingGroup;
+    private const int MembersPerPage = 10;
+    private int currentMemberPage = 1;
+
+    private int MemberPageCount => Math.Max(1, (members.Count + MembersPerPage - 1) / MembersPerPage);
+    private int MemberPageStart => members.Count == 0 ? 0 : (currentMemberPage - 1) * MembersPerPage + 1;
+    private int MemberPageEnd => Math.Min(currentMemberPage * MembersPerPage, members.Count);
+    private IEnumerable<GroupMember> PagedMembers => members.Skip((currentMemberPage - 1) * MembersPerPage).Take(MembersPerPage);
+
+    private void PreviousMemberPage()
+    {
+        if (currentMemberPage > 1)
+            currentMemberPage--;
+    }
+
+    private void NextMemberPage()
+    {
+        if (currentMemberPage < MemberPageCount)
+            currentMemberPage++;
+    }
 
     protected override async Task OnInitializedAsync()
 {
@@ -445,7 +540,6 @@
             .Include(d => d.ReceiverUser)
             .ToListAsync();
 
-    await LoadAvailableUsers();
 }
 
     string DisplayName(ApplicationUser? user, GroupMember? member = null)
@@ -463,84 +557,6 @@
 
         return user?.Email ?? "Unbekannt";
     }
-
-    async Task LoadAvailableUsers()
-{
-    using var db = await DbFactory.CreateDbContextAsync();
-
-    var memberIds = members
-        .Select(m => m.UserId)
-        .ToList();
-
-    availableUsers = await db.Users
-        .Where(u => !memberIds.Contains(u.Id))
-        .ToListAsync();
-}
-
-    async Task AddMember()
-    {
-        if (string.IsNullOrWhiteSpace(selectedUserId))
-            return;
-
-        using var db = await DbFactory.CreateDbContextAsync();
-
-        var exists =
-            await db.GroupMembers.AnyAsync(m =>
-                m.GroupId == GroupId &&
-                m.UserId == selectedUserId);
-
-        if (exists)
-            return;
-
-        db.GroupMembers.Add(new GroupMember
-        {
-            GroupId = GroupId,
-            UserId = selectedUserId
-        });
-
-        await db.SaveChangesAsync();
-
-        members =
-            await db.GroupMembers
-                .Where(m => m.GroupId == GroupId)
-                .Include(m => m.User)
-                .ToListAsync();
-
-        await LoadAvailableUsers();
-
-        selectedUserId = null;
-    }
-
-    async Task JoinGroup()
-{
-    if (currentUserId == null)
-        return;
-
-    using var db = await DbFactory.CreateDbContextAsync();
-
-    var exists = await db.GroupMembers
-        .AnyAsync(m => m.GroupId == GroupId && m.UserId == currentUserId);
-
-    if (exists)
-        return;
-
-    db.GroupMembers.Add(new GroupMember
-    {
-        GroupId = GroupId,
-        UserId = currentUserId
-    });
-
-    await db.SaveChangesAsync();
-
-    members = await db.GroupMembers
-        .Where(m => m.GroupId == GroupId)
-        .Include(m => m.User)
-        .ToListAsync();
-
-    isMember = true;
-
-    await LoadAvailableUsers();
-}
 
     async Task RemoveMember(string userId)
     {
@@ -573,7 +589,8 @@
                 .Include(m => m.User)
                 .ToListAsync();
 
-        await LoadAvailableUsers();
+        currentMemberPage = Math.Min(currentMemberPage, MemberPageCount);
+
     }
 
     bool HasAddress(GroupMember m)
@@ -608,6 +625,168 @@
 
     void EditMember(GroupMember m)
     {
+        editingMemberUserId = m.UserId;
+        editRealName = m.RealName ?? DisplayName(m.User, m);
+        editStreet = m.Street ?? "";
+        editPostalCode = m.PostalCode ?? "";
+        editCity = m.City ?? "";
+        editCountry = m.Country ?? "";
+        editError = null;
+        showEditMember = true;
+    }
+
+    private void CancelEditMember()
+    {
+        showEditMember = false;
+        editingMemberUserId = null;
+        editError = null;
+    }
+
+    private async Task SaveMemberDetails()
+    {
+        if (string.IsNullOrWhiteSpace(editingMemberUserId) || savingMember)
+            return;
+
+        if (!isAdmin && !isCreator && editingMemberUserId != currentUserId)
+        {
+            editError = "Du darfst die Angaben dieses Mitglieds nicht bearbeiten.";
+            return;
+        }
+
+        savingMember = true;
+        editError = null;
+        try
+        {
+            using var db = await DbFactory.CreateDbContextAsync();
+            var member = await db.GroupMembers.FirstOrDefaultAsync(item =>
+                item.GroupId == GroupId && item.UserId == editingMemberUserId);
+
+            if (member is null)
+            {
+                editError = "Dieses Mitglied wurde in der Gruppe nicht gefunden.";
+                return;
+            }
+
+            member.RealName = Clean(editRealName);
+            member.Street = Clean(editStreet);
+            member.PostalCode = Clean(editPostalCode);
+            member.City = Clean(editCity);
+            member.Country = Clean(editCountry);
+
+            await db.SaveChangesAsync();
+
+            var displayedMember = members.FirstOrDefault(item => item.UserId == editingMemberUserId);
+            if (displayedMember is not null)
+            {
+                displayedMember.RealName = member.RealName;
+                displayedMember.Street = member.Street;
+                displayedMember.PostalCode = member.PostalCode;
+                displayedMember.City = member.City;
+                displayedMember.Country = member.Country;
+            }
+
+            CancelEditMember();
+        }
+        catch (Exception)
+        {
+            editError = "Die Angaben konnten nicht gespeichert werden. Bitte versuche es erneut.";
+        }
+        finally
+        {
+            savingMember = false;
+        }
+    }
+
+    private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private void OpenEditEndDate()
+    {
+        if (group is null || (!isCreator && !isAdmin))
+            return;
+
+        editEndDate = group.EndDate;
+        endDateError = null;
+        showEditEndDate = true;
+    }
+
+    private void CancelEditEndDate()
+    {
+        showEditEndDate = false;
+        endDateError = null;
+    }
+
+    private async Task SaveGroupEndDate()
+    {
+        if (group is null || (!isCreator && !isAdmin) || savingEndDate)
+            return;
+
+        if (!editEndDate.HasValue)
+        {
+            endDateError = "Bitte wähle das Datum der Wichtelrunde aus.";
+            return;
+        }
+
+        savingEndDate = true;
+        endDateError = null;
+        try
+        {
+            using var db = await DbFactory.CreateDbContextAsync();
+            var groupToUpdate = await db.Groups.FirstOrDefaultAsync(item => item.GroupId == GroupId);
+            if (groupToUpdate is null)
+            {
+                endDateError = "Die Gruppe wurde nicht gefunden.";
+                return;
+            }
+
+            groupToUpdate.EndDate = editEndDate;
+            await db.SaveChangesAsync();
+            group.EndDate = editEndDate;
+            CancelEditEndDate();
+        }
+        catch (Exception)
+        {
+            endDateError = "Das Datum konnte nicht gespeichert werden. Bitte versuche es erneut.";
+        }
+        finally
+        {
+            savingEndDate = false;
+        }
+    }
+
+    private async Task DeleteGroup()
+    {
+        if (group is null || currentUserId is null || group.CreatedByUserId != currentUserId || deletingGroup)
+            return;
+
+        var confirmed = await JS.InvokeAsync<bool>("confirm",
+            $"Gruppe „{group.Name}“ wirklich löschen? Mitglieder, Wünsche, Auslosungen und Einladungslink dieser Gruppe werden entfernt.");
+        if (!confirmed)
+            return;
+
+        deletingGroup = true;
+        try
+        {
+            using var db = await DbFactory.CreateDbContextAsync();
+            var groupToDelete = await db.Groups.FirstOrDefaultAsync(item => item.GroupId == GroupId);
+            if (groupToDelete is null || groupToDelete.CreatedByUserId != currentUserId)
+                return;
+
+            var membersToDelete = await db.GroupMembers.Where(item => item.GroupId == GroupId).ToListAsync();
+            var drawsToDelete = await db.DrawResults.Where(item => item.GroupId == GroupId).ToListAsync();
+            var wishesToDelete = await db.Wishes.Where(item => item.GroupId == GroupId).ToListAsync();
+
+            db.GroupMembers.RemoveRange(membersToDelete);
+            db.DrawResults.RemoveRange(drawsToDelete);
+            db.Wishes.RemoveRange(wishesToDelete);
+            db.Groups.Remove(groupToDelete);
+            await db.SaveChangesAsync();
+        }
+        finally
+        {
+            deletingGroup = false;
+        }
+
+        Nav.NavigateTo("/groups");
     }
 
     async Task DrawLots()

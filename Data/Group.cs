@@ -5,6 +5,7 @@ namespace WichtelApp.Data
     public class Group
     {
         public int GroupId { get; set; }
+        public DateOnly? EndDate { get; set; }
         public string Name { get; set; }
         public decimal? Budget { get; set; }
 
@@ -13,6 +14,7 @@ namespace WichtelApp.Data
 
         public ICollection<GroupMember> Members { get; set; }
         public ICollection<DrawResult> DrawResults { get; set; }
+        public ICollection<Wish> Wishes { get; set; } = new List<Wish>();
         public string InviteCode { get; set; }
     }
 }

@@ -6,7 +6,10 @@
 
 main {
     flex: 1;
+    min-width: 0;
 }
+
+article.content { min-width: 0; }
 
 .sidebar {
     background-image: linear-gradient(180deg, rgb(5, 39, 103) 0%, #3a0647 70%);
@@ -19,6 +22,52 @@ main {
     height: 3.5rem;
     display: flex;
     align-items: center;
+}
+
+.account-menu { position: relative; }
+
+.account-menu-toggle {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 8px 10px;
+    color: #242033;
+    list-style: none;
+    cursor: pointer;
+    border-radius: 10px;
+}
+
+.account-menu-toggle::-webkit-details-marker { display: none; }
+.account-menu-toggle:hover, .account-menu[open] .account-menu-toggle { background: #eee8f5; }
+.account-menu-chevron { transition: transform .18s ease; }
+.account-menu[open] .account-menu-chevron { transform: rotate(180deg); }
+
+.account-menu-panel {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 20;
+    display: grid;
+    gap: 3px;
+    min-width: 205px;
+    padding: 8px;
+    background: #fff;
+    border: 1px solid #e8e4ed;
+    border-radius: 13px;
+    box-shadow: 0 12px 30px rgba(31, 25, 42, .16);
+}
+
+.account-menu-panel .dropdown-item {
+    padding: 10px 11px;
+    color: #342d42;
+    border-radius: 8px;
+}
+
+.account-menu-panel .dropdown-item:hover,
+.account-menu-panel .dropdown-item:focus-visible,
+.account-menu-panel .dropdown-item.active {
+    color: #5f2bb3;
+    background: #f3eef9;
 }
 
     .top-row ::deep a, .top-row ::deep .btn-link {

@@ -1,4 +1,5 @@
 ﻿@page "/Account/Login"
+@layout Layout.PublicLayout
 
 @using System.ComponentModel.DataAnnotations
 @using Microsoft.AspNetCore.Authentication
@@ -14,100 +15,58 @@
 @inject NavigationManager NavigationManager
 @inject IdentityRedirectManager RedirectManager
 
+<PageTitle>Login</PageTitle>
+
 <div class="auth-container">
-
     <div class="auth-card">
-
         <div class="text-center mb-4">
-
-            <h1 class="wichtly-logo">
-                🎁 Wichtly
-            </h1>
-
-            <p class="text-muted">
-                Melde dich an um deine Wichtelgruppen zu verwalten
-            </p>
-
+            <h1 class="wichtly-logo">🎁 Wichtly</h1>
+            <p class="text-muted">Melde dich bei deinem Account an</p>
         </div>
 
-        <StatusMessage Message="@errorMessage" />
+        @if (!string.IsNullOrWhiteSpace(errorMessage))
+        {
+            <div class="alert alert-danger" role="alert">@errorMessage</div>
+        }
 
         <EditForm Model="Input" method="post" OnValidSubmit="LoginUser" FormName="login">
-
             <DataAnnotationsValidator />
             <ValidationSummary class="text-danger" role="alert" />
 
-            <!-- EMAIL -->
             <div class="form-floating mb-3">
                 <InputText @bind-Value="Input.Email"
                            class="form-control"
                            autocomplete="username"
                            placeholder="name@example.com" />
-                <label>Email</label>
+                <label for="login-email">E-Mail</label>
                 <ValidationMessage For="() => Input.Email" class="text-danger" />
             </div>
 
-            <!-- PASSWORD -->
             <div class="form-floating mb-3">
-                <InputText type="password"
-                           @bind-Value="Input.Password"
+                <InputText @bind-Value="Input.Password"
+                           type="password"
                            class="form-control"
                            autocomplete="current-password"
-                           placeholder="password" />
-                <label>Password</label>
+                           placeholder="Passwort" />
+                <label for="login-password">Passwort</label>
                 <ValidationMessage For="() => Input.Password" class="text-danger" />
             </div>
 
-            <!-- REMEMBER -->
             <div class="form-check mb-3">
-                <InputCheckbox @bind-Value="Input.RememberMe"
-                               class="form-check-input" />
-                <label class="form-check-label">
-                    Remember me
-                </label>
+                <InputCheckbox @bind-Value="Input.RememberMe" class="form-check-input" />
+                <label class="form-check-label">Angemeldet bleiben</label>
             </div>
 
-            <!-- BUTTON -->
-            <button type="submit"
-                    class="btn btn-primary w-100 btn-lg">
-
-                Log in
-
-            </button>
-
+            <button type="submit" class="btn btn-primary btn-lg w-100">Anmelden</button>
         </EditForm>
 
-        <hr />
-
-        <!-- LINKS -->
-        <div class="auth-links">
-
-            <p>
-                <a href="Account/ForgotPassword">
-                    Passwort vergessen?
-                </a>
-            </p>
-
-            <p>
-                <a href="@(NavigationManager.GetUriWithQueryParameters("Account/Register",
-                                       new Dictionary<string, object?> { ["ReturnUrl"] = ReturnUrl }))">
-
-                    Neuen Account erstellen
-
-                </a>
-            </p>
-
-            <p>
-                <a href="Account/ResendEmailConfirmation">
-                    Bestätigungs-Mail erneut senden
-                </a>
-            </p>
-
+        <div class="auth-links text-center mt-4">
+            <p><a href="/Account/ForgotPassword">Passwort vergessen?</a></p>
+            <p>Noch kein Account? <a href="@($"/Account/Register?returnUrl={Uri.EscapeDataString(ReturnUrl ?? string.Empty)}")">Jetzt registrieren</a></p>
         </div>
-
     </div>
-
 </div>
+
 
 @code {
     private string? errorMessage;

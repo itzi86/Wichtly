@@ -21,7 +21,7 @@ namespace WichtelApp.Data
         {
             base.OnModelCreating(builder);
 
-            // Optional: zusammengesetzte Keys oder Beziehungen konfigurieren, falls nötig
+            // Optional: zusammengesetzte Keys oder Beziehungen konfigurieren, falls nï¿½tig
 
             base.OnModelCreating(builder);
 
@@ -37,6 +37,16 @@ namespace WichtelApp.Data
                 .WithMany(u => u.ReceivedDraws)
                 .HasForeignKey(dr => dr.ReceiverUserId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<Wish>()
+                .HasOne(w => w.Group)
+                .WithMany(g => g.Wishes)
+                .HasForeignKey(w => w.GroupId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Entity<Group>()
+                .HasIndex(group => group.InviteCode)
+                .IsUnique();
         }
     }
 }

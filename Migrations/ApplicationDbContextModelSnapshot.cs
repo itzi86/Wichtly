@@ -319,6 +319,9 @@ namespace WichtelApp.Migrations
                     b.Property<decimal?>("Budget")
                         .HasColumnType("numeric");
 
+                    b.Property<DateOnly?>("EndDate")
+                        .HasColumnType("date");
+
                     b.Property<string>("CreatedByUserId")
                         .IsRequired()
                         .HasColumnType("text");
@@ -334,6 +337,9 @@ namespace WichtelApp.Migrations
                     b.HasKey("GroupId");
 
                     b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("InviteCode")
+                        .IsUnique();
 
                     b.ToTable("Groups");
                 });
@@ -371,6 +377,9 @@ namespace WichtelApp.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("WishId"));
 
+                    b.Property<int?>("GroupId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Link")
                         .HasColumnType("text");
 
@@ -388,6 +397,8 @@ namespace WichtelApp.Migrations
                     b.HasKey("WishId");
 
                     b.HasIndex("UserId");
+
+                    b.HasIndex("GroupId");
 
                     b.ToTable("Wishes");
                 });
@@ -513,11 +524,18 @@ namespace WichtelApp.Migrations
 
             modelBuilder.Entity("WichtelApp.Data.Wish", b =>
                 {
+                    b.HasOne("WichtelApp.Data.Group", "Group")
+                        .WithMany("Wishes")
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
                     b.HasOne("WichtelApp.Data.ApplicationUser", "User")
                         .WithMany("Wishes")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("Group");
 
                     b.Navigation("User");
                 });
@@ -540,6 +558,8 @@ namespace WichtelApp.Migrations
                     b.Navigation("DrawResults");
 
                     b.Navigation("Members");
+
+                    b.Navigation("Wishes");
                 });
 #pragma warning restore 612, 618
         }

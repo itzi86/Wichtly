@@ -6,19 +6,26 @@
 @using WichtelApp.Data
 @using Microsoft.AspNetCore.Identity
 @using Microsoft.EntityFrameworkCore
+@using System.Security.Cryptography
 
 @inject UserManager<ApplicationUser> UserManager
 @inject RoleManager<IdentityRole> RoleManager
+@inject AuthenticationStateProvider AuthStateProvider
+@inject UserService UserService
+@inject IDbContextFactory<ApplicationDbContext> DbFactory
 
-<h3>User Verwaltung</h3>
+<PageTitle>Nutzerverwaltung | Wichtly</PageTitle>
+
+<h3>Nutzerverwaltung</h3>
 
 <table class="table">
     <thead>
         <tr>
-            <th>UserName</th>
-            <th>Email</th>
-            <th>Admin</th>
-            <th>Aktion</th>
+            <th>Nutzername</th>
+            <th>E-Mail</th>
+            <th>Gruppen</th>
+            <th>Adminrechte</th>
+            <th>Aktionen</th>
         </tr>
     </thead>
 
@@ -28,21 +35,46 @@
             <tr>
                 <td>@u.UserName</td>
                 <td>@u.Email</td>
+                <td>
+                    @if (userGroups.TryGetValue(u.Id, out var groupNames) && groupNames.Count > 0)
+                    {
+                        <div class="admin-user-groups">
+                            @foreach (var groupName in groupNames)
+                            {
+                                <span class="admin-user-group-chip" @key="groupName">@groupName</span>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <span class="text-muted">Keine</span>
+                    }
+                </td>
                 <td>@(admins.Contains(u.Id) ? "Ja" : "Nein")</td>
 
                 <td>
+                    <button class="btn btn-outline-primary btn-sm me-2" @onclick="() => OpenEditUser(u)">
+                        <i class="bi bi-pencil me-1"></i>Bearbeiten
+                    </button>
                     @if (admins.Contains(u.Id))
                     {
                         <button class="btn btn-warning btn-sm"
-                                @onclick="() => RemoveAdmin(u)">
-                            Admin entfernen
+                                @onclick="() => AskForRoleConfirmation(u, false)">
+                            Adminrechte entziehen
                         </button>
                     }
                     else
                     {
                         <button class="btn btn-success btn-sm"
-                                @onclick="() => MakeAdmin(u)">
-                            Admin machen
+                                @onclick="() => AskForRoleConfirmation(u, true)">
+                            Adminrechte vergeben
+                        </button>
+                    }
+                    @if (u.Id != currentUserId)
+                    {
+                        <button class="btn btn-outline-danger btn-sm ms-2"
+                                @onclick="() => AskForDeleteConfirmation(u)">
+                            <i class="bi bi-trash me-1"></i>Nutzer löschen
                         </button>
                     }
                 </td>
@@ -51,30 +83,388 @@
     </tbody>
 </table>
 
+@if (showRoleConfirmation && pendingUser is not null)
+{
+    <div class="admin-confirmation-backdrop">
+        <section class="admin-confirmation-dialog" role="dialog" aria-modal="true" aria-labelledby="admin-confirmation-title">
+            <div class="admin-confirmation-header">
+                <span class="admin-confirmation-icon"><i class="bi bi-shield-lock"></i></span>
+                <button type="button" class="btn-close" aria-label="Schließen" @onclick="CancelRoleChange"></button>
+            </div>
+
+            <h4 id="admin-confirmation-title">@(grantAdmin ? "Adminrechte vergeben?" : "Adminrechte entfernen?")</h4>
+            <p>
+                @(grantAdmin
+                    ? $"{pendingUser.Email ?? pendingUser.UserName} erhält Zugriff auf den Adminbereich."
+                    : $"{pendingUser.Email ?? pendingUser.UserName} verliert den Zugriff auf den Adminbereich.")
+            </p>
+
+            <label class="form-label fw-semibold" for="role-confirmation-code">Gib diesen Bestätigungscode ein</label>
+            <div class="admin-confirmation-code" aria-label="Bestätigungscode">@confirmationCode</div>
+            <input id="role-confirmation-code"
+                   class="form-control admin-confirmation-input"
+                   inputmode="numeric"
+                   autocomplete="one-time-code"
+                   maxlength="6"
+                   placeholder="6-stelliger Code"
+                   @bind="enteredCode"
+                   @bind:event="oninput" />
+
+            @if (!string.IsNullOrWhiteSpace(operationError))
+            {
+                <div class="alert alert-danger mt-3 mb-0" role="alert">@operationError</div>
+            }
+
+            <div class="admin-confirmation-actions">
+                <button type="button" class="btn btn-outline-secondary" @onclick="CancelRoleChange">Abbrechen</button>
+                <button type="button"
+                        class="btn @(grantAdmin ? "btn-primary" : "btn-danger")"
+                        disabled="@(enteredCode != confirmationCode || applyingRoleChange)"
+                        @onclick="ConfirmRoleChange">
+                    @if (applyingRoleChange)
+                    {
+                        <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                    }
+                    @(grantAdmin ? "Adminrechte vergeben" : "Adminrechte entfernen")
+                </button>
+            </div>
+        </section>
+    </div>
+}
+
+@if (showEditUser && editUser is not null)
+{
+    <div class="admin-confirmation-backdrop">
+        <section class="admin-confirmation-dialog admin-edit-dialog" role="dialog" aria-modal="true" aria-labelledby="edit-user-title">
+            <div class="admin-confirmation-header">
+                <span class="admin-confirmation-icon"><i class="bi bi-person-lines-fill"></i></span>
+                <button type="button" class="btn-close" aria-label="Schließen" @onclick="CancelEditUser"></button>
+            </div>
+
+            <h4 id="edit-user-title">Nutzerdaten bearbeiten</h4>
+            <p>@(editUser.Email ?? editUser.UserName)</p>
+
+            <div class="admin-edit-fields">
+                <label class="form-label">Vorname
+                    <input class="form-control" @bind="editUser.FirstName" />
+                </label>
+                <label class="form-label">Nachname
+                    <input class="form-control" @bind="editUser.LastName" />
+                </label>
+                <label class="form-label">Straße und Hausnummer
+                    <input class="form-control" @bind="editUser.Street" />
+                </label>
+                <div class="admin-edit-address-row">
+                    <label class="form-label">Postleitzahl
+                        <input class="form-control" @bind="editUser.PostalCode" />
+                    </label>
+                    <label class="form-label">Ort
+                        <input class="form-control" @bind="editUser.City" />
+                    </label>
+                </div>
+                <label class="form-label">Land
+                    <input class="form-control" @bind="editUser.Country" />
+                </label>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(editError))
+            {
+                <div class="alert alert-danger mt-3 mb-0" role="alert">@editError</div>
+            }
+
+            <div class="admin-confirmation-actions">
+                <button type="button" class="btn btn-outline-secondary" @onclick="CancelEditUser">Abbrechen</button>
+                <button type="button" class="btn btn-primary" disabled="@savingUser" @onclick="SaveUserDetails">
+                    @if (savingUser)
+                    {
+                        <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                    }
+                    Änderungen speichern
+                </button>
+            </div>
+        </section>
+    </div>
+}
+
+@if (showDeleteConfirmation && pendingDeleteUser is not null)
+{
+    <div class="admin-confirmation-backdrop">
+        <section class="admin-confirmation-dialog" role="dialog" aria-modal="true" aria-labelledby="delete-user-title">
+            <div class="admin-confirmation-header">
+                <span class="admin-confirmation-icon danger"><i class="bi bi-person-x"></i></span>
+                <button type="button" class="btn-close" aria-label="Schließen" @onclick="CancelDeleteUser"></button>
+            </div>
+
+            <h4 id="delete-user-title">Nutzerkonto endgültig löschen?</h4>
+            <p>
+                <strong>@(pendingDeleteUser.Email ?? pendingDeleteUser.UserName)</strong> wird entfernt. Dabei werden Mitgliedschaften,
+                Wünsche und Auslosungen gelöscht. Gruppen, die diese Person erstellt hat, können ebenfalls samt Gruppendaten entfallen.
+            </p>
+
+            <label class="form-label fw-semibold" for="delete-confirmation-code">Gib diesen Bestätigungscode ein</label>
+            <div class="admin-confirmation-code danger" aria-label="Bestätigungscode">@deleteConfirmationCode</div>
+            <input id="delete-confirmation-code"
+                   class="form-control admin-confirmation-input"
+                   inputmode="numeric"
+                   autocomplete="one-time-code"
+                   maxlength="6"
+                   placeholder="6-stelliger Code"
+                   @bind="enteredDeleteCode"
+                   @bind:event="oninput" />
+
+            @if (!string.IsNullOrWhiteSpace(deleteError))
+            {
+                <div class="alert alert-danger mt-3 mb-0" role="alert">@deleteError</div>
+            }
+
+            <div class="admin-confirmation-actions">
+                <button type="button" class="btn btn-outline-secondary" @onclick="CancelDeleteUser">Abbrechen</button>
+                <button type="button" class="btn btn-danger"
+                        disabled="@(enteredDeleteCode != deleteConfirmationCode || deletingUser)"
+                        @onclick="ConfirmDeleteUser">
+                    @if (deletingUser)
+                    {
+                        <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                    }
+                    Nutzer endgültig löschen
+                </button>
+            </div>
+        </section>
+    </div>
+}
+
 @code {
 
     private List<ApplicationUser> users = new();
     private HashSet<string> admins = new();
+    private Dictionary<string, List<string>> userGroups = new();
+    private ApplicationUser? pendingUser;
+    private bool grantAdmin;
+    private bool showRoleConfirmation;
+    private bool applyingRoleChange;
+    private string confirmationCode = "";
+    private string enteredCode = "";
+    private string? operationError;
+    private string? currentUserId;
+    private ApplicationUser? pendingDeleteUser;
+    private bool showDeleteConfirmation;
+    private bool deletingUser;
+    private string deleteConfirmationCode = "";
+    private string enteredDeleteCode = "";
+    private string? deleteError;
+    private ApplicationUser? editUser;
+    private bool showEditUser;
+    private bool savingUser;
+    private string? editError;
 
     protected override async Task OnInitializedAsync()
     {
         users = UserManager.Users.ToList();
 
+        var authState = await AuthStateProvider.GetAuthenticationStateAsync();
+        currentUserId = UserManager.GetUserId(authState.User);
+
         var adminUsers = await UserManager.GetUsersInRoleAsync("Admin");
 
         admins = adminUsers.Select(u => u.Id).ToHashSet();
+
+        using var db = await DbFactory.CreateDbContextAsync();
+        var memberships = await db.GroupMembers
+            .Include(member => member.Group)
+            .ToListAsync();
+
+        userGroups = memberships
+            .Where(member => member.Group is not null)
+            .GroupBy(member => member.UserId)
+            .ToDictionary(
+                group => group.Key,
+                group => group.Select(member => member.Group!.Name).Distinct().OrderBy(name => name).ToList());
     }
 
-    async Task MakeAdmin(ApplicationUser user)
+    private void AskForRoleConfirmation(ApplicationUser user, bool addAdmin)
     {
-        await UserManager.AddToRoleAsync(user, "Admin");
-        admins.Add(user.Id);
+        pendingUser = user;
+        grantAdmin = addAdmin;
+        confirmationCode = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
+        enteredCode = "";
+        operationError = null;
+        showRoleConfirmation = true;
     }
 
-    async Task RemoveAdmin(ApplicationUser user)
+    private void CancelRoleChange()
     {
-        await UserManager.RemoveFromRoleAsync(user, "Admin");
-        admins.Remove(user.Id);
+        showRoleConfirmation = false;
+        pendingUser = null;
+        confirmationCode = "";
+        enteredCode = "";
+        operationError = null;
+    }
+
+    private async Task ConfirmRoleChange()
+    {
+        if (pendingUser is null || enteredCode != confirmationCode || applyingRoleChange)
+            return;
+
+        applyingRoleChange = true;
+        operationError = null;
+
+        var result = grantAdmin
+            ? await UserManager.AddToRoleAsync(pendingUser, "Admin")
+            : await UserManager.RemoveFromRoleAsync(pendingUser, "Admin");
+
+        applyingRoleChange = false;
+
+        if (!result.Succeeded)
+        {
+            operationError = string.Join(" ", result.Errors.Select(error => error.Description));
+            return;
+        }
+
+        if (grantAdmin)
+            admins.Add(pendingUser.Id);
+        else
+            admins.Remove(pendingUser.Id);
+
+        CancelRoleChange();
+    }
+
+    private void AskForDeleteConfirmation(ApplicationUser user)
+    {
+        if (user.Id == currentUserId)
+            return;
+
+        pendingDeleteUser = user;
+        deleteConfirmationCode = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
+        enteredDeleteCode = "";
+        deleteError = null;
+        showDeleteConfirmation = true;
+    }
+
+    private void OpenEditUser(ApplicationUser user)
+    {
+        editUser = new ApplicationUser
+        {
+            Id = user.Id,
+            FirstName = user.FirstName,
+            LastName = user.LastName,
+            Street = user.Street,
+            PostalCode = user.PostalCode,
+            City = user.City,
+            Country = user.Country,
+            Email = user.Email,
+            UserName = user.UserName,
+            FullName = user.FullName
+        };
+        editError = null;
+        showEditUser = true;
+    }
+
+    private void CancelEditUser()
+    {
+        showEditUser = false;
+        editUser = null;
+        editError = null;
+    }
+
+    private async Task SaveUserDetails()
+    {
+        if (editUser is null || savingUser)
+            return;
+
+        savingUser = true;
+        editError = null;
+
+        try
+        {
+            var user = await UserManager.FindByIdAsync(editUser.Id);
+            if (user is null)
+            {
+                editError = "Der Nutzer wurde nicht gefunden.";
+                return;
+            }
+
+            user.FirstName = Clean(editUser.FirstName);
+            user.LastName = Clean(editUser.LastName);
+            user.FullName = $"{user.FirstName} {user.LastName}".Trim();
+            user.Street = Clean(editUser.Street);
+            user.PostalCode = Clean(editUser.PostalCode);
+            user.City = Clean(editUser.City);
+            user.Country = Clean(editUser.Country);
+
+            var result = await UserManager.UpdateAsync(user);
+            if (!result.Succeeded)
+            {
+                editError = string.Join(" ", result.Errors.Select(error => error.Description));
+                return;
+            }
+
+            using var db = await DbFactory.CreateDbContextAsync();
+            var memberships = await db.GroupMembers
+                .Where(member => member.UserId == user.Id)
+                .ToListAsync();
+
+            foreach (var member in memberships)
+            {
+                member.RealName = user.FullName;
+                member.Street = user.Street;
+                member.City = user.City;
+                member.PostalCode = user.PostalCode;
+                member.Country = user.Country;
+            }
+
+            await db.SaveChangesAsync();
+            var index = users.FindIndex(existing => existing.Id == user.Id);
+            if (index >= 0)
+                users[index] = user;
+
+            CancelEditUser();
+        }
+        catch (Exception)
+        {
+            editError = "Die Nutzerdaten konnten nicht gespeichert werden. Bitte versuche es erneut.";
+        }
+        finally
+        {
+            savingUser = false;
+        }
+    }
+
+    private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private void CancelDeleteUser()
+    {
+        showDeleteConfirmation = false;
+        pendingDeleteUser = null;
+        deleteConfirmationCode = "";
+        enteredDeleteCode = "";
+        deleteError = null;
+    }
+
+    private async Task ConfirmDeleteUser()
+    {
+        if (pendingDeleteUser is null || pendingDeleteUser.Id == currentUserId || enteredDeleteCode != deleteConfirmationCode || deletingUser)
+            return;
+
+        deletingUser = true;
+        deleteError = null;
+
+        try
+        {
+            var userId = pendingDeleteUser.Id;
+            await UserService.DeleteUserAsync(userId);
+            users.RemoveAll(user => user.Id == userId);
+            admins.Remove(userId);
+            userGroups.Remove(userId);
+            CancelDeleteUser();
+        }
+        catch (Exception)
+        {
+            deleteError = "Das Konto konnte nicht gelöscht werden. Bitte versuche es erneut.";
+        }
+        finally
+        {
+            deletingUser = false;
+        }
     }
 
 }

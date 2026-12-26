@@ -6,7 +6,7 @@
 @inject NavigationManager Navigation
 
 <!-- 🔥 Klick außerhalb schließt Dropdown -->
-<div class="page" @onclick="HandleOutsideClick">
+<div class="page">
 
     <!-- SIDEBAR -->
     <div class="sidebar">
@@ -36,44 +36,7 @@
                         <!-- USER DROPDOWN -->
                         <!-- ===================== -->
 
-                        <div class="position-relative"
-                             @onclick:stopPropagation="true">
-
-                            <!-- BUTTON -->
-                            <div class="d-flex align-items-center gap-2"
-                                 style="cursor:pointer;"
-                                 @onclick="ToggleUserMenu"
-                                 @onclick:stopPropagation="true">
-
-                                <i class="bi bi-person-circle"></i>
-
-                                <span class="fw-semibold">
-                                    @GetUserDisplayName(authState.User.Identity?.Name)
-                                </span>
-
-                                <i class="bi @(userMenuOpen ? "bi-chevron-up" : "bi-chevron-down")"></i>
-                            </div>
-
-                            <!-- DROPDOWN -->
-                            @if (userMenuOpen)
-                            {
-                                <div class="dropdown-menu show position-absolute end-0 mt-2 shadow-sm p-2"
-                                     @onclick:stopPropagation="true">
-
-                                    <!-- PROFILE -->
-                                    <NavLink class="dropdown-item"
-                                             href="/Account/Manage"
-                                             @onclick="CloseUserMenu">
-
-                                        <i class="bi bi-person me-2"></i>
-                                        Profil
-
-                                    </NavLink>
-
-                                </div>
-                            }
-
-                        </div>
+                        <AccountMenu DisplayName="@GetUserDisplayName(authState.User.Identity?.Name)" />
 
                         <!-- ===================== -->
                         <!-- LOGOUT -->
@@ -85,10 +48,6 @@
                               style="display:inline;">
 
                             <AntiforgeryToken />
-
-                            <input type="hidden"
-                                   name="returnUrl"
-                                   value="@Navigation.ToBaseRelativePath(Navigation.Uri)" />
 
                             <button type="submit"
                                     class="btn btn-outline-danger btn-sm">
@@ -179,25 +138,6 @@
 </div>
 
 @code {
-
-    private bool userMenuOpen = false;
-
-    void ToggleUserMenu()
-    {
-        userMenuOpen = !userMenuOpen;
-    }
-
-    void CloseUserMenu()
-    {
-        userMenuOpen = false;
-    }
-
-    // 🔥 Klick außerhalb schließt Dropdown
-    void HandleOutsideClick()
-    {
-        if (userMenuOpen)
-            userMenuOpen = false;
-    }
 
     void Login()
     {

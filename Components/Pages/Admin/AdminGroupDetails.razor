@@ -1,0 +1,397 @@
+@page "/admin/groups/{GroupId:int}"
+@rendermode InteractiveServer
+@attribute [Authorize(Roles = "Admin")]
+
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+@using WichtelApp.Data
+
+@inject IDbContextFactory<ApplicationDbContext> DbFactory
+@inject UserManager<ApplicationUser> UserManager
+@inject IJSRuntime JS
+@inject NavigationManager Navigation
+
+<PageTitle>Gruppenmitglieder | Wichtly</PageTitle>
+
+<div class="admin-group-details-page">
+    <NavLink class="admin-back-link" href="/admin/groups">
+        <i class="bi bi-arrow-left me-1"></i>Zur Gruppenverwaltung
+    </NavLink>
+
+    @if (loading)
+    {
+        <div class="admin-groups-empty mt-3"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Gruppendaten werden geladen …</div>
+    }
+    else if (group is null)
+    {
+        <div class="alert alert-warning mt-3">Diese Gruppe wurde nicht gefunden.</div>
+    }
+    else
+    {
+        <header class="admin-group-details-header">
+            <div class="admin-group-details-title">
+                <span class="admin-groups-eyebrow"><i class="bi bi-people"></i> GRUPPENMITGLIEDER</span>
+                <h1>@group.Name</h1>
+                <p>Erstellt von @CreatorName(group.CreatedByUser)</p>
+            </div>
+            <div class="admin-group-details-count"><strong>@group.Members.Count</strong><span>@(group.Members.Count == 1 ? "Mitglied" : "Mitglieder")</span></div>
+        </header>
+
+        @if (!string.IsNullOrWhiteSpace(statusMessage))
+        {
+            <div class="alert @(statusIsError ? "alert-danger" : "alert-success")" role="status">@statusMessage</div>
+        }
+
+        <section class="admin-member-panel" aria-labelledby="admin-member-panel-title">
+            <div class="admin-member-panel-header">
+                <div>
+                    <h2 id="admin-member-panel-title">Mitglieder dieser Gruppe</h2>
+                    <p>Name und Lieferadresse, wie sie in dieser Wichtelrunde gespeichert sind.</p>
+                </div>
+                <div class="admin-invite-block">
+                    <a class="admin-invite-link" href="@InviteLink" target="_blank" rel="noopener noreferrer" title="Einladungslink öffnen">
+                        <i class="bi bi-link-45deg me-1"></i>@InviteLink
+                    </a>
+                    <button class="btn btn-outline-primary btn-sm" @onclick="CopyInviteLink">
+                        <i class="bi bi-clipboard me-1"></i>Link kopieren
+                    </button>
+                </div>
+            </div>
+
+            @if (!group.Members.Any())
+            {
+                <div class="admin-member-empty">Diese Gruppe hat noch keine Mitglieder.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table align-middle admin-member-table">
+                        <thead>
+                            <tr>
+                                <th>Mitglied</th>
+                                <th>E-Mail</th>
+                                <th>Adresse fürs Wichtelgeschenk</th>
+                                <th class="text-end">Aktion</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var member in group.Members.OrderBy(GetMemberName))
+                            {
+                                <tr @key="member.UserId">
+                                    <td>
+                                        <div class="admin-member-identity">
+                                            <span class="admin-member-avatar">@Initial(member)</span>
+                                            <strong>@GetMemberName(member)</strong>
+                                        </div>
+                                    </td>
+                                    <td>@(member.User?.Email ?? "—")</td>
+                                    <td>
+                                        @if (HasAddress(member))
+                                        {
+                                            <div class="admin-member-address">
+                                                @if (!string.IsNullOrWhiteSpace(member.Street))
+                                                {
+                                                    <span>@member.Street</span>
+                                                }
+                                                @if (!string.IsNullOrWhiteSpace(member.PostalCode) || !string.IsNullOrWhiteSpace(member.City))
+                                                {
+                                                    <span>@member.PostalCode @member.City</span>
+                                                }
+                                                @if (!string.IsNullOrWhiteSpace(member.Country))
+                                                {
+                                                    <span>@member.Country</span>
+                                                }
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <span class="admin-address-missing"><i class="bi bi-exclamation-circle me-1"></i>Keine Adresse</span>
+                                        }
+                                    </td>
+                                    <td class="text-end">
+                                        <div class="admin-member-actions">
+                                            <button class="btn btn-outline-primary btn-sm" @onclick="() => OpenEditMember(member)">
+                                                <i class="bi bi-pencil me-1"></i>Bearbeiten
+                                            </button>
+                                            <button class="btn btn-outline-warning btn-sm" @onclick="() => ResetMemberPassword(member)">
+                                                <i class="bi bi-key me-1"></i>Passwort zurücksetzen
+                                            </button>
+                                            <button class="btn btn-outline-danger btn-sm" @onclick="() => RemoveMember(member)">
+                                                <i class="bi bi-person-dash me-1"></i>Entfernen
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    }
+</div>
+
+@if (showEditMember)
+{
+    <div class="admin-confirmation-backdrop">
+        <section class="admin-confirmation-dialog admin-member-edit-dialog" role="dialog" aria-modal="true" aria-labelledby="admin-member-edit-title">
+            <div class="admin-confirmation-header">
+                <span class="admin-confirmation-icon"><i class="bi bi-person-lines-fill"></i></span>
+                <button type="button" class="btn-close" aria-label="Schließen" @onclick="CancelEditMember"></button>
+            </div>
+
+            <h4 id="admin-member-edit-title">Mitgliedsdaten bearbeiten</h4>
+            <div class="admin-member-edit-fields">
+                <label class="form-label">Vorname<input class="form-control" @bind="editFirstName" /></label>
+                <label class="form-label">Nachname<input class="form-control" @bind="editLastName" /></label>
+                <label class="form-label">Straße und Hausnummer<input class="form-control" @bind="editStreet" /></label>
+                <div class="admin-member-edit-address-row">
+                    <label class="form-label">Postleitzahl<input class="form-control" @bind="editPostalCode" /></label>
+                    <label class="form-label">Ort<input class="form-control" @bind="editCity" /></label>
+                </div>
+                <label class="form-label">Land<input class="form-control" @bind="editCountry" /></label>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(editError))
+            {
+                <div class="alert alert-danger mt-3 mb-0" role="alert">@editError</div>
+            }
+
+            <div class="admin-member-edit-actions">
+                <button type="button" class="btn btn-outline-secondary" @onclick="CancelEditMember">Abbrechen</button>
+                <button type="button" class="btn btn-primary" disabled="@savingMember" @onclick="SaveMemberDetails">
+                    @if (savingMember)
+                    {
+                        <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                    }
+                    Änderungen speichern
+                </button>
+            </div>
+        </section>
+    </div>
+}
+
+@code {
+    [Parameter] public int GroupId { get; set; }
+
+    private Group? group;
+    private bool loading = true;
+    private bool statusIsError;
+    private string? statusMessage;
+    private string InviteLink => group is null ? "" : $"{Navigation.BaseUri}join/{group.InviteCode}";
+    private bool showEditMember;
+    private bool savingMember;
+    private string? editUserId;
+    private string editFirstName = "";
+    private string editLastName = "";
+    private string editStreet = "";
+    private string editPostalCode = "";
+    private string editCity = "";
+    private string editCountry = "";
+    private string? editError;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await LoadGroup();
+    }
+
+    private async Task LoadGroup()
+    {
+        using var db = await DbFactory.CreateDbContextAsync();
+        group = await db.Groups
+            .Include(item => item.CreatedByUser)
+            .Include(item => item.Members)
+                .ThenInclude(member => member.User)
+            .FirstOrDefaultAsync(item => item.GroupId == GroupId);
+        loading = false;
+    }
+
+    private async Task RemoveMember(GroupMember member)
+    {
+        if (group is null)
+            return;
+
+        var memberName = GetMemberName(member);
+        var confirmed = await JS.InvokeAsync<bool>("confirm",
+            $"{memberName} aus „{group.Name}“ entfernen? Die Auslosung der gesamten Gruppe wird dabei zurückgesetzt.");
+        if (!confirmed)
+            return;
+
+        using var db = await DbFactory.CreateDbContextAsync();
+        var memberToRemove = await db.GroupMembers.FirstOrDefaultAsync(item =>
+            item.GroupId == GroupId && item.UserId == member.UserId);
+        if (memberToRemove is null)
+            return;
+
+        var draws = await db.DrawResults.Where(draw => draw.GroupId == GroupId).ToListAsync();
+        db.DrawResults.RemoveRange(draws);
+        db.GroupMembers.Remove(memberToRemove);
+        await db.SaveChangesAsync();
+
+        await LoadGroup();
+        statusIsError = false;
+        statusMessage = $"{memberName} wurde entfernt. Die Auslosung wurde zurückgesetzt.";
+    }
+
+    private void OpenEditMember(GroupMember member)
+    {
+        editUserId = member.UserId;
+        editFirstName = member.User?.FirstName ?? "";
+        editLastName = member.User?.LastName ?? "";
+        editStreet = member.Street ?? member.User?.Street ?? "";
+        editPostalCode = member.PostalCode ?? member.User?.PostalCode ?? "";
+        editCity = member.City ?? member.User?.City ?? "";
+        editCountry = member.Country ?? member.User?.Country ?? "";
+        editError = null;
+        showEditMember = true;
+    }
+
+    private void CancelEditMember()
+    {
+        showEditMember = false;
+        editUserId = null;
+        editError = null;
+    }
+
+    private async Task SaveMemberDetails()
+    {
+        if (string.IsNullOrWhiteSpace(editUserId) || savingMember)
+            return;
+
+        savingMember = true;
+        editError = null;
+
+        try
+        {
+            var user = await UserManager.FindByIdAsync(editUserId);
+            if (user is null)
+            {
+                editError = "Der Nutzer wurde nicht gefunden.";
+                return;
+            }
+
+            user.FirstName = Clean(editFirstName);
+            user.LastName = Clean(editLastName);
+            user.FullName = $"{user.FirstName} {user.LastName}".Trim();
+            user.Street = Clean(editStreet);
+            user.PostalCode = Clean(editPostalCode);
+            user.City = Clean(editCity);
+            user.Country = Clean(editCountry);
+
+            var result = await UserManager.UpdateAsync(user);
+            if (!result.Succeeded)
+            {
+                editError = string.Join(" ", result.Errors.Select(error => error.Description));
+                return;
+            }
+
+            using var db = await DbFactory.CreateDbContextAsync();
+            var memberships = await db.GroupMembers
+                .Where(member => member.UserId == user.Id)
+                .ToListAsync();
+
+            foreach (var membership in memberships)
+            {
+                membership.RealName = user.FullName;
+                membership.Street = user.Street;
+                membership.PostalCode = user.PostalCode;
+                membership.City = user.City;
+                membership.Country = user.Country;
+            }
+
+            await db.SaveChangesAsync();
+            await LoadGroup();
+            CancelEditMember();
+            statusIsError = false;
+            statusMessage = "Die Nutzerdaten und Gruppenadressen wurden aktualisiert.";
+        }
+        catch (Exception)
+        {
+            editError = "Die Nutzerdaten konnten nicht gespeichert werden. Bitte versuche es erneut.";
+        }
+        finally
+        {
+            savingMember = false;
+        }
+    }
+
+    private async Task ResetMemberPassword(GroupMember member)
+    {
+        var memberName = GetMemberName(member);
+        var confirmed = await JS.InvokeAsync<bool>("confirm",
+            $"Passwort für {memberName} auf 123User! zurücksetzen? Der Nutzer kann sich danach mit diesem Passwort anmelden.");
+        if (!confirmed)
+            return;
+
+        var user = await UserManager.FindByIdAsync(member.UserId);
+        if (user is null)
+        {
+            statusIsError = true;
+            statusMessage = "Der Nutzer wurde nicht gefunden.";
+            return;
+        }
+
+        var token = await UserManager.GeneratePasswordResetTokenAsync(user);
+        var result = await UserManager.ResetPasswordAsync(user, token, "123User!");
+        if (!result.Succeeded)
+        {
+            statusIsError = true;
+            statusMessage = string.Join(" ", result.Errors.Select(error => error.Description));
+            return;
+        }
+
+        statusIsError = false;
+        statusMessage = $"Das Passwort für {memberName} wurde auf 123User! zurückgesetzt.";
+    }
+
+    private async Task CopyInviteLink()
+    {
+        if (group is null)
+            return;
+
+        try
+        {
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", InviteLink);
+            statusIsError = false;
+            statusMessage = "Der Einladungslink wurde kopiert.";
+        }
+        catch (JSException)
+        {
+            statusIsError = true;
+            statusMessage = "Der Einladungslink konnte nicht kopiert werden.";
+        }
+    }
+
+    private static string CreatorName(ApplicationUser? user)
+    {
+        if (user is null)
+            return "Unbekannt";
+        if (!string.IsNullOrWhiteSpace(user.FullName))
+            return user.FullName;
+        return user.Email ?? user.UserName ?? "Unbekannt";
+    }
+
+    private static string GetMemberName(GroupMember member)
+    {
+        if (!string.IsNullOrWhiteSpace(member.RealName))
+            return member.RealName;
+        if (!string.IsNullOrWhiteSpace(member.User?.FullName))
+            return member.User.FullName;
+        return member.User?.Email ?? member.User?.UserName ?? "Unbekannt";
+    }
+
+    private static bool HasAddress(GroupMember member) =>
+        !string.IsNullOrWhiteSpace(member.Street) ||
+        !string.IsNullOrWhiteSpace(member.PostalCode) ||
+        !string.IsNullOrWhiteSpace(member.City) ||
+        !string.IsNullOrWhiteSpace(member.Country);
+
+    private static string Initial(GroupMember member)
+    {
+        var name = GetMemberName(member);
+        return string.IsNullOrWhiteSpace(name) ? "?" : name[..1].ToUpperInvariant();
+    }
+
+    private static string? Clean(string value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+}

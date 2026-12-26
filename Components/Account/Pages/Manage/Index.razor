@@ -1,4 +1,4 @@
-﻿@page "/Account/Manage"
+@page "/Account/Manage"
 
 @using System.ComponentModel.DataAnnotations
 @using Microsoft.AspNetCore.Identity
@@ -10,214 +10,157 @@
 @inject IdentityUserAccessor UserAccessor
 @inject IdentityRedirectManager RedirectManager
 @inject IDbContextFactory<ApplicationDbContext> DbFactory
+@inject IConfiguration Configuration
 
-<PageTitle>Profile</PageTitle>
+<PageTitle>Mein Profil | Wichtly</PageTitle>
 
-<h3 class="mb-4">
-    <i class="bi bi-person-circle me-2"></i>
-    Mein Profil
-</h3>
+<div class="manage-profile-page">
+    <StatusMessage />
 
-<StatusMessage />
+    @if (!string.IsNullOrWhiteSpace(statusMessage))
+    {
+        <div class="alert @(statusIsError ? "alert-danger" : "alert-success")" role="alert">@statusMessage</div>
+    }
 
-<div class="row">
+    <div class="manage-profile-layout">
+        <aside class="manage-profile-sidebar">
+            <section class="manage-profile-card manage-identity-card">
+                <h2>@DisplayName</h2>
+                <p>@user?.Email</p>
+                <div class="manage-profile-username"><i class="bi bi-at"></i>@username</div>
+            </section>
 
-    <!-- PROFILE CARD -->
-
-    <div class="col-md-4">
-
-        <div class="card shadow-sm mb-4">
-            <div class="card-body text-center">
-
-                <div class="avatar mx-auto mb-3">
-                    @Initials
+            <section class="manage-profile-card manage-address-card">
+                <div class="manage-card-heading">
+                    <h2>Vorschau</h2>
                 </div>
-
-                <h5>@DisplayName</h5>
-
-            </div>
-        </div>
-
-
-        <!-- ADDRESS PREVIEW -->
-
-        <div class="card shadow-sm">
-            <div class="card-body">
-
-                <h6 class="mb-3">
-                    <i class="bi bi-geo-alt me-2"></i>
-                    Lieferadresse
-                </h6>
-
-                <p class="text-muted small">
-                    Diese Adresse wird für Wichtel-Geschenke verwendet.
-                </p>
-
-                @if (!string.IsNullOrWhiteSpace(Input.Street))
+                <p class="manage-address-note">Diese Adresse wird den Personen angezeigt, die dich in einer Wichtelrunde beschenken.</p>
+                @if (HasAddress)
                 {
-                    <p class="small">
-
-                        @DisplayName <br />
-
-                        @Input.Street <br />
-
-                        @Input.PostalCode @Input.City <br />
-
-                        @Input.Country
-
-                    </p>
+                    <address>
+                        @DisplayName<br />
+                        @if (!string.IsNullOrWhiteSpace(Input.Street))
+                        {
+                            @Input.Street<br />
+                        }
+                        @if (!string.IsNullOrWhiteSpace(Input.PostalCode) || !string.IsNullOrWhiteSpace(Input.City))
+                        {
+                            @Input.PostalCode @Input.City<br />
+                        }
+                        @if (!string.IsNullOrWhiteSpace(Input.Country))
+                        {
+                            @Input.Country
+                        }
+                    </address>
+                    @if (HasMapAddress && !string.IsNullOrWhiteSpace(MapEmbedUrl))
+                    {
+                        <div class="manage-map-wrap">
+                            <iframe src="@MapEmbedUrl"
+                                    title="Karte zur Adresse fürs Wichtelgeschenk"
+                                    loading="lazy"
+                                    referrerpolicy="strict-origin-when-cross-origin"
+                                    allowfullscreen></iframe>
+                        </div>
+                    }
+                    @if (HasMapAddress)
+                    {
+                        <a class="manage-map-link" href="@GoogleMapsLink" target="_blank" rel="noopener noreferrer">
+                            <i class="bi bi-box-arrow-up-right"></i> In Google Maps öffnen
+                        </a>
+                    }
                 }
                 else
                 {
-                    <p class="text-muted small">
-                        Keine Adresse hinterlegt
-                    </p>
+                    <div class="manage-address-empty"><i class="bi bi-info-circle me-1"></i>Noch keine Adresse hinterlegt.</div>
                 }
+            </section>
+        </aside>
 
-            </div>
-        </div>
+        <section class="manage-profile-card manage-profile-editor">
+            <EditForm Model="Input"
+                      FormName="profile"
+                      OnValidSubmit="OnValidSubmitAsync"
+                      method="post">
+                <DataAnnotationsValidator />
+                <ValidationSummary class="alert alert-danger" />
 
-    </div>
-
-
-    <!-- PROFILE FORM -->
-
-    <div class="col-md-8">
-
-        <div class="card shadow-sm">
-            <div class="card-body">
-
-                <EditForm Model="Input"
-                          FormName="profile"
-                          OnValidSubmit="OnValidSubmitAsync"
-                          method="post">
-
-                    <DataAnnotationsValidator />
-                    <ValidationSummary class="text-danger" />
-
-
-                    <!-- USERNAME -->
-
-                    <div class="form-floating mb-3">
-
-                        <input type="text"
-                               value="@username"
-                               class="form-control"
-                               disabled />
-
-                        <label>Username</label>
-
+                <div class="manage-form-section">
+                    <div class="manage-form-section-heading">
+                        <span class="manage-section-icon"><i class="bi bi-person"></i></span>
+                        <div><h2>Persönliche Angaben</h2><p>Diese Angaben werden in deinen Gruppen verwendet.</p></div>
                     </div>
 
+                    <div class="form-floating mb-3">
+                        <input id="profile-username" type="text" value="@username" class="form-control" disabled />
+                        <label for="profile-username">Nutzername</label>
+                    </div>
 
-                    <!-- NAME -->
-
-                    <div class="row mb-3">
-
-                        <div class="col-md-6">
-
+                    <div class="row g-3">
+                        <div class="col-12 col-md-6">
                             <div class="form-floating">
-
-                                <InputText @bind-Value="Input.FirstName"
-                                           class="form-control"
-                                           placeholder="Vorname" />
-
-                                <label>Vorname</label>
-
+                                <InputText id="profile-first-name" @bind-Value="Input.FirstName" class="form-control" autocomplete="given-name" placeholder="Vorname" />
+                                <label for="profile-first-name">Vorname</label>
                             </div>
-
+                            <ValidationMessage For="() => Input.FirstName" class="text-danger small" />
                         </div>
-
-                        <div class="col-md-6">
-
+                        <div class="col-12 col-md-6">
                             <div class="form-floating">
-
-                                <InputText @bind-Value="Input.LastName"
-                                           class="form-control"
-                                           placeholder="Nachname" />
-
-                                <label>Nachname</label>
-
+                                <InputText id="profile-last-name" @bind-Value="Input.LastName" class="form-control" autocomplete="family-name" placeholder="Nachname" />
+                                <label for="profile-last-name">Nachname</label>
                             </div>
-
+                            <ValidationMessage For="() => Input.LastName" class="text-danger small" />
                         </div>
-
                     </div>
+                </div>
 
-
-                    <!-- STREET -->
+                <div class="manage-form-section">
+                    <div class="manage-form-section-heading">
+                        <span class="manage-section-icon address"><i class="bi bi-house"></i></span>
+                        <div><h2>Adresse fürs Wichtelgeschenk</h2><p>Die Adresse kann von Beschenkenden deiner Gruppen eingesehen werden.</p></div>
+                    </div>
 
                     <div class="form-floating mb-3">
-
-                        <InputText @bind-Value="Input.Street"
-                                   class="form-control"
-                                   placeholder="Street" />
-
-                        <label>Straße</label>
-
+                        <InputText id="profile-street" @bind-Value="Input.Street" class="form-control" autocomplete="street-address" placeholder="Straße und Hausnummer" />
+                        <label for="profile-street">Straße und Hausnummer</label>
                     </div>
 
-
-                    <!-- POSTAL -->
-
-                    <div class="form-floating mb-3">
-
-                        <InputText @bind-Value="Input.PostalCode"
-                                   class="form-control"
-                                   placeholder="Postal Code" />
-
-                        <label>PLZ</label>
-
+                    <div class="row g-3">
+                        <div class="col-12 col-sm-4">
+                            <div class="form-floating">
+                                <InputText id="profile-postal-code" @bind-Value="Input.PostalCode" class="form-control" autocomplete="postal-code" placeholder="Postleitzahl" />
+                                <label for="profile-postal-code">Postleitzahl</label>
+                            </div>
+                        </div>
+                        <div class="col-12 col-sm-8">
+                            <div class="form-floating">
+                                <InputText id="profile-city" @bind-Value="Input.City" class="form-control" autocomplete="address-level2" placeholder="Ort" />
+                                <label for="profile-city">Ort</label>
+                            </div>
+                        </div>
                     </div>
 
-
-                    <!-- CITY -->
-
-                    <div class="form-floating mb-3">
-
-                        <InputText @bind-Value="Input.City"
-                                   class="form-control"
-                                   placeholder="City" />
-
-                        <label>Stadt</label>
-
+                    <div class="form-floating mt-3">
+                        <InputText id="profile-country" @bind-Value="Input.Country" class="form-control" autocomplete="country-name" placeholder="Land" />
+                        <label for="profile-country">Land</label>
                     </div>
+                </div>
 
-
-                    <!-- COUNTRY -->
-
-                    <div class="form-floating mb-4">
-
-                        <InputText @bind-Value="Input.Country"
-                                   class="form-control"
-                                   placeholder="Country" />
-
-                        <label>Land</label>
-
-                    </div>
-
-
-                    <button type="submit"
-                            class="btn btn-primary btn-lg w-100">
-
-                        Profil speichern
-
+                <div class="manage-profile-submit-row">
+                    <span><i class="bi bi-lock me-1"></i>Deine Angaben werden nur für dein Konto und deine Gruppen verwendet.</span>
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        <i class="bi bi-check2 me-1"></i>Änderungen speichern
                     </button>
-
-                </EditForm>
-
-            </div>
-        </div>
-
+                </div>
+            </EditForm>
+        </section>
     </div>
-
 </div>
 
-
 @code {
-
     private ApplicationUser user = default!;
     private string? username;
+    private string? statusMessage;
+    private bool statusIsError;
 
     [CascadingParameter]
     private HttpContext HttpContext { get; set; } = default!;
@@ -225,94 +168,122 @@
     [SupplyParameterFromForm]
     private InputModel Input { get; set; } = new();
 
-
-    string DisplayName =>
-        $"{Input.FirstName} {Input.LastName}".Trim();
-
-
-    string Initials
+    private string DisplayName
     {
         get
         {
-            var first = Input.FirstName?.FirstOrDefault();
-            var last = Input.LastName?.FirstOrDefault();
-
-            return $"{first}{last}".ToUpper();
+            var name = $"{Input.FirstName} {Input.LastName}".Trim();
+            return string.IsNullOrWhiteSpace(name) ? username ?? "Wichtly-Mitglied" : name;
         }
     }
 
+    private bool HasAddress =>
+        !string.IsNullOrWhiteSpace(Input.Street) ||
+        !string.IsNullOrWhiteSpace(Input.PostalCode) ||
+        !string.IsNullOrWhiteSpace(Input.City) ||
+        !string.IsNullOrWhiteSpace(Input.Country);
+
+    private bool HasMapAddress =>
+        !string.IsNullOrWhiteSpace(Input.Street) &&
+        (!string.IsNullOrWhiteSpace(Input.PostalCode) || !string.IsNullOrWhiteSpace(Input.City));
+
+    private string? MapEmbedUrl
+    {
+        get
+        {
+            var apiKey = Configuration["GoogleMaps:ApiKey"];
+            if (string.IsNullOrWhiteSpace(apiKey) || !HasMapAddress)
+            {
+                return null;
+            }
+
+            var address = string.Join(", ", new[] { Input.Street, Input.PostalCode, Input.City, Input.Country }
+                .Where(part => !string.IsNullOrWhiteSpace(part)));
+            return $"https://www.google.com/maps/embed/v1/place?key={Uri.EscapeDataString(apiKey)}&q={Uri.EscapeDataString(address)}";
+        }
+    }
+
+    private string GoogleMapsLink
+    {
+        get
+        {
+            var address = string.Join(", ", new[] { Input.Street, Input.PostalCode, Input.City, Input.Country }
+                .Where(part => !string.IsNullOrWhiteSpace(part)));
+            return $"https://www.google.com/maps/search/?api=1&query={Uri.EscapeDataString(address)}";
+        }
+    }
 
     protected override async Task OnInitializedAsync()
     {
         user = await UserAccessor.GetRequiredUserAsync(HttpContext);
-
         username = await UserManager.GetUserNameAsync(user);
 
         Input.FirstName ??= user.FirstName;
         Input.LastName ??= user.LastName;
-
         Input.Street ??= user.Street;
         Input.PostalCode ??= user.PostalCode;
         Input.City ??= user.City;
         Input.Country ??= user.Country;
     }
 
-
     private async Task OnValidSubmitAsync()
     {
-        user.FirstName = Input.FirstName;
-        user.LastName = Input.LastName;
+        user.FirstName = Clean(Input.FirstName);
+        user.LastName = Clean(Input.LastName);
+        user.FullName = $"{user.FirstName} {user.LastName}".Trim();
+        user.Street = Clean(Input.Street);
+        user.PostalCode = Clean(Input.PostalCode);
+        user.City = Clean(Input.City);
+        user.Country = Clean(Input.Country);
 
-        user.FullName = $"{Input.FirstName} {Input.LastName}".Trim();
-
-        user.Street = Input.Street;
-        user.PostalCode = Input.PostalCode;
-        user.City = Input.City;
-        user.Country = Input.Country;
-
-        await UserManager.UpdateAsync(user);
-
+        var result = await UserManager.UpdateAsync(user);
+        if (!result.Succeeded)
+        {
+            statusIsError = true;
+            statusMessage = string.Join(" ", result.Errors.Select(error => error.Description));
+            return;
+        }
 
         using var db = await DbFactory.CreateDbContextAsync();
-
         var memberships = await db.GroupMembers
-            .Where(m => m.UserId == user.Id)
+            .Where(member => member.UserId == user.Id)
             .ToListAsync();
 
-        foreach (var m in memberships)
+        foreach (var member in memberships)
         {
-            m.RealName = user.FullName;
-            m.Street = user.Street;
-            m.City = user.City;
-            m.PostalCode = user.PostalCode;
-            m.Country = user.Country;
+            member.RealName = user.FullName;
+            member.Street = user.Street;
+            member.City = user.City;
+            member.PostalCode = user.PostalCode;
+            member.Country = user.Country;
         }
 
         await db.SaveChangesAsync();
-
         await SignInManager.RefreshSignInAsync(user);
 
-        RedirectManager.RedirectToCurrentPageWithStatus(
-            "Dein Profil wurde aktualisiert",
-            HttpContext);
+        RedirectManager.RedirectToCurrentPageWithStatus("Dein Profil wurde aktualisiert.", HttpContext);
     }
 
+    private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     private sealed class InputModel
     {
-
+        [StringLength(100, ErrorMessage = "Der Vorname darf höchstens 100 Zeichen lang sein.")]
         public string? FirstName { get; set; }
 
+        [StringLength(100, ErrorMessage = "Der Nachname darf höchstens 100 Zeichen lang sein.")]
         public string? LastName { get; set; }
 
+        [StringLength(200, ErrorMessage = "Die Straße darf höchstens 200 Zeichen lang sein.")]
         public string? Street { get; set; }
 
+        [StringLength(30, ErrorMessage = "Die Postleitzahl darf höchstens 30 Zeichen lang sein.")]
         public string? PostalCode { get; set; }
 
+        [StringLength(100, ErrorMessage = "Der Ort darf höchstens 100 Zeichen lang sein.")]
         public string? City { get; set; }
 
+        [StringLength(100, ErrorMessage = "Das Land darf höchstens 100 Zeichen lang sein.")]
         public string? Country { get; set; }
-
     }
-
 }
