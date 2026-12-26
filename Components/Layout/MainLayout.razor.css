@@ -16,6 +16,14 @@ article.content { min-width: 0; }
 .mobile-brand { display: none; }
 .top-logout-form { display: inline-flex; }
 
+.app-footer {
+    padding: 0 2rem 20px;
+    color: #777181;
+    font-size: .85rem;
+}
+
+.app-footer a { color: inherit; }
+
 .sidebar {
     background: #211d2c;
 }
@@ -177,6 +185,7 @@ article.content { min-width: 0; }
     .bottom-nav ::deep .bottom-nav-item.active i { background: #eee3fb; }
     .bottom-nav ::deep .bottom-nav-item:focus-visible { outline: 2px solid #8550d4; }
     article.content { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important; }
+    .app-footer { padding: 0 14px calc(80px + env(safe-area-inset-bottom, 0px)); }
 
     .top-row ::deep a, .top-row ::deep .btn-link {
         margin-left: 0;
@@ -212,6 +221,10 @@ article.content { min-width: 0; }
         padding-left: 2rem !important;
         padding-right: 1.5rem !important;
     }
+}
+
+@media (min-width: 769px) {
+    article.content { padding-top: 24px; }
 }
 
 #blazor-error-ui {

@@ -14,66 +14,38 @@
 {
     <section class="landing-hero" aria-labelledby="landing-title">
         <div class="landing-hero-copy">
-            <div class="landing-kicker"><span>✦</span> WICHTELN MIT WICHTLY</div>
-            <h1 id="landing-title">Wichteln, das einfach <span>Freude macht.</span></h1>
-            <p class="landing-intro">Gruppe starten, Einladungslink teilen und fair auslosen. So bleibt mehr Zeit für die Vorfreude.</p>
+            <div class="landing-kicker"><span>✦</span> WICHTLY</div>
+            <h1 id="landing-title">Deine Wichtelrunde <span>starten.</span></h1>
+            <p class="landing-intro">Erstelle eine Gruppe, lade deine Leute ein und startet gemeinsam die Auslosung.</p>
 
             <div class="landing-hero-actions">
-                <a class="landing-cta" href="/Account/Register">Kostenlos loslegen <i class="bi bi-arrow-right"></i></a>
-                <a class="landing-login-link" href="/Account/Login">Ich habe schon ein Konto</a>
-            </div>
-
-            <div class="landing-reassurance">
-                <span><i class="bi bi-check2-circle"></i> Einfach organisiert</span>
-                <span><i class="bi bi-shield-check"></i> Faire Auslosung</span>
+                <a class="landing-cta" href="/Account/Register?returnUrl=%2Fgroups%2Fcreate">Gruppe erstellen <i class="bi bi-arrow-right"></i></a>
+                <a class="landing-login-link" href="/Account/Login">Anmelden</a>
             </div>
         </div>
 
         <div class="landing-hero-art">
             <img src="images/gnomes.png" alt="Wichtel mit Geschenken in einem verschneiten Winterwald" />
-            <div class="landing-art-note"><span>🎁</span><div><strong>Eine Runde voller Vorfreude</strong><small>Mit deinen Lieblingsmenschen</small></div></div>
         </div>
     </section>
 
-    <section class="landing-features" aria-labelledby="landing-features-title">
-        <div class="landing-section-heading">
-            <span class="landing-section-eyebrow">WENIGER ORGANISIEREN, MEHR VORFREUDE</span>
-            <h2 id="landing-features-title">Alles für eure Wichtelrunde</h2>
-            <p>Die wichtigsten Dinge an einem Ort – damit eure Runde entspannt starten kann.</p>
+    <section class="landing-join" aria-labelledby="join-title">
+        <div>
+            <h2 id="join-title">Schon eine Einladung?</h2>
+            <p>Gib deinen Einladungscode ein, um der Gruppe beizutreten.</p>
         </div>
-
-        <div class="feature-cards">
-            <a class="landing-feature-card" href="/funktionen#gruppe-erstellen">
-                <div class="landing-feature-icon"><i class="bi bi-people"></i></div>
-                <h3>Gruppe erstellen</h3>
-                <p>Lege eure Runde mit Namen und Budget an.</p>
-                <span class="landing-card-link">Mehr erfahren <i class="bi bi-arrow-right"></i></span>
-            </a>
-            <a class="landing-feature-card" href="/funktionen#einladungslink">
-                <div class="landing-feature-icon"><i class="bi bi-link-45deg"></i></div>
-                <h3>Link teilen</h3>
-                <p>Lade andere ganz einfach mit eurem persönlichen Link ein.</p>
-                <span class="landing-card-link">Mehr erfahren <i class="bi bi-arrow-right"></i></span>
-            </a>
-            <a class="landing-feature-card" href="/funktionen#wunschliste">
-                <div class="landing-feature-icon"><i class="bi bi-stars"></i></div>
-                <h3>Wünsche sammeln</h3>
-                <p>Sammle Geschenkideen und hilfreiche Produktlinks.</p>
-                <span class="landing-card-link">Mehr erfahren <i class="bi bi-arrow-right"></i></span>
-            </a>
-            <a class="landing-feature-card" href="/funktionen#auslosung">
-                <div class="landing-feature-icon"><i class="bi bi-shuffle"></i></div>
-                <h3>Fair auslosen</h3>
-                <p>Erfahre, wie die geheime und faire Zuteilung funktioniert.</p>
-                <span class="landing-card-link">Mehr erfahren <i class="bi bi-arrow-right"></i></span>
-            </a>
-        </div>
-
-        <div class="landing-more-link">
-            <span>Möchtest du wissen, wie alles genau funktioniert?</span>
-            <a href="/funktionen">Alle Funktionen entdecken <i class="bi bi-arrow-right"></i></a>
-        </div>
+        <form @onsubmit="JoinGroup" @onsubmit:preventDefault>
+            <label for="invite-code" class="visually-hidden">Einladungscode</label>
+            <input id="invite-code" class="form-control" placeholder="Einladungscode" maxlength="6"
+                   @bind="inviteCode" @bind:event="oninput" required />
+            <button type="submit" class="landing-join-button">Beitreten <i class="bi bi-arrow-right"></i></button>
+        </form>
+        @if (joinError is not null)
+        {
+            <p class="text-danger" role="alert">@joinError</p>
+        }
     </section>
+    <p class="landing-help-link"><a href="/funktionen">So funktioniert Wichtly <i class="bi bi-arrow-right"></i></a></p>
 }
 else
 {
@@ -150,6 +122,19 @@ else
 @code {
 
     private bool isLoggedIn;
+    private string inviteCode = "";
+    private string? joinError;
+
+    private void JoinGroup()
+    {
+        var code = inviteCode.Trim().ToUpperInvariant();
+        if (code.Length != 6 || !code.All(Uri.IsHexDigit))
+        {
+            joinError = "Bitte gib einen gültigen sechsstelligen Einladungscode ein.";
+            return;
+        }
+        Nav.NavigateTo($"/join/{code}", forceLoad: true);
+    }
 
     private int groupCount;
     private int wishCount;
