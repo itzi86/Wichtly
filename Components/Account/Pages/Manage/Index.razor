@@ -26,8 +26,13 @@
         <aside class="manage-profile-sidebar">
             <section class="manage-profile-card manage-identity-card">
                 <h2>@DisplayName</h2>
-                <p>@user?.Email</p>
-                <div class="manage-profile-username"><i class="bi bi-at"></i>@username</div>
+                @if (!string.IsNullOrWhiteSpace(user?.Email))
+                {
+                    <a class="manage-identity-email" href="@($"mailto:{user.Email}")">
+                        <i class="bi bi-envelope" aria-hidden="true"></i>
+                        <span>@user.Email</span>
+                    </a>
+                }
             </section>
 
             <section class="manage-profile-card manage-address-card">
