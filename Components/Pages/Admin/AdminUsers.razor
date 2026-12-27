@@ -34,7 +34,8 @@
             <select id="user-role-filter" class="form-select" @bind="roleFilter" @bind:after="ResetPage">
                 <option value="all">Alle Konten</option>
                 <option value="admin">Nur Admins</option>
-                <option value="user">Ohne Adminrechte</option>
+                <option value="leader">Nur Gruppenleiter</option>
+                <option value="user">Nur User</option>
             </select>
         </label>
     </div>
@@ -63,6 +64,14 @@
                             @if (admins.Contains(u.Id))
                             {
                                 <span class="admin-user-role"><i class="bi bi-shield-check"></i> Admin</span>
+                            }
+                            @if (leaders.Contains(u.Id))
+                            {
+                                <span class="admin-user-role"><i class="bi bi-people"></i> Gruppenleiter</span>
+                            }
+                            @if (!admins.Contains(u.Id) && !leaders.Contains(u.Id))
+                            {
+                                <span class="admin-user-role"><i class="bi bi-person"></i> User</span>
                             }
                         </div>
                     </div>
@@ -95,9 +104,16 @@
                             @if (openMenuId == u.Id)
                             {
                             <div class="admin-user-more-menu">
-                                <button type="button" @onclick="() => AskForRoleConfirmation(u, !admins.Contains(u.Id))">
-                                    <i class="bi bi-shield"></i> @(admins.Contains(u.Id) ? "Adminrechte entziehen" : "Adminrechte vergeben")
-                                </button>
+                                @if (u.Id != currentUserId)
+                                {
+                                    <button type="button" @onclick="() => AskForRoleConfirmation(u, !admins.Contains(u.Id))">
+                                        <i class="bi bi-shield"></i> @(admins.Contains(u.Id) ? "Adminrechte entziehen" : "Adminrechte vergeben")
+                                    </button>
+                                }
+                                else
+                                {
+                                    <span class="admin-user-muted">Eigene Adminrechte sind geschützt.</span>
+                                }
                                 @if (u.Id != currentUserId)
                                 {
                                     <button type="button" class="admin-user-danger" @onclick="() => AskForDeleteConfirmation(u)">
@@ -276,6 +292,7 @@
 
     private List<ApplicationUser> users = new();
     private HashSet<string> admins = new();
+    private HashSet<string> leaders = new();
     private Dictionary<string, List<string>> userGroups = new();
     private const int PageSize = 10;
     private string search = "", roleFilter = "all";
@@ -283,7 +300,13 @@
     private string? openMenuId;
     private void ToggleMenu(string id) => openMenuId = openMenuId == id ? null : id;
     private IEnumerable<ApplicationUser> FilteredUsers => users
-        .Where(u => roleFilter == "all" || (roleFilter == "admin") == admins.Contains(u.Id))
+        .Where(u => roleFilter switch
+        {
+            "admin" => admins.Contains(u.Id),
+            "leader" => leaders.Contains(u.Id),
+            "user" => !admins.Contains(u.Id) && !leaders.Contains(u.Id),
+            _ => true
+        })
         .Where(u => string.IsNullOrWhiteSpace(search) ||
             new[] { UserDisplayName(u), u.UserName, u.Email }.Any(s => s?.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase) == true) ||
             (userGroups.TryGetValue(u.Id, out var names) && names.Any(n => n.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase))))
@@ -335,6 +358,8 @@
         admins = adminUsers.Select(u => u.Id).ToHashSet();
 
         using var db = await DbFactory.CreateDbContextAsync();
+        leaders = (await db.Groups.AsNoTracking().Select(g => g.CreatedByUserId)
+            .Distinct().ToListAsync()).Where(id => !string.IsNullOrWhiteSpace(id)).ToHashSet();
         var memberships = await db.GroupMembers
             .Include(member => member.Group)
             .ToListAsync();
@@ -350,6 +375,7 @@
     private void AskForRoleConfirmation(ApplicationUser user, bool addAdmin)
     {
         openMenuId = null;
+        if (!addAdmin && user.Id == currentUserId) return;
         pendingUser = user;
         grantAdmin = addAdmin;
         confirmationCode = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
@@ -371,6 +397,11 @@
     {
         if (pendingUser is null || enteredCode != confirmationCode || applyingRoleChange)
             return;
+        if (!grantAdmin && pendingUser.Id == currentUserId)
+        {
+            operationError = "Du kannst dir deine eigenen Adminrechte nicht entziehen.";
+            return;
+        }
 
         applyingRoleChange = true;
         operationError = null;
@@ -522,6 +553,7 @@
             await UserService.DeleteUserAsync(userId);
             users.RemoveAll(user => user.Id == userId);
             admins.Remove(userId);
+            leaders.Remove(userId);
             userGroups.Remove(userId);
             CancelDeleteUser();
         }
