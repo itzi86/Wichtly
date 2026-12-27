@@ -1,0 +1,13 @@
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Wichtly.Mobile.MainPage" BackgroundColor="#15131B">
+    <Grid RowDefinitions="*,Auto">
+        <ScrollView x:Name="PageScroll">
+            <VerticalStackLayout x:Name="PageContent" Padding="24,32,24,24" Spacing="14" />
+        </ScrollView>
+        <Border x:Name="NavigationBar" Grid.Row="1" IsVisible="False"
+                BackgroundColor="#211E2A" Stroke="#393344" StrokeThickness="1" Padding="8,8">
+            <Grid x:Name="TabGrid" ColumnDefinitions="*,*,*,*,*" />
+        </Border>
+    </Grid>
+</ContentPage>

@@ -1,0 +1,25 @@
+@baseUrl = https://localhost:52638
+@email = DEINE_EMAIL
+@password = DEIN_PASSWORT
+
+### API erreichbar
+GET {{baseUrl}}/health
+
+### Anmelden
+# Vor dem Senden Platzhalter lokal ersetzen. Zugangsdaten nicht einchecken.
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### Eigenes Profil (zuerst Anmeldung senden)
+GET {{baseUrl}}/api/me
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### Eigene Gruppen
+GET {{baseUrl}}/api/groups
+Authorization: Bearer {{login.response.body.$.accessToken}}
