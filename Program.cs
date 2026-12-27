@@ -23,6 +23,8 @@ builder.Services.AddHostedService<ExpiredDrawCleanupService>();
 builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<UserContextService>();
 builder.Services.AddScoped<LoginHistoryService>();
+builder.Services.AddScoped<InvitationEmailService>();
+builder.Services.AddHttpClient("Gmail", client => client.Timeout = TimeSpan.FromSeconds(30));
 builder.Services.AddAuthorizationCore();
 
 builder.Services.AddAuthentication(options =>
