@@ -121,7 +121,10 @@
     }
 </div>
 
+<ActionDialog @ref="actionDialog" />
+
 @code {
+    private ActionDialog actionDialog = default!;
     private List<GroupView> groups = new();
     private string searchTerm = "";
     private string? statusMessage;
@@ -174,8 +177,8 @@
         if (group is null || !group.HasDraw)
             return;
 
-        var confirmed = await JS.InvokeAsync<bool>("confirm",
-            $"Auslosung für „{group.Name}“ zurücksetzen? Alle Zuteilungen dieser Gruppe werden gelöscht.");
+        var confirmed = await actionDialog.ConfirmAsync("Auslosung zurücksetzen?",
+            $"Alle aktiven Zuteilungen für „{group.Name}“ werden gelöscht.", "Zurücksetzen", true);
         if (!confirmed)
             return;
 
@@ -191,8 +194,8 @@
         if (group is null)
             return;
 
-        var confirmed = await JS.InvokeAsync<bool>("confirm",
-            $"Gruppe „{group.Name}“ endgültig löschen? Mitglieder, Einladungen, Wünsche und Auslosungen dieser Gruppe gehen dabei verloren.");
+        var confirmed = await actionDialog.ConfirmAsync("Gruppe löschen?",
+            $"Gruppe „{group.Name}“ und ihre aktiven Daten werden gelöscht.", "Gruppe löschen", true);
         if (!confirmed)
             return;
 
@@ -214,8 +217,8 @@
 
     private async Task RegenerateInvite(GroupView group)
     {
-        var confirmed = await JS.InvokeAsync<bool>("confirm",
-            $"Einladungscode für „{group.Name}“ erneuern? Der bisherige Einladungslink funktioniert danach nicht mehr.");
+        var confirmed = await actionDialog.ConfirmAsync("Einladungscode erneuern?",
+            $"Der bisherige Einladungslink für „{group.Name}“ funktioniert danach nicht mehr.", "Erneuern");
         if (!confirmed)
             return;
 

@@ -189,7 +189,10 @@
     </div>
 }
 
+<ActionDialog @ref="actionDialog" />
+
 @code {
+    private ActionDialog actionDialog = default!;
     [Parameter] public int GroupId { get; set; }
 
     private Group? group;
@@ -241,8 +244,8 @@
         }
 
         var memberName = GetMemberName(member);
-        var confirmed = await JS.InvokeAsync<bool>("confirm",
-            $"{memberName} aus „{group.Name}“ entfernen?");
+        var confirmed = await actionDialog.ConfirmAsync("Mitglied entfernen?",
+            $"{memberName} wird aus „{group.Name}“ entfernt.", "Entfernen", true);
         if (!confirmed)
             return;
 
@@ -352,8 +355,8 @@
     private async Task ResetMemberPassword(GroupMember member)
     {
         var memberName = GetMemberName(member);
-        var confirmed = await JS.InvokeAsync<bool>("confirm",
-            $"Passwort für {memberName} auf 123User! zurücksetzen? Der Nutzer kann sich danach mit diesem Passwort anmelden.");
+        var confirmed = await actionDialog.ConfirmAsync("Passwort zurücksetzen?",
+            $"Das Passwort für {memberName} wird auf 123User! zurückgesetzt.", "Passwort zurücksetzen", true);
         if (!confirmed)
             return;
 

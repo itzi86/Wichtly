@@ -62,13 +62,18 @@ else if (!groups.Any())
 }
 else
 {
+    <div class="round-context wishlist-round-context" aria-live="polite">
+        <span class="round-context-caption"><i class="bi bi-calendar-event" aria-hidden="true"></i> Aktuelle Wichtelrunde</span>
+        <strong>@RoundLabel(groups.FirstOrDefault(g => g.GroupId == selectedGroupId))</strong>
+        <p>Neue Wünsche werden für diese Runde gespeichert.</p>
+    </div>
     <section class="wishlist-compose" aria-label="Wunschliste auswählen und Wunsch hinzufügen">
         <div class="wishlist-group-picker">
             <label class="form-label" for="wishlist-group">Wichtelrunde</label>
             <select id="wishlist-group" class="form-select" value="@selectedGroupId" @onchange="OnGroupChanged">
             @foreach (var group in groups)
             {
-                <option value="@group.GroupId">@group.Name</option>
+                <option value="@group.GroupId">@RoundLabel(group)</option>
             }
             </select>
         </div>
@@ -76,7 +81,7 @@ else
         <div class="wishlist-add-form">
             <label class="form-label" for="wishlist-title">Was wünschst du dir?</label>
             <div class="wishlist-add-fields">
-                <input id="wishlist-title" class="form-control" placeholder="Zum Beispiel: ein gutes Buch" @bind="newWish.Title" />
+                <input id="wishlist-title" class="form-control" placeholder="Zum Beispiel: ein gutes Buch" @bind="newWish.Title" @bind:event="oninput" />
                 <input id="wishlist-link" class="form-control" aria-label="Produktlink optional" placeholder="Link zum Wunsch (optional)" @bind="newWish.Link" />
                 <button class="btn btn-primary wishlist-add-button" @onclick="AddWish" disabled="@string.IsNullOrWhiteSpace(newWish.Title)">
                     <i class="bi bi-plus-lg me-1"></i> Wunsch hinzufügen
@@ -162,6 +167,9 @@ else
     private int? selectedGroupId;
     private bool loading = true;
     private string SelectedGroupName => groups.FirstOrDefault(group => group.GroupId == selectedGroupId)?.Name ?? "deine Runde";
+    private static string RoundLabel(Group? group) => group?.EndDate is DateOnly date
+        ? $"{group.Name} · {date:dd.MM.yyyy}"
+        : group?.Name ?? "Deine Runde";
 
     protected override async Task OnInitializedAsync()
     {
@@ -208,11 +216,15 @@ else
         if (userId is null || selectedGroupId is null)
             return;
 
+        var groupId = selectedGroupId;
+        wishes = new();
         using var db = await DbFactory.CreateDbContextAsync();
-        wishes = await db.Wishes
-            .Where(w => w.UserId == userId && w.GroupId == selectedGroupId)
+        var loadedWishes = await db.Wishes
+            .Where(w => w.UserId == userId && w.GroupId == groupId)
             .OrderBy(w => w.WishId)
             .ToListAsync();
+        if (selectedGroupId == groupId)
+            wishes = loadedWishes;
     }
 
     private async Task AddWish()

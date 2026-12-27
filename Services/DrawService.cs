@@ -106,6 +106,7 @@ public class DrawService
             });
         }
 
+        await DrawArchiving.AddAsync(db, group, members, receivers);
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
     }

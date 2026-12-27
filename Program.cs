@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using WichtelApp.Components;
@@ -34,15 +34,9 @@ builder.Services.AddAuthentication(options =>
 })
 .AddIdentityCookies();
 
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? throw new InvalidOperationException(
-        "Connection string 'DefaultConnection' not found.");
-
-//connectionString =
-//"Host=dpg-d6ovac95pdvs739o19og-a.frankfurt-postgres.render.com;Port=5432;Database=wichtly_db;Username=wichtly_db_user;Password=NYxZGfyI5JOiQkd5HVuJVsQ1xfKs8jT5;Ssl Mode=Require";>
-//"Host=localhost;Port=5432;Database=wichtly;Username=wichtly_db_user;Password=WichtlyLocal123!";
-//"Host=dpg-dcl46v59fdbs73bu3q4g-a.frankfurt-postgres.render.com;Port=5432;Database=wichtlydb;Username=wichtlydb_user;Password=JMjapBZMdKRlQ5LBPzfuyunzWmD6sdUb;SSL Mode=Require;Trust Server Certificate=true";
-
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+if (string.IsNullOrWhiteSpace(connectionString))
+    throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
 
 // DbContext
 builder.Services.AddDbContextFactory<ApplicationDbContext>(options =>
@@ -61,9 +55,16 @@ builder.Services.AddSingleton<IEmailSender<ApplicationUser>, IdentityNoOpEmailSe
 
 var app = builder.Build();
 
-
+// Apply the deployed web application's migrations before serving requests.
+if (!app.Environment.IsDevelopment())
+{
+    await using var migrationScope = app.Services.CreateAsyncScope();
+    var db = migrationScope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+    await db.Database.MigrateAsync();
+}
 
 // Admin Seeding
+if (app.Environment.IsDevelopment())
 using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;
@@ -131,6 +132,8 @@ app.MapRazorComponents<App>()
 // Identity Endpoints
 app.MapAdditionalIdentityEndpoints();
 
+if (app.Environment.IsDevelopment())
+{
 using (var scope = app.Services.CreateScope())
 {
     var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
@@ -162,6 +165,8 @@ using (var scope = app.Services.CreateScope())
         await userManager.AddToRoleAsync(user, "Admin");
         await userManager.AddToRoleAsync(user, "Admin");
     }
+}
+
 }
 
 app.Run();

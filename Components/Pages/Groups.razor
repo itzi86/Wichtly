@@ -115,12 +115,68 @@
     }
 </div>
 
+@if (drawDialog is not null)
+{
+    <div class="group-edit-backdrop" @onclick="CloseDrawDialog">
+        <section class="group-edit-dialog draw-confirm-dialog" role="dialog" aria-modal="true"
+                 aria-labelledby="draw-dialog-title" tabindex="-1" @ref="drawDialogElement"
+                 @onclick:stopPropagation @onkeydown="HandleDrawDialogKey">
+            <div class="group-edit-dialog-heading">
+                <span class="group-edit-dialog-icon"><i class="bi @(drawSucceeded ? "bi-check-lg" : "bi-shuffle")"></i></span>
+                <button type="button" class="btn-close" aria-label="Schließen" disabled="@drawing" @onclick="CloseDrawDialog"></button>
+            </div>
+            <h2 id="draw-dialog-title">@(drawSucceeded ? "Auslosung abgeschlossen" : drawDialog.HasDraw ? "Wirklich neu ziehen?" : "Auslosung starten?")</h2>
+            @if (drawSucceeded)
+            {
+                <p>Die Auslosung für <strong>@drawDialog.Name</strong> wurde erstellt.</p>
+            }
+            else
+            {
+                <p>Wichtelrunde <strong>@drawDialog.Name</strong> · @drawDialog.MemberCount Mitglieder</p>
+                @if (drawDialog.HasDraw)
+                {
+                    <div class="draw-confirm-note"><i class="bi bi-exclamation-circle"></i> Die bisherige Zuteilung wird ersetzt.</div>
+                }
+                else
+                {
+                    <p>Alle Mitglieder erhalten eine Zuteilung.</p>
+                }
+                @if (drawError is not null)
+                {
+                    <div class="alert alert-danger mt-3" role="alert">@drawError</div>
+                }
+            }
+            <div class="group-edit-actions">
+                @if (drawSucceeded)
+                {
+                    <button class="btn btn-primary" @onclick="CloseDrawDialog">Fertig</button>
+                }
+                else
+                {
+                    <button class="btn btn-outline-secondary" disabled="@drawing" @onclick="CloseDrawDialog">Abbrechen</button>
+                    <button class="btn btn-primary" disabled="@(drawing || drawDialog.MemberCount < 2)" @onclick="ConfirmDraw">
+                        @(drawing ? "Wird ausgelost …" : drawDialog.HasDraw ? "Neu ziehen" : "Auslosen")
+                    </button>
+                }
+            </div>
+        </section>
+    </div>
+}
+
+<ActionDialog @ref="actionDialog" />
+
 @code {
+    private ActionDialog actionDialog = default!;
 
     private List<Group> groups = new();
     private string? currentUserId;
     private bool isAdmin;
     private int? deletingGroupId;
+    private record DrawDialog(int GroupId, string Name, int MemberCount, bool HasDraw);
+    private DrawDialog? drawDialog;
+    private ElementReference drawDialogElement;
+    private bool focusDrawDialog, drawing, drawSucceeded;
+    private string? drawError;
     private const int PageSize = 10;
     private int currentPage = 1;
 
@@ -147,8 +203,9 @@
         if (group is null || string.IsNullOrWhiteSpace(currentUserId) || group.CreatedByUserId != currentUserId || deletingGroupId.HasValue)
             return;
 
-        var confirmed = await JS.InvokeAsync<bool>("confirm",
-            $"Gruppe „{group.Name}“ wirklich löschen? Mitglieder, Wünsche, Auslosungen und Einladungslink dieser Gruppe werden entfernt.");
+        var confirmed = await actionDialog.ConfirmAsync("Gruppe löschen?",
+            $"Gruppe „{group.Name}“ und ihre Mitglieder, Wünsche und aktiven Zuteilungen werden gelöscht.",
+            "Gruppe löschen", true);
         if (!confirmed)
             return;
 
@@ -175,7 +232,7 @@
         }
         catch (Exception)
         {
-            await JS.InvokeVoidAsync("alert", "Die Gruppe konnte nicht gelöscht werden. Bitte versuche es erneut.");
+            await actionDialog.MessageAsync("Löschen fehlgeschlagen", "Die Gruppe konnte nicht gelöscht werden. Bitte versuche es erneut.");
         }
         finally
         {
@@ -217,11 +274,13 @@
         var link = $"{Nav.BaseUri}join/{code}";
 
         await JS.InvokeVoidAsync("navigator.clipboard.writeText", link);
-        await JS.InvokeVoidAsync("alert", "Einladungslink kopiert!");
+        await actionDialog.MessageAsync("Einladungslink kopiert", "Der Link ist in deiner Zwischenablage.");
     }
 
     async Task DrawGroup(int groupId)
     {
+        if (drawing)
+            return;
         using var db = await DbFactory.CreateDbContextAsync();
 
         var group = await db.Groups
@@ -230,36 +289,73 @@
         if (group == null || (!isAdmin && group.CreatedByUserId != currentUserId))
             return;
 
-        var memberCount = await db.GroupMembers
-            .CountAsync(m => m.GroupId == groupId);
+        var memberCount = await db.GroupMembers.CountAsync(m => m.GroupId == groupId);
+        var hasDraw = await db.DrawResults.AnyAsync(d => d.GroupId == groupId);
+        drawDialog = new DrawDialog(groupId, group.Name, memberCount, hasDraw);
+        drawSucceeded = false;
+        drawError = memberCount < 2 ? "Mindestens zwei Mitglieder sind für die Auslosung erforderlich." : null;
+        focusDrawDialog = true;
+    }
 
-        if (memberCount < 2)
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focusDrawDialog && drawDialog is not null)
         {
-            await JS.InvokeVoidAsync("alert", "Mindestens zwei Mitglieder sind für die Auslosung erforderlich.");
+            focusDrawDialog = false;
+            await drawDialogElement.FocusAsync();
+        }
+    }
+
+    private void CloseDrawDialog()
+    {
+        if (drawing) return;
+        drawDialog = null;
+        drawError = null;
+        drawSucceeded = false;
+    }
+
+    private void HandleDrawDialogKey(KeyboardEventArgs args)
+    {
+        if (args.Key == "Escape") CloseDrawDialog();
+    }
+
+    private async Task ConfirmDraw()
+    {
+        if (drawDialog is null || drawing || drawDialog.MemberCount < 2)
             return;
-        }
 
-        var hasDraw = await db.DrawResults
-            .AnyAsync(d => d.GroupId == groupId);
-
-        if (hasDraw)
-        {
-            var confirmed = await JS.InvokeAsync<bool>(
-                "confirm",
-                "Es existiert bereits eine Auslosung. Wirklich neu ziehen?");
-
-            if (!confirmed)
-                return;
-        }
+        drawing = true;
+        drawError = null;
 
         try
         {
-            await DrawService.DrawGroupAsync(groupId);
-            await JS.InvokeVoidAsync("alert", "Die Auslosung wurde erstellt.");
+            await using var db = await DbFactory.CreateDbContextAsync();
+            var group = await db.Groups.AsNoTracking().FirstOrDefaultAsync(g => g.GroupId == drawDialog.GroupId);
+            if (group is null || (!isAdmin && group.CreatedByUserId != currentUserId))
+            {
+                drawError = "Du darfst diese Gruppe nicht auslosen.";
+                return;
+            }
+            if (!drawDialog.HasDraw && await db.DrawResults.AnyAsync(d => d.GroupId == drawDialog.GroupId))
+            {
+                drawDialog = drawDialog with { HasDraw = true };
+                drawError = "Inzwischen gibt es bereits eine Auslosung. Bitte bestätige das Neuziehen erneut.";
+                return;
+            }
+            await DrawService.DrawGroupAsync(drawDialog.GroupId);
+            drawSucceeded = true;
         }
         catch (InvalidOperationException exception)
         {
-            await JS.InvokeVoidAsync("alert", exception.Message);
+            drawError = exception.Message;
+        }
+        catch (Exception)
+        {
+            drawError = "Die Auslosung konnte nicht erstellt werden. Bitte versuche es erneut.";
+        }
+        finally
+        {
+            drawing = false;
         }
     }
 

@@ -1,4 +1,4 @@
-﻿@page "/groups/{GroupId:int}"
+@page "/groups/{GroupId:int}"
 @rendermode InteractiveServer
 
 @using Microsoft.AspNetCore.Authorization
@@ -281,67 +281,17 @@
 
                 else if (isAdmin || isCreator)
                 {
-                    <!-- Ergebnis ohne Spoiler -->
-                    @if (!showDrawResults)
-                    {
-                        <div class="alert alert-success">
-
-                            <strong>✔ Auslosung erfolgreich erstellt</strong>
-
-                            <ul class="mb-2 mt-2">
-                                <li>Jeder Teilnehmer hat genau einen Wichtel</li>
-                                <li>Niemand zieht sich selbst</li>
-                                <li>Alle Teilnehmer sind berücksichtigt</li>
-                            </ul>
-
-                            <button class="btn btn-outline-dark btn-sm"
-                                    @onclick="ConfirmShowDraws">
-
-                                Auslosung anzeigen
-                            </button>
-
-                        </div>
-                    }
-
-                    else
-                    {
-                        <div class="mb-2">
-                            <button class="btn btn-outline-secondary btn-sm"
-                                    @onclick="() => showDrawResults = false">
-
-                                Auslosung wieder verbergen
-                            </button>
-                        </div>
-
-                        <table class="table table-sm table-bordered">
-
-                            <thead>
-                                <tr>
-                                    <th>Schenker</th>
-                                    <th></th>
-                                    <th>Beschenkter</th>
-                                </tr>
-                            </thead>
-
-                            <tbody>
-
-                                @foreach (var d in drawResults)
-                                {
-                                    <tr>
-
-                                        <td>@DisplayName(d.GiverUser)</td>
-
-                                        <td class="text-center">🎁</td>
-
-                                        <td>@DisplayName(d.ReceiverUser)</td>
-
-                                    </tr>
-                                }
-
-                            </tbody>
-
-                        </table>
-                    }
+                    <div class="alert alert-success">
+                        <strong><i class="bi bi-check-circle"></i> Auslosung erfolgreich erstellt</strong>
+                        <ul class="mb-2 mt-2">
+                            <li>Jeder Teilnehmer hat genau einen Wichtel</li>
+                            <li>Niemand zieht sich selbst</li>
+                            <li>Alle Teilnehmer sind berücksichtigt</li>
+                        </ul>
+                        <button class="btn btn-outline-primary btn-sm" @onclick="OpenDrawResults">
+                            Auslosung anzeigen
+                        </button>
+                    </div>
                 }
 
                 else
@@ -470,7 +420,51 @@
     </div>
 }
 
+@if (drawResultsDialogOpen && (isAdmin || isCreator) && drawResults.Any())
+{
+    <div class="group-edit-backdrop" @onclick="CloseDrawResults">
+        <section class="group-edit-dialog draw-results-dialog" role="dialog" aria-modal="true"
+                 aria-labelledby="draw-results-title" tabindex="-1" @ref="drawResultsDialogElement"
+                 @onclick:stopPropagation @onkeydown="HandleDrawResultsKey">
+            <div class="group-edit-dialog-heading">
+                <span class="group-edit-dialog-icon"><i class="bi bi-gift"></i></span>
+                <button type="button" class="btn-close" aria-label="Schließen" @onclick="CloseDrawResults"></button>
+            </div>
+            <h2 id="draw-results-title">Auslosung · @group?.Name</h2>
+            @if (!showDrawResults)
+            {
+                <p>Hier werden alle Zuteilungen dieser Wichtelrunde sichtbar. Möchtest du sie ansehen?</p>
+                <div class="draw-confirm-note"><i class="bi bi-eye"></i> Achtung, die vollständige Auslosung enthält Spoiler.</div>
+                <div class="group-edit-actions">
+                    <button class="btn btn-outline-secondary" @onclick="CloseDrawResults">Abbrechen</button>
+                    <button class="btn btn-primary" @onclick="RevealDrawResults">Zuteilungen anzeigen</button>
+                </div>
+            }
+            else
+            {
+                <p>@drawResults.Count Zuteilungen</p>
+                <ul class="draw-archive-entries">
+                    @foreach (var draw in drawResults.OrderBy(d => DisplayName(d.GiverUser)))
+                    {
+                        <li>
+                            <span>@DisplayName(draw.GiverUser)</span>
+                            <i class="bi bi-arrow-right" aria-label="beschenkt"></i>
+                            <strong>@DisplayName(draw.ReceiverUser)</strong>
+                        </li>
+                    }
+                </ul>
+                <div class="group-edit-actions">
+                    <button class="btn btn-primary" @onclick="CloseDrawResults">Schließen und verbergen</button>
+                </div>
+            }
+        </section>
+    </div>
+}
+
+<ActionDialog @ref="actionDialog" />
+
 @code {
+    private ActionDialog actionDialog = default!;
 
     [Parameter]
     public int GroupId { get; set; }
@@ -488,6 +482,8 @@
 
     bool showMySecret = false;
     bool showDrawResults = false;
+    private bool drawResultsDialogOpen, focusDrawResults;
+    private ElementReference drawResultsDialogElement;
     private bool showEditMember;
     private bool savingMember;
     private string? editingMemberUserId;
@@ -608,21 +604,19 @@
         using var db = await DbFactory.CreateDbContextAsync();
         if (await db.DrawResults.AnyAsync(draw => draw.GroupId == GroupId))
         {
-            await JS.InvokeVoidAsync("alert", "Nach einer Auslosung können Mitglieder nicht mehr entfernt werden.");
+            await actionDialog.MessageAsync("Entfernen nicht möglich", "Nach einer Auslosung können Mitglieder nicht mehr entfernt werden.");
             return;
         }
 
         var confirm =
-            await JS.InvokeAsync<bool>(
-                "confirm",
-                "Mitglied entfernen?");
+            await actionDialog.ConfirmAsync("Mitglied entfernen?", "Dieses Mitglied wird aus der Wichtelrunde entfernt.", "Entfernen", true);
 
         if (!confirm)
             return;
 
         if (await db.DrawResults.AnyAsync(draw => draw.GroupId == GroupId))
         {
-            await JS.InvokeVoidAsync("alert", "Nach einer Auslosung können Mitglieder nicht mehr entfernt werden.");
+            await actionDialog.MessageAsync("Entfernen nicht möglich", "Nach einer Auslosung können Mitglieder nicht mehr entfernt werden.");
             return;
         }
 
@@ -824,8 +818,9 @@
         if (group is null || currentUserId is null || group.CreatedByUserId != currentUserId || deletingGroup)
             return;
 
-        var confirmed = await JS.InvokeAsync<bool>("confirm",
-            $"Gruppe „{group.Name}“ wirklich löschen? Mitglieder, Wünsche, Auslosungen und Einladungslink dieser Gruppe werden entfernt.");
+        var confirmed = await actionDialog.ConfirmAsync("Gruppe löschen?",
+            $"Gruppe „{group.Name}“ und ihre Mitglieder, Wünsche und aktiven Zuteilungen werden gelöscht.",
+            "Gruppe löschen", true);
         if (!confirmed)
             return;
 
@@ -860,15 +855,14 @@
 
         if (members.Count < 2)
         {
-            await JS.InvokeVoidAsync("alert", "Mindestens 2 Mitglieder erforderlich.");
+            await actionDialog.MessageAsync("Auslosung nicht möglich", "Mindestens zwei Mitglieder sind erforderlich.");
             return;
         }
 
         if (drawResults.Any())
         {
-            var confirm = await JS.InvokeAsync<bool>(
-                "confirm",
-                "Es existiert bereits eine Auslosung. Wirklich neu ziehen?");
+            var confirm = await actionDialog.ConfirmAsync("Wirklich neu ziehen?",
+                "Die bisherige Zuteilung wird ersetzt.", "Neu ziehen");
 
             if (!confirm)
                 return;
@@ -880,7 +874,7 @@
         }
         catch (InvalidOperationException exception)
         {
-            await JS.InvokeVoidAsync("alert", exception.Message);
+            await actionDialog.MessageAsync("Auslosung nicht möglich", exception.Message);
             return;
         }
 
@@ -949,16 +943,36 @@
 
     await JS.InvokeVoidAsync("navigator.clipboard.writeText", inviteLink);
 
-    await JS.InvokeVoidAsync("alert", "Invite-Link kopiert!");
+    await actionDialog.MessageAsync("Einladungslink kopiert", "Der Link ist in deiner Zwischenablage.");
     }
 
-    async Task ConfirmShowDraws()
+    private void OpenDrawResults()
     {
-        var confirm = await JS.InvokeAsync<bool>(
-            "confirm",
-            "Die komplette Auslosung wird sichtbar. Möchtest du dich wirklich spoilern?");
+        if ((!isAdmin && !isCreator) || !drawResults.Any()) return;
+        showDrawResults = false;
+        drawResultsDialogOpen = true;
+        focusDrawResults = true;
+    }
 
-        if (confirm)
-            showDrawResults = true;
+    private void RevealDrawResults() => showDrawResults = true;
+
+    private void CloseDrawResults()
+    {
+        drawResultsDialogOpen = false;
+        showDrawResults = false;
+    }
+
+    private void HandleDrawResultsKey(KeyboardEventArgs args)
+    {
+        if (args.Key == "Escape") CloseDrawResults();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focusDrawResults && drawResultsDialogOpen)
+        {
+            focusDrawResults = false;
+            await drawResultsDialogElement.FocusAsync();
+        }
     }
 }

@@ -25,7 +25,17 @@ else if (!draws.Any())
 }
 else
 {
-    @foreach (var draw in draws)
+    <div class="round-context">
+        <label for="draw-round">Wichtelrunde auswählen</label>
+        <select id="draw-round" class="form-select" @bind="selectedGroupId">
+            @foreach (var round in draws)
+            {
+                <option value="@round.GroupId">@RoundLabel(round.Group)</option>
+            }
+        </select>
+        <p>Die angezeigte Zuteilung gehört zur ausgewählten Runde.</p>
+    </div>
+    @foreach (var draw in draws.Where(d => d.GroupId == selectedGroupId))
     {
         var member = members.GetValueOrDefault(draw.GroupId);
         var wishes = groupWishes.GetValueOrDefault(draw.GroupId) ?? new List<Wish>();
@@ -36,9 +46,7 @@ else
 
                 <!-- GROUP -->
 
-                <div class="text-muted small">
-                    Gruppe
-                </div>
+                <div class="round-context-caption">Ausgewählte Wichtelrunde</div>
 
                 <h4 class="mb-4">
                     @draw.Group?.Name
@@ -161,6 +169,11 @@ else
     private Dictionary<int, List<Wish>> groupWishes = new();
 
     private HashSet<int> revealedGroups = new();
+    private int selectedGroupId;
+
+    private static string RoundLabel(Group? group) => group?.EndDate is DateOnly date
+        ? $"{group.Name} · {date:dd.MM.yyyy}"
+        : group?.Name ?? "Unbekannte Runde";
 
     private bool loading = true;
 
@@ -184,6 +197,7 @@ else
 
         if (draws.Any())
         {
+            selectedGroupId = draws[0].GroupId;
             var receiverIds = draws
                 .Select(d => d.ReceiverUserId)
                 .Distinct()

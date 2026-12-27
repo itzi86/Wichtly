@@ -1043,6 +1043,42 @@ a,
     border-radius: 14px;
 }
 
+.round-context {
+    max-width: 720px;
+    margin: 0 auto 18px;
+    padding: 18px 20px;
+    border: 1px solid #d8c6f1;
+    border-radius: 16px;
+    background: #f4edff;
+    color: #382351;
+}
+.round-context label, .round-context-caption {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 700;
+}
+.round-context-caption { font-size: .78rem; letter-spacing: .04em; }
+.round-context strong { display: block; font-size: 1.25rem; overflow-wrap: anywhere; }
+.round-context p { margin: 6px 0 0; font-size: .9rem; }
+.wishlist-round-context { max-width: none; }
+
+.draw-archive-page { max-width: 1000px; margin: 0 auto; padding: 24px 0; }
+.draw-archive-header { margin: 20px 0 24px; }
+.draw-archive-header h1 { margin: 6px 0; }
+.draw-archive-header p { margin: 0; }
+.draw-archive-search { max-width: 520px; margin-bottom: 22px; }
+.draw-archive-search label { margin-bottom: 6px; font-weight: 650; }
+.draw-archive-search > div, .draw-archive-paging { display: flex; gap: 10px; align-items: center; }
+.draw-archive-list { display: grid; gap: 12px; }
+.draw-archive-item, .draw-archive-empty { padding: 18px; border: 1px solid #e4dbe9; border-radius: 16px; background: #fff; }
+.draw-archive-item-heading { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; }
+.draw-archive-item h2 { font-size: 1.2rem; margin: 0 0 4px; overflow-wrap: anywhere; }
+.draw-archive-item p { margin: 0; }
+.draw-archive-item small { display: block; opacity: .8; }
+.draw-archive-entries { list-style: none; padding: 0; margin: 16px 0 0; }
+.draw-archive-entries li { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); gap: 10px; padding: 10px 0; border-top: 1px solid #e4dbe9; overflow-wrap: anywhere; }
+.draw-archive-paging { justify-content: center; margin-top: 20px; flex-wrap: wrap; }
+
 
 /* ======================================================
    18. MOBILE MENU
