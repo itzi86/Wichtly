@@ -13,6 +13,7 @@ FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
 COPY ["WichtelApp.csproj", "."]
+COPY ["Wichtly.Core/Wichtly.Core.csproj", "Wichtly.Core/"]
 RUN dotnet restore "./WichtelApp.csproj"
 COPY . .
 WORKDIR "/src/."

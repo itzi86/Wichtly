@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
-using WichtelApp.Data.WichtelApp.Data;
+using global::WichtelApp.Data.WichtelApp.Data;
 
 namespace WichtelApp.Data
 {
@@ -23,8 +23,6 @@ namespace WichtelApp.Data
             base.OnModelCreating(builder);
 
             // Optional: zusammengesetzte Keys oder Beziehungen konfigurieren, falls n�tig
-
-            base.OnModelCreating(builder);
 
             // Giver/Receiver Beziehungen
             builder.Entity<DrawResult>()

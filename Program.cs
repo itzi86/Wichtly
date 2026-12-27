@@ -44,7 +44,7 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 
 // DbContext
 builder.Services.AddDbContextFactory<ApplicationDbContext>(options =>
-    options.UseNpgsql(connectionString));
+    options.UseNpgsql(connectionString, postgres => postgres.MigrationsAssembly("WichtelApp")));
 
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
