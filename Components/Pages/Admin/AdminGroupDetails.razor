@@ -15,9 +15,9 @@
 <PageTitle>Gruppenmitglieder | Wichtly</PageTitle>
 
 <div class="admin-group-details-page">
-    <NavLink class="admin-back-link" href="/admin/groups">
+    <a class="admin-back-link" href="/admin/groups">
         <i class="bi bi-arrow-left me-1"></i>Zur Gruppenverwaltung
-    </NavLink>
+    </a>
 
     @if (loading)
     {
@@ -119,10 +119,10 @@
                                     </td>
                                     <td class="text-end">
                                         <div class="admin-member-actions">
-                                            <button class="btn btn-outline-primary btn-sm" @onclick="() => OpenEditMember(member)">
+                                            <button class="btn btn-sm admin-member-edit-button" @onclick="() => OpenEditMember(member)">
                                                 <i class="bi bi-pencil me-1"></i>Bearbeiten
                                             </button>
-                                            <button class="btn btn-outline-warning btn-sm" @onclick="() => ResetMemberPassword(member)">
+                                            <button class="btn btn-sm admin-member-reset-button" @onclick="() => ResetMemberPassword(member)">
                                                 <i class="bi bi-key me-1"></i>Passwort zurücksetzen
                                             </button>
                                             @if (!hasDraw)
@@ -133,8 +133,8 @@
                                             }
                                             else
                                             {
-                                                <span class="badge text-bg-secondary" title="Nach einer Auslosung gesperrt">
-                                                    <i class="bi bi-lock me-1" aria-hidden="true"></i>Gesperrt
+                                                <span class="admin-member-locked" title="Nach einer Auslosung können Mitglieder nicht entfernt werden">
+                                                    <i class="bi bi-lock me-1" aria-hidden="true"></i>Entfernen gesperrt
                                                 </span>
                                             }
                                         </div>

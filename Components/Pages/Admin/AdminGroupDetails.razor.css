@@ -78,6 +78,30 @@
 .admin-address-missing { color: #ad6d1d; font-size: .84rem; white-space: nowrap; }
 .admin-member-empty { padding: 32px 20px; color: #81788a; text-align: center; }
 .admin-member-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; min-width: 355px; }
+.admin-member-actions .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
+    padding: 6px 11px;
+    border-radius: 9px;
+    font-weight: 600;
+}
+.admin-member-edit-button { color: #6330ae; background: #f3edfb; border: 1px solid #d9c7ef; }
+.admin-member-edit-button:hover { color: #fff; background: #7136c5; border-color: #7136c5; }
+.admin-member-reset-button { color: #81500c; background: #fff5e3; border: 1px solid #ebd0a1; }
+.admin-member-reset-button:hover { color: #fff; background: #916016; border-color: #916016; }
+.admin-member-locked {
+    display: inline-flex;
+    align-items: center;
+    align-self: center;
+    padding: 4px 8px;
+    border-radius: 8px;
+    background: #f0edf3;
+    color: #62576e;
+    font-size: .75rem;
+    font-weight: 600;
+}
 
 .admin-confirmation-backdrop {
     position: fixed;
