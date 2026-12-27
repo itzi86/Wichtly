@@ -11,7 +11,6 @@
 @inject UserService UserService
 @inject GroupService GroupService
 @inject DrawService DrawService
-@inject LoginHistoryService LoginHistoryService
 
 <PageTitle>Administration | Wichtly</PageTitle>
 
@@ -76,36 +75,18 @@
                     </span>
                     <i class="bi bi-arrow-up-right admin-management-arrow" aria-hidden="true"></i>
                 </a>
+                <a class="admin-management-card" href="/admin/logins">
+                    <span class="admin-management-icon"><i class="bi bi-clock-history"></i></span>
+                    <span class="admin-management-copy">
+                        <strong>Letzte Anmeldungen</strong>
+                        <small>Aktivitäten und Anmeldeverlauf ansehen</small>
+                    </span>
+                    <i class="bi bi-arrow-up-right admin-management-arrow" aria-hidden="true"></i>
+                </a>
             </div>
         </section>
 
-        <section class="admin-activity" aria-labelledby="admin-activity-title">
-            <div class="admin-section-heading">
-                <span class="admin-overview-eyebrow">AKTIVITÄT</span>
-                <h2 id="admin-activity-title">Letzte Anmeldungen</h2>
-            </div>
 
-            @if (!loginHistory.Any())
-            {
-                <p class="admin-empty-state">Noch keine Anmeldungen protokolliert.</p>
-            }
-            else
-            {
-                <div class="admin-activity-list">
-                    @foreach (var login in loginHistory.Take(5))
-                    {
-                        <div class="admin-activity-row" @key="login.Id">
-                            <span class="admin-activity-avatar"><i class="bi bi-person"></i></span>
-                            <div class="admin-activity-user">
-                                <strong>@DisplayName(login.User)</strong>
-                                <small>@login.User?.Email</small>
-                            </div>
-                            <time>@login.LoginAt.ToLocalTime().ToString("g")</time>
-                        </div>
-                    }
-                </div>
-            }
-        </section>
     }
 </div>
 
@@ -113,7 +94,6 @@
     private List<ApplicationUser> users = new();
     private List<Group> groups = new();
     private List<DrawResult> draws = new();
-    private List<LoginHistory> loginHistory = new();
     private bool loading = true;
 
     protected override async Task OnInitializedAsync()
@@ -121,21 +101,7 @@
         users = await UserService.GetUsersAsync();
         groups = await GroupService.GetGroupsAsync();
         draws = await DrawService.GetDrawsAsync();
-        loginHistory = await LoginHistoryService.GetRecentLoginsAsync(5);
         loading = false;
     }
 
-    private static string DisplayName(ApplicationUser? user)
-    {
-        if (user is null)
-            return "Unbekannt";
-
-        if (!string.IsNullOrWhiteSpace(user.FullName))
-            return user.FullName;
-
-        if (!string.IsNullOrWhiteSpace(user.FirstName))
-            return $"{user.FirstName} {user.LastName}".Trim();
-
-        return user.Email ?? "Unbekannt";
-    }
 }

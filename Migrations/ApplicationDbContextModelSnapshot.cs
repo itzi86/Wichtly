@@ -453,6 +453,8 @@ namespace WichtelApp.Migrations
 
                     b.HasIndex("UserId");
 
+                    b.HasIndex("LoginAt", "Id");
+
                     b.ToTable("LoginHistories");
                 });
 

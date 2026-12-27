@@ -1,0 +1,118 @@
+@page "/admin/logins"
+@rendermode InteractiveServer
+@attribute [Authorize(Roles = "Admin")]
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.EntityFrameworkCore
+@using WichtelApp.Data
+@using WichtelApp.Data.WichtelApp.Data
+@inject IDbContextFactory<ApplicationDbContext> DbFactory
+
+<PageTitle>Letzte Anmeldungen | Wichtly</PageTitle>
+
+<div class="draw-archive-page">
+    <a class="admin-back-link" href="/admin"><i class="bi bi-arrow-left"></i> Zum Adminbereich</a>
+    <header class="draw-archive-header">
+        <span class="admin-overview-eyebrow"><i class="bi bi-clock-history"></i> AKTIVITÄT</span>
+        <h1>Letzte Anmeldungen</h1>
+        <p>Der Anmeldeverlauf der Wichtly-Konten, neueste Einträge zuerst.</p>
+    </header>
+    <form class="draw-archive-search" @onsubmit="Search" @onsubmit:preventDefault>
+        <label for="login-search">Nutzer suchen</label>
+        <div>
+            <input id="login-search" class="form-control" @bind="searchText" placeholder="Name oder E-Mail …" />
+            <button type="submit" class="btn btn-primary">Suchen</button>
+        </div>
+    </form>
+
+    @if (loading)
+    {
+        <p>Anmeldungen werden geladen …</p>
+    }
+    else if (items.Count == 0)
+    {
+        <p class="draw-archive-empty">Keine passenden Anmeldungen gefunden.</p>
+    }
+    else
+    {
+        <div class="draw-archive-list">
+            @foreach (var login in items)
+            {
+                <article class="draw-archive-item" @key="login.Id">
+                    <div class="draw-archive-item-heading">
+                        <div>
+                            <h2>@DisplayName(login)</h2>
+                            @if (!string.IsNullOrWhiteSpace(login.Email) && login.Email != DisplayName(login))
+                            {
+                                <small>@login.Email</small>
+                            }
+                        </div>
+                        <time datetime="@login.LoginAt.ToString("O")"><i class="bi bi-clock"></i> @FormatTime(login.LoginAt)</time>
+                    </div>
+                </article>
+            }
+        </div>
+        @if (currentPage > 1 || hasNext)
+        {
+            <nav class="draw-archive-paging" aria-label="Anmeldungsseiten">
+                <button class="btn btn-outline-primary" disabled="@(currentPage <= 1)" @onclick="Previous">Zurück</button>
+                <span>Seite @currentPage</span>
+                <button class="btn btn-outline-primary" disabled="@(!hasNext)" @onclick="Next">Weiter</button>
+            </nav>
+        }
+    }
+</div>
+
+@code {
+    private const int PageSize = 10;
+    private record LoginRow(int Id, DateTime LoginAt, string? FirstName, string? LastName, string? Email);
+    private record Cursor(DateTime LoginAt, int Id);
+    private List<LoginRow> items = new();
+    private readonly Stack<Cursor?> previousCursors = new();
+    private Cursor? cursor;
+    private string searchText = "", filter = "";
+    private int currentPage => previousCursors.Count + 1;
+    private bool loading = true, hasNext;
+    protected override Task OnInitializedAsync() => Load();
+    private async Task Load()
+    {
+        loading = true;
+        await using var db = await DbFactory.CreateDbContextAsync();
+        var query = db.LoginHistories.AsNoTracking().Include(l => l.User).AsQueryable();
+        if (!string.IsNullOrWhiteSpace(filter))
+        {
+            var pattern = "%" + filter + "%";
+            query = query.Where(l => EF.Functions.ILike(l.User.Email ?? "", pattern) ||
+                EF.Functions.ILike(l.User.FirstName ?? "", pattern) || EF.Functions.ILike(l.User.LastName ?? "", pattern));
+        }
+        if (cursor is not null)
+        {
+            var time = cursor.LoginAt;
+            var id = cursor.Id;
+            query = query.Where(l => l.LoginAt < time || (l.LoginAt == time && l.Id < id));
+        }
+        var rows = await query.OrderByDescending(l => l.LoginAt).ThenByDescending(l => l.Id)
+            .Select(l => new LoginRow(l.Id, l.LoginAt, l.User.FirstName, l.User.LastName, l.User.Email))
+            .Take(PageSize + 1).ToListAsync();
+        hasNext = rows.Count > PageSize;
+        items = rows.Take(PageSize).ToList();
+        loading = false;
+    }
+    private async Task Search() { filter = searchText.Trim(); cursor = null; previousCursors.Clear(); await Load(); }
+    private async Task Previous() { if (previousCursors.Count > 0) { cursor = previousCursors.Pop(); await Load(); } }
+    private async Task Next()
+    {
+        if (!hasNext || items.Count == 0) return;
+        previousCursors.Push(cursor);
+        var last = items[^1];
+        cursor = new Cursor(last.LoginAt, last.Id);
+        await Load();
+    }
+    private static string DisplayName(LoginRow user)
+    {
+        var name = string.Join(" ", new[] { user.FirstName, user.LastName }.Where(s => !string.IsNullOrWhiteSpace(s)));
+        return !string.IsNullOrWhiteSpace(name) ? name : user.Email ?? "Unbekannt";
+    }
+    private static string FormatTime(DateTime utc) =>
+        TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc),
+            TimeZoneInfo.FindSystemTimeZoneById("Europe/Vienna")).ToString("dd.MM.yyyy HH:mm");
+}
