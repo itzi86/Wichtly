@@ -17,7 +17,7 @@ namespace WichtelApp.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.24")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -278,6 +278,71 @@ namespace WichtelApp.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("WichtelApp.Data.DrawArchive", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CapturedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("GroupId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("GroupName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<bool>("ImportedFromExistingDraw")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateOnly?>("RoundDate")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CapturedAtUtc");
+
+                    b.HasIndex("GroupId");
+
+                    b.ToTable("DrawArchives");
+                });
+
+            modelBuilder.Entity("WichtelApp.Data.DrawArchiveEntry", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<Guid>("DrawArchiveId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("GiverName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("GiverUserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("ReceiverName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("ReceiverUserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DrawArchiveId");
+
+                    b.ToTable("DrawArchiveEntries");
+                });
+
             modelBuilder.Entity("WichtelApp.Data.DrawResult", b =>
                 {
                     b.Property<int>("Id")
@@ -495,6 +560,15 @@ namespace WichtelApp.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("WichtelApp.Data.DrawArchiveEntry", b =>
+                {
+                    b.HasOne("WichtelApp.Data.DrawArchive", null)
+                        .WithMany("Entries")
+                        .HasForeignKey("DrawArchiveId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("WichtelApp.Data.DrawResult", b =>
                 {
                     b.HasOne("WichtelApp.Data.ApplicationUser", "GiverUser")
@@ -582,6 +656,11 @@ namespace WichtelApp.Migrations
                     b.Navigation("ReceivedDraws");
 
                     b.Navigation("Wishes");
+                });
+
+            modelBuilder.Entity("WichtelApp.Data.DrawArchive", b =>
+                {
+                    b.Navigation("Entries");
                 });
 
             modelBuilder.Entity("WichtelApp.Data.Group", b =>

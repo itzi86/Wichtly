@@ -14,6 +14,8 @@ namespace WichtelApp.Data
         public DbSet<Group> Groups { get; set; }
         public DbSet<GroupMember> GroupMembers { get; set; }
         public DbSet<DrawResult> DrawResults { get; set; }
+        public DbSet<DrawArchive> DrawArchives { get; set; }
+        public DbSet<DrawArchiveEntry> DrawArchiveEntries { get; set; }
         public DbSet<GroupExclusion> GroupExclusions { get; set; }
         public DbSet<Wish> Wishes { get; set; }
         public DbSet<LoginHistory> LoginHistories { get; set; }
@@ -21,6 +23,11 @@ namespace WichtelApp.Data
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
+
+            builder.Entity<DrawArchive>().HasMany(a => a.Entries).WithOne()
+                .HasForeignKey(e => e.DrawArchiveId).OnDelete(DeleteBehavior.Cascade);
+            builder.Entity<DrawArchive>().HasIndex(a => a.GroupId);
+            builder.Entity<DrawArchive>().HasIndex(a => a.CapturedAtUtc);
 
             // Optional: zusammengesetzte Keys oder Beziehungen konfigurieren, falls n�tig
 

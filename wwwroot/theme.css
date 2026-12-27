@@ -16,6 +16,19 @@ html[data-theme="dark"] {
     --bs-border-color: #393344;
 }
 
+html[data-theme="dark"] .round-context {
+    background: var(--theme-accent-soft);
+    border-color: var(--theme-border);
+    color: var(--theme-text);
+}
+
+html[data-theme="dark"] :is(.draw-archive-item, .draw-archive-empty) {
+    background: var(--theme-surface);
+    border-color: var(--theme-border);
+    color: var(--theme-text);
+}
+html[data-theme="dark"] .draw-archive-entries li { border-color: var(--theme-border); }
+
 html[data-theme="dark"] body,
 html[data-theme="dark"] .page,
 html[data-theme="dark"] main,

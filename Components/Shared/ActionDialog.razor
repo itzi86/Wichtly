@@ -1,0 +1,73 @@
+@if (visible)
+{
+    <div class="group-edit-backdrop" @onclick="Cancel">
+        <section class="group-edit-dialog action-dialog" role="dialog" aria-modal="true"
+                 aria-labelledby="action-dialog-title" tabindex="-1" @ref="dialogElement"
+                 @onclick:stopPropagation @onkeydown="HandleKey">
+            <div class="group-edit-dialog-heading">
+                <span class="group-edit-dialog-icon"><i class="bi @(danger ? "bi-exclamation-triangle" : "bi-info-circle")"></i></span>
+                <button type="button" class="btn-close" aria-label="Schließen" @onclick="Cancel"></button>
+            </div>
+            <h2 id="action-dialog-title">@title</h2>
+            <p>@message</p>
+            <div class="group-edit-actions">
+                @if (confirmation)
+                {
+                    <button type="button" class="btn btn-outline-secondary" @onclick="Cancel">Abbrechen</button>
+                }
+                <button type="button" class="btn @(danger ? "btn-danger" : "btn-primary")" @onclick="Accept">@acceptText</button>
+            </div>
+        </section>
+    </div>
+}
+
+@code {
+    private bool visible, confirmation, danger, focus;
+    private string title = "", message = "", acceptText = "";
+    private ElementReference dialogElement;
+    private TaskCompletionSource<bool>? completion;
+
+    public Task<bool> ConfirmAsync(string heading, string text, string button = "Bestätigen", bool destructive = false) =>
+        ShowAsync(heading, text, button, true, destructive);
+
+    public async Task MessageAsync(string heading, string text) =>
+        _ = await ShowAsync(heading, text, "Schließen", false, false);
+
+    private async Task<bool> ShowAsync(string heading, string text, string button, bool confirm, bool destructive)
+    {
+        if (completion is not null) return false;
+        var result = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        completion = result;
+        title = heading;
+        message = text;
+        acceptText = button;
+        confirmation = confirm;
+        danger = destructive;
+        visible = focus = true;
+        await InvokeAsync(StateHasChanged);
+        return await result.Task;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focus && visible)
+        {
+            focus = false;
+            await dialogElement.FocusAsync();
+        }
+    }
+
+    private void Accept() => Finish(true);
+    private void Cancel() => Finish(false);
+    private void Finish(bool accepted)
+    {
+        var result = completion;
+        completion = null;
+        visible = false;
+        result?.TrySetResult(accepted);
+    }
+    private void HandleKey(KeyboardEventArgs args)
+    {
+        if (args.Key == "Escape") Cancel();
+    }
+}

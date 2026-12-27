@@ -1,0 +1,121 @@
+@page "/admin/draws"
+@rendermode InteractiveServer
+@attribute [Authorize(Roles = "Admin")]
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.EntityFrameworkCore
+@using WichtelApp.Data
+@inject IDbContextFactory<ApplicationDbContext> DbFactory
+
+<PageTitle>Auslosungsarchiv | Wichtly</PageTitle>
+
+<div class="draw-archive-page">
+    <a class="admin-back-link" href="/admin"><i class="bi bi-arrow-left"></i> Zum Adminbereich</a>
+    <header class="draw-archive-header">
+        <span class="admin-overview-eyebrow"><i class="bi bi-archive"></i> VERWALTUNG</span>
+        <h1>Auslosungsarchiv</h1>
+        <p>Gespeicherte Auslosungen bleiben auch nach erneutem Ziehen oder Löschen einer Gruppe erhalten.</p>
+    </header>
+
+    <form class="draw-archive-search" @onsubmit="Search" @onsubmit:preventDefault>
+        <label for="archive-search">Nach Gruppenname suchen</label>
+        <div>
+            <input id="archive-search" class="form-control" @bind="searchText" placeholder="Gruppenname …" />
+            <button type="submit" class="btn btn-primary">Suchen</button>
+        </div>
+    </form>
+
+    @if (loading)
+    {
+        <p>Archiv wird geladen …</p>
+    }
+    else if (items.Count == 0)
+    {
+        <p class="draw-archive-empty">Keine passenden Auslosungen im Archiv.</p>
+    }
+    else
+    {
+        <div class="draw-archive-list">
+            @foreach (var item in items)
+            {
+                <article class="draw-archive-item" @key="item.Id">
+                    <div class="draw-archive-item-heading">
+                        <div>
+                            <h2>@item.GroupName</h2>
+                            <p>@(item.ImportedFromExistingDraw ? "Übernommen am" : "Gezogen am") @FormatTime(item.CapturedAtUtc)</p>
+                            @if (item.RoundDate.HasValue)
+                            {
+                                <small>Wichtelrunde am @item.RoundDate.Value.ToString("dd.MM.yyyy")</small>
+                            }
+                            <small>@item.EntryCount Zuteilungen · Gruppen-ID @item.GroupId</small>
+                        </div>
+                        <button class="btn btn-outline-primary" @onclick="() => Toggle(item.Id)" aria-expanded="@(selectedId == item.Id)">
+                            @(selectedId == item.Id ? "Schließen" : "Zuteilungen ansehen")
+                        </button>
+                    </div>
+                    @if (selectedId == item.Id)
+                    {
+                        <ul class="draw-archive-entries">
+                            @foreach (var entry in entries)
+                            {
+                                <li><span>@entry.GiverName</span><i class="bi bi-arrow-right" aria-label="beschenkt"></i><strong>@entry.ReceiverName</strong></li>
+                            }
+                        </ul>
+                    }
+                </article>
+            }
+        </div>
+        @if (total > PageSize)
+        {
+            <nav class="draw-archive-paging" aria-label="Archivseiten">
+                <button class="btn btn-outline-primary" disabled="@(page <= 1)" @onclick="Previous">Zurück</button>
+                <span>Seite @(page) von @((total + PageSize - 1) / PageSize)</span>
+                <button class="btn btn-outline-primary" disabled="@(page * PageSize >= total)" @onclick="Next">Weiter</button>
+            </nav>
+        }
+    }
+</div>
+
+@code {
+    private const int PageSize = 10;
+    private record ArchiveRow(Guid Id, int GroupId, string GroupName, DateOnly? RoundDate,
+        DateTime CapturedAtUtc, bool ImportedFromExistingDraw, int EntryCount);
+    private List<ArchiveRow> items = new();
+    private List<DrawArchiveEntry> entries = new();
+    private string searchText = "";
+    private string filter = "";
+    private Guid? selectedId;
+    private int page = 1, total;
+    private bool loading = true;
+
+    protected override Task OnInitializedAsync() => Load();
+    private async Task Load()
+    {
+        loading = true;
+        selectedId = null;
+        entries.Clear();
+        await using var db = await DbFactory.CreateDbContextAsync();
+        var query = db.DrawArchives.AsNoTracking();
+        if (!string.IsNullOrWhiteSpace(filter))
+            query = query.Where(a => EF.Functions.ILike(a.GroupName, "%" + filter + "%"));
+        total = await query.CountAsync();
+        items = await query.OrderByDescending(a => a.CapturedAtUtc).ThenByDescending(a => a.Id)
+            .Skip((page - 1) * PageSize).Take(PageSize)
+            .Select(a => new ArchiveRow(a.Id, a.GroupId, a.GroupName, a.RoundDate, a.CapturedAtUtc,
+                a.ImportedFromExistingDraw, a.Entries.Count)).ToListAsync();
+        loading = false;
+    }
+    private async Task Search() { filter = searchText.Trim(); page = 1; await Load(); }
+    private async Task Previous() { if (page > 1) { page--; await Load(); } }
+    private async Task Next() { if (page * PageSize < total) { page++; await Load(); } }
+    private async Task Toggle(Guid id)
+    {
+        if (selectedId == id) { selectedId = null; entries.Clear(); return; }
+        await using var db = await DbFactory.CreateDbContextAsync();
+        entries = await db.DrawArchiveEntries.AsNoTracking().Where(e => e.DrawArchiveId == id)
+            .OrderBy(e => e.GiverName).ToListAsync();
+        selectedId = id;
+    }
+    private static string FormatTime(DateTime utc) =>
+        TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc),
+            TimeZoneInfo.FindSystemTimeZoneById("Europe/Vienna")).ToString("dd.MM.yyyy HH:mm");
+}
