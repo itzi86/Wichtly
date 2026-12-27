@@ -329,6 +329,54 @@ html[data-theme="dark"] .groups-empty-state .groups-empty-icon {
     color: var(--theme-accent);
 }
 
+html[data-theme="dark"] .admin-group-details-page .admin-member-panel {
+    background: var(--theme-surface) !important;
+    border-color: var(--theme-border) !important;
+}
+html[data-theme="dark"] .admin-group-details-page .admin-member-panel-header {
+    background: var(--theme-surface-raised);
+    border-color: var(--theme-border);
+}
+html[data-theme="dark"] .admin-group-details-page :is(.admin-member-panel-header h2, .admin-member-identity strong, .admin-member-table td) {
+    color: var(--theme-text) !important;
+}
+html[data-theme="dark"] .admin-group-details-page :is(.admin-member-panel-header p, .admin-member-address, .admin-member-empty, .admin-member-table th) {
+    color: var(--theme-muted) !important;
+}
+html[data-theme="dark"] .admin-group-details-page :is(.admin-group-details-count, .admin-member-avatar) {
+    background: var(--theme-accent-soft);
+    color: var(--theme-accent);
+    border-color: var(--theme-border);
+}
+html[data-theme="dark"] .admin-group-details-page .admin-address-missing { color: #ffd18a; }
+html[data-theme="dark"] .admin-group-details-page .alert-info {
+    background: #233344;
+    color: #b9dcf5;
+    border-color: #37546c;
+}
+html[data-theme="dark"] .admin-group-details-page .admin-member-edit-button {
+    background: var(--theme-accent-soft);
+    color: #decaff;
+    border-color: #6f528e;
+}
+html[data-theme="dark"] .admin-group-details-page .admin-member-reset-button {
+    background: #3c3023;
+    color: #ffd18a;
+    border-color: #846438;
+}
+html[data-theme="dark"] .admin-group-details-page .admin-member-edit-button:hover {
+    background: #593783;
+    color: #fff;
+}
+html[data-theme="dark"] .admin-group-details-page .admin-member-reset-button:hover {
+    background: #65481e;
+    color: #fff2d6;
+}
+html[data-theme="dark"] .admin-group-details-page .admin-member-locked {
+    background: var(--theme-surface-raised);
+    color: var(--theme-muted);
+}
+
 html[data-theme="dark"] .manage-profile-editor .form-floating > label {
     color: var(--theme-muted) !important;
 }
