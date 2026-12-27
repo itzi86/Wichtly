@@ -28,6 +28,7 @@ namespace WichtelApp.Data
                 .HasForeignKey(e => e.DrawArchiveId).OnDelete(DeleteBehavior.Cascade);
             builder.Entity<DrawArchive>().HasIndex(a => a.GroupId);
             builder.Entity<DrawArchive>().HasIndex(a => a.CapturedAtUtc);
+            builder.Entity<LoginHistory>().HasIndex(l => new { l.LoginAt, l.Id });
 
             // Optional: zusammengesetzte Keys oder Beziehungen konfigurieren, falls n�tig
 

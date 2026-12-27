@@ -1,4 +1,4 @@
-﻿@page "/admin/users"
+@page "/admin/users"
 @rendermode InteractiveServer
 @attribute [Authorize(Roles = "Admin")]
 
@@ -16,72 +16,111 @@
 
 <PageTitle>Nutzerverwaltung | Wichtly</PageTitle>
 
-<h3>Nutzerverwaltung</h3>
-
-<table class="table">
-    <thead>
-        <tr>
-            <th>Nutzername</th>
-            <th>E-Mail</th>
-            <th>Gruppen</th>
-            <th>Adminrechte</th>
-            <th>Aktionen</th>
-        </tr>
-    </thead>
-
-    <tbody>
-        @foreach (var u in users)
-        {
-            <tr>
-                <td>@u.UserName</td>
-                <td>@u.Email</td>
-                <td>
-                    @if (userGroups.TryGetValue(u.Id, out var groupNames) && groupNames.Count > 0)
-                    {
-                        <div class="admin-user-groups">
-                            @foreach (var groupName in groupNames)
+<div class="admin-users-page">
+    <a class="admin-back-link" href="/admin"><i class="bi bi-arrow-left"></i> Zum Adminbereich</a>
+    <header class="admin-users-heading">
+        <span class="admin-overview-eyebrow"><i class="bi bi-people"></i> VERWALTUNG</span>
+        <h1>Nutzerverwaltung</h1>
+        <p>Konten, Gruppen und Berechtigungen verwalten.</p>
+    </header>
+    <div class="admin-users-filters">
+        <label for="user-search">
+            <span>Konten suchen</span>
+            <input id="user-search" class="form-control" placeholder="Name, E-Mail oder Gruppe …"
+                   @bind="search" @bind:event="oninput" @bind:after="ResetPage" />
+        </label>
+        <label for="user-role-filter">
+            <span>Berechtigung</span>
+            <select id="user-role-filter" class="form-select" @bind="roleFilter" @bind:after="ResetPage">
+                <option value="all">Alle Konten</option>
+                <option value="admin">Nur Admins</option>
+                <option value="user">Ohne Adminrechte</option>
+            </select>
+        </label>
+    </div>
+    <div class="admin-users-list-heading">
+        <h2>Konten</h2>
+        <span>@FilteredUsers.Count() Treffer</span>
+    </div>
+    @if (!FilteredUsers.Any())
+    {
+        <div class="admin-users-empty">Keine passenden Konten gefunden.</div>
+    }
+    else
+    {
+        <div class="admin-users-list">
+            @foreach (var u in PagedUsers)
+            {
+                <article class="admin-user-card" @key="u.Id">
+                    <div class="admin-user-identity">
+                        <span class="admin-user-avatar" aria-hidden="true">@Initial(u)</span>
+                        <div>
+                            <strong>@UserDisplayName(u)</strong>
+                            @if (!string.IsNullOrWhiteSpace(u.Email) && u.Email != UserDisplayName(u))
                             {
-                                <span class="admin-user-group-chip" @key="groupName">@groupName</span>
+                                <small>@u.Email</small>
+                            }
+                            @if (admins.Contains(u.Id))
+                            {
+                                <span class="admin-user-role"><i class="bi bi-shield-check"></i> Admin</span>
                             }
                         </div>
-                    }
-                    else
-                    {
-                        <span class="text-muted">Keine</span>
-                    }
-                </td>
-                <td>@(admins.Contains(u.Id) ? "Ja" : "Nein")</td>
-
-                <td>
-                    <button class="btn btn-outline-primary btn-sm me-2" @onclick="() => OpenEditUser(u)">
-                        <i class="bi bi-pencil me-1"></i>Bearbeiten
-                    </button>
-                    @if (admins.Contains(u.Id))
-                    {
-                        <button class="btn btn-warning btn-sm"
-                                @onclick="() => AskForRoleConfirmation(u, false)">
-                            Adminrechte entziehen
+                    </div>
+                    <div class="admin-user-memberships">
+                        <span class="admin-user-label">Gruppen</span>
+                        @if (userGroups.TryGetValue(u.Id, out var groupNames) && groupNames.Count > 0)
+                        {
+                            <div class="admin-user-groups">
+                                @foreach (var groupName in groupNames)
+                                {
+                                    <span class="admin-user-group-chip" @key="groupName">@groupName</span>
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <span class="admin-user-muted">Keine Gruppen</span>
+                        }
+                    </div>
+                    <div class="admin-user-actions">
+                        <button type="button" class="btn btn-outline-primary btn-sm" @onclick="() => OpenEditUser(u)">
+                            <i class="bi bi-pencil"></i> Bearbeiten
                         </button>
-                    }
-                    else
-                    {
-                        <button class="btn btn-success btn-sm"
-                                @onclick="() => AskForRoleConfirmation(u, true)">
-                            Adminrechte vergeben
-                        </button>
-                    }
-                    @if (u.Id != currentUserId)
-                    {
-                        <button class="btn btn-outline-danger btn-sm ms-2"
-                                @onclick="() => AskForDeleteConfirmation(u)">
-                            <i class="bi bi-trash me-1"></i>Nutzer löschen
-                        </button>
-                    }
-                </td>
-            </tr>
+                        <div class="admin-user-more">
+                            <button type="button" class="btn btn-outline-secondary btn-sm"
+                                    aria-label="@($"Weitere Aktionen für {UserDisplayName(u)}")"
+                                    aria-expanded="@(openMenuId == u.Id)" @onclick="() => ToggleMenu(u.Id)">
+                                <i class="bi bi-three-dots"></i>
+                            </button>
+                            @if (openMenuId == u.Id)
+                            {
+                            <div class="admin-user-more-menu">
+                                <button type="button" @onclick="() => AskForRoleConfirmation(u, !admins.Contains(u.Id))">
+                                    <i class="bi bi-shield"></i> @(admins.Contains(u.Id) ? "Adminrechte entziehen" : "Adminrechte vergeben")
+                                </button>
+                                @if (u.Id != currentUserId)
+                                {
+                                    <button type="button" class="admin-user-danger" @onclick="() => AskForDeleteConfirmation(u)">
+                                        <i class="bi bi-trash"></i> Nutzer löschen
+                                    </button>
+                                }
+                            </div>
+                            }
+                        </div>
+                    </div>
+                </article>
+            }
+        </div>
+        @if (PageCount > 1)
+        {
+            <nav class="admin-users-paging" aria-label="Nutzerseiten">
+                <button class="btn btn-outline-primary btn-sm" disabled="@(CurrentPageNumber <= 1)" @onclick="PreviousPage">Zurück</button>
+                <span>Seite @CurrentPageNumber von @PageCount</span>
+                <button class="btn btn-outline-primary btn-sm" disabled="@(CurrentPageNumber >= PageCount)" @onclick="NextPage">Weiter</button>
+            </nav>
         }
-    </tbody>
-</table>
+    }
+</div>
 
 @if (showRoleConfirmation && pendingUser is not null)
 {
@@ -238,6 +277,33 @@
     private List<ApplicationUser> users = new();
     private HashSet<string> admins = new();
     private Dictionary<string, List<string>> userGroups = new();
+    private const int PageSize = 10;
+    private string search = "", roleFilter = "all";
+    private int currentPage = 1;
+    private string? openMenuId;
+    private void ToggleMenu(string id) => openMenuId = openMenuId == id ? null : id;
+    private IEnumerable<ApplicationUser> FilteredUsers => users
+        .Where(u => roleFilter == "all" || (roleFilter == "admin") == admins.Contains(u.Id))
+        .Where(u => string.IsNullOrWhiteSpace(search) ||
+            new[] { UserDisplayName(u), u.UserName, u.Email }.Any(s => s?.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase) == true) ||
+            (userGroups.TryGetValue(u.Id, out var names) && names.Any(n => n.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase))))
+        .OrderBy(u => UserDisplayName(u), StringComparer.OrdinalIgnoreCase);
+    private int PageCount => Math.Max(1, (FilteredUsers.Count() + PageSize - 1) / PageSize);
+    private int CurrentPageNumber => Math.Min(currentPage, PageCount);
+    private IEnumerable<ApplicationUser> PagedUsers => FilteredUsers.Skip((CurrentPageNumber - 1) * PageSize).Take(PageSize);
+    private void ResetPage() => currentPage = 1;
+    private void PreviousPage() => currentPage = Math.Max(1, CurrentPageNumber - 1);
+    private void NextPage() => currentPage = Math.Min(PageCount, CurrentPageNumber + 1);
+    private static string UserDisplayName(ApplicationUser u)
+    {
+        var name = string.Join(" ", new[] { u.FirstName, u.LastName }.Where(s => !string.IsNullOrWhiteSpace(s)));
+        return !string.IsNullOrWhiteSpace(name) ? name : u.Email ?? u.UserName ?? "Unbekannt";
+    }
+    private static string Initial(ApplicationUser u)
+    {
+        var name = UserDisplayName(u).Trim();
+        return name.Length > 0 ? name[..1].ToUpperInvariant() : "?";
+    }
     private ApplicationUser? pendingUser;
     private bool grantAdmin;
     private bool showRoleConfirmation;
@@ -283,6 +349,7 @@
 
     private void AskForRoleConfirmation(ApplicationUser user, bool addAdmin)
     {
+        openMenuId = null;
         pendingUser = user;
         grantAdmin = addAdmin;
         confirmationCode = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
@@ -330,6 +397,7 @@
 
     private void AskForDeleteConfirmation(ApplicationUser user)
     {
+        openMenuId = null;
         if (user.Id == currentUserId)
             return;
 
