@@ -1,11 +1,13 @@
 .manage-profile-page {
+    container-type: inline-size;
     width: min(100%, 1120px);
     margin: 0 auto;
     padding: 8px 0 36px;
 }
 
 .manage-profile-layout { display: grid; grid-template-columns: minmax(230px, .75fr) minmax(0, 1.65fr); align-items: start; gap: 18px; }
-.manage-profile-sidebar { display: grid; gap: 14px; }
+.manage-profile-sidebar { display: grid; min-width: 0; gap: 14px; }
+.manage-profile-editor, .manage-profile-card { min-width: 0; }
 
 .manage-profile-card { border: 1px solid #eeeaf2; border-radius: 18px; background: #fff; box-shadow: 0 5px 18px rgba(49, 31, 72, .035); }
 .manage-identity-card { display: grid; justify-items: center; padding: 24px 18px; text-align: center; }
@@ -40,17 +42,23 @@
 .manage-profile-submit-row .btn { flex: 0 0 auto; border-radius: 12px; background: #7638d4; border-color: #7638d4; }
 .manage-profile-submit-row .btn:hover { background: #652bc0; border-color: #652bc0; }
 
-@media (max-width: 1100px) {
+@container (max-width: 800px) {
     .manage-profile-layout { grid-template-columns: minmax(0, 1fr); }
     .manage-profile-sidebar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .manage-profile-submit-row { align-items: stretch; flex-direction: column; }
     .manage-profile-submit-row .btn { width: 100%; }
 }
 
-@media (max-width: 560px) {
-    .manage-profile-page { padding-top: 0; }
-    .manage-profile-sidebar { grid-template-columns: 1fr; }
+@container (max-width: 540px) {
+    .manage-profile-sidebar { display: contents; }
+    .manage-identity-card { grid-row: 1; padding: 14px; }
+    .manage-profile-editor { grid-row: 2; }
+    .manage-address-card { grid-row: 3; }
     .manage-profile-editor { padding: 17px; }
+    .manage-name-fields > div,
+    .manage-location-fields > div { width: 100%; }
+    .manage-form-section-heading { align-items: flex-start; }
+    .manage-section-icon { width: 34px; height: 34px; border-radius: 10px; }
     .manage-profile-submit-row { align-items: stretch; flex-direction: column; }
-    .manage-profile-submit-row .btn { width: 100%; }
+    .manage-profile-submit-row .btn { width: 100%; white-space: normal; }
 }
