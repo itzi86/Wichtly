@@ -12,6 +12,9 @@
 <h3 class="mb-4 text-center">
     🎁 Meine Wichtel
 </h3>
+<div class="text-center mb-3">
+    <a class="btn btn-outline-primary" href="/chats"><i class="bi bi-chat-dots"></i> Wichtel-Chat</a>
+</div>
 
 @if (loading)
 {
@@ -77,6 +80,9 @@ else
                     <div class="text-muted mb-4">
                         Du beschenkst diese Person 🎄
                     </div>
+                    <a class="btn btn-outline-primary mb-4" href="@($"/chats?groupId={draw.GroupId}")">
+                        <i class="bi bi-chat-dots" aria-hidden="true"></i> Gespräch öffnen
+                    </a>
 
 
                     <!-- ADDRESS -->

@@ -278,6 +278,77 @@ namespace WichtelApp.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("WichtelApp.Data.ChatMessage", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<bool>("FromGiver")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("SentAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("ThreadId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ThreadId", "Id");
+
+                    b.ToTable("ChatMessages");
+                });
+
+            modelBuilder.Entity("WichtelApp.Data.ChatThread", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("DrawResultId")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("GiverReadId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("GiverUserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("GroupId")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("ReceiverReadId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ReceiverUserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateOnly?>("RoundDate")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DrawResultId")
+                        .IsUnique();
+
+                    b.HasIndex("GroupId");
+
+                    b.ToTable("ChatThreads");
+                });
+
             modelBuilder.Entity("WichtelApp.Data.DrawArchive", b =>
                 {
                     b.Property<Guid>("Id")
@@ -562,6 +633,28 @@ namespace WichtelApp.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("WichtelApp.Data.ChatMessage", b =>
+                {
+                    b.HasOne("WichtelApp.Data.ChatThread", "Thread")
+                        .WithMany("Messages")
+                        .HasForeignKey("ThreadId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Thread");
+                });
+
+            modelBuilder.Entity("WichtelApp.Data.ChatThread", b =>
+                {
+                    b.HasOne("WichtelApp.Data.Group", "Group")
+                        .WithMany()
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Group");
+                });
+
             modelBuilder.Entity("WichtelApp.Data.DrawArchiveEntry", b =>
                 {
                     b.HasOne("WichtelApp.Data.DrawArchive", null)
@@ -658,6 +751,11 @@ namespace WichtelApp.Migrations
                     b.Navigation("ReceivedDraws");
 
                     b.Navigation("Wishes");
+                });
+
+            modelBuilder.Entity("WichtelApp.Data.ChatThread", b =>
+                {
+                    b.Navigation("Messages");
                 });
 
             modelBuilder.Entity("WichtelApp.Data.DrawArchive", b =>

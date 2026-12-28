@@ -10,6 +10,16 @@ public static class RoundCalendar
     public static DateOnly Today => DateOnly.FromDateTime(
         TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, TimeZone));
 
+    public static DateOnly NextChristmas
+    {
+        get
+        {
+            var today = Today;
+            var christmas = new DateOnly(today.Year, 12, 24);
+            return christmas < today ? christmas.AddYears(1) : christmas;
+        }
+    }
+
     public static TimeSpan UntilNextDay()
     {
         var utcNow = DateTime.UtcNow;

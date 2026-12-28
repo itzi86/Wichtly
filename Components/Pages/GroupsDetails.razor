@@ -262,10 +262,10 @@
                     @if (group.EndDate is null || group.EndDate.Value < RoundCalendar.Today)
                     {
                         <div class="alert alert-info py-2" role="status">
-                            @(group.EndDate is null ? "Bitte lege zuerst ein Datum für die Wichtelrunde fest." : "Diese Runde ist beendet. Lege für die nächste Runde ein neues Datum fest.")
+                            @(group.EndDate is null ? "Beim Auslosen kannst du das Rundendatum festlegen." : "Diese Runde ist beendet. Beim Neuziehen kannst du ein neues Datum festlegen.")
                         </div>
                     }
-                    <button class="btn btn-warning mb-3" disabled="@(group.EndDate is null || group.EndDate.Value < RoundCalendar.Today)"
+                    <button class="btn btn-warning mb-3"
                             @onclick="DrawLots">
 
                         🎲 Neu ziehen
@@ -852,6 +852,11 @@
 
     async Task DrawLots()
     {
+        if (group?.EndDate is null || group.EndDate.Value < RoundCalendar.Today)
+        {
+            Nav.NavigateTo($"/groups?drawGroupId={GroupId}");
+            return;
+        }
 
         if (members.Count < 2)
         {

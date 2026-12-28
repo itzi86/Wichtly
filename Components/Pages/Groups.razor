@@ -87,8 +87,7 @@
                         </button>
                         @if (isAdmin || g.CreatedByUserId == currentUserId)
                         {
-                            <button class="group-action-draw" disabled="@(!g.EndDate.HasValue || g.EndDate.Value < RoundCalendar.Today)"
-                                    title="@(!g.EndDate.HasValue || g.EndDate.Value < RoundCalendar.Today ? "Zuerst ein aktuelles Datum festlegen" : "Auslosung starten")"
+                            <button class="group-action-draw" title="Auslosung starten"
                                     @onclick="() => DrawGroup(g.GroupId)">
                                 <i class="bi bi-shuffle"></i> Neu ziehen
                             </button>
@@ -133,6 +132,19 @@
             else
             {
                 <p>Wichtelrunde <strong>@drawDialog.Name</strong> · @drawDialog.MemberCount Mitglieder</p>
+                @if (drawDialog.NeedsDate)
+                {
+                    <div class="mt-3">
+                        <label for="draw-end-date" class="form-label">Neues Rundendatum</label>
+                        <input id="draw-end-date" type="date" class="form-control" min="@RoundCalendar.Today.ToString("yyyy-MM-dd")"
+                               @bind="drawDate" @bind:format="yyyy-MM-dd" />
+                          <small class="text-muted">Der nächste 24. Dezember ist vorgeschlagen. Du kannst das Datum ändern.</small>
+                    </div>
+                }
+                else if (drawDialog.EndDate.HasValue)
+                {
+                    <p>Rundendatum bleibt der @drawDialog.EndDate.Value.ToString("dd.MM.yyyy").</p>
+                }
                 @if (drawDialog.HasDraw)
                 {
                     <div class="draw-confirm-note"><i class="bi bi-exclamation-circle"></i> Die bisherige Zuteilung wird ersetzt.</div>
@@ -154,7 +166,7 @@
                 else
                 {
                     <button class="btn btn-outline-secondary" disabled="@drawing" @onclick="CloseDrawDialog">Abbrechen</button>
-                    <button class="btn btn-primary" disabled="@(drawing || drawDialog.MemberCount < 2)" @onclick="ConfirmDraw">
+                    <button class="btn btn-primary" disabled="@(drawing || drawDialog.MemberCount < 2 || (drawDialog.NeedsDate && (!drawDate.HasValue || drawDate.Value < RoundCalendar.Today)))" @onclick="ConfirmDraw">
                         @(drawing ? "Wird ausgelost …" : drawDialog.HasDraw ? "Neu ziehen" : "Auslosen")
                     </button>
                 }
@@ -172,7 +184,12 @@
     private string? currentUserId;
     private bool isAdmin;
     private int? deletingGroupId;
-    private record DrawDialog(int GroupId, string Name, int MemberCount, bool HasDraw);
+    [SupplyParameterFromQuery(Name = "drawGroupId")] public int? DrawGroupId { get; set; }
+    private record DrawDialog(int GroupId, string Name, int MemberCount, bool HasDraw, DateOnly? EndDate)
+    {
+        public bool NeedsDate => !EndDate.HasValue || EndDate.Value < RoundCalendar.Today;
+    }
+    private DateOnly? drawDate;
     private DrawDialog? drawDialog;
     private ElementReference drawDialogElement;
     private bool focusDrawDialog, drawing, drawSucceeded;
@@ -257,6 +274,8 @@
             .Where(g => g.Members.Any(m => m.UserId == userId))
             .Include(g => g.Members)
             .ToListAsync();
+        if (DrawGroupId is int groupId)
+            await DrawGroup(groupId);
     }
 
     void OpenGroup(int id)
@@ -291,7 +310,8 @@
 
         var memberCount = await db.GroupMembers.CountAsync(m => m.GroupId == groupId);
         var hasDraw = await db.DrawResults.AnyAsync(d => d.GroupId == groupId);
-        drawDialog = new DrawDialog(groupId, group.Name, memberCount, hasDraw);
+        drawDialog = new DrawDialog(groupId, group.Name, memberCount, hasDraw, group.EndDate);
+        drawDate = drawDialog.NeedsDate ? RoundCalendar.NextChristmas : null;
         drawSucceeded = false;
         drawError = memberCount < 2 ? "Mindestens zwei Mitglieder sind für die Auslosung erforderlich." : null;
         focusDrawDialog = true;
@@ -310,6 +330,7 @@
     {
         if (drawing) return;
         drawDialog = null;
+        drawDate = null;
         drawError = null;
         drawSucceeded = false;
     }
@@ -322,6 +343,8 @@
     private async Task ConfirmDraw()
     {
         if (drawDialog is null || drawing || drawDialog.MemberCount < 2)
+            return;
+        if (drawDialog.NeedsDate && (!drawDate.HasValue || drawDate.Value < RoundCalendar.Today))
             return;
 
         drawing = true;
@@ -342,7 +365,9 @@
                 drawError = "Inzwischen gibt es bereits eine Auslosung. Bitte bestätige das Neuziehen erneut.";
                 return;
             }
-            await DrawService.DrawGroupAsync(drawDialog.GroupId);
+            await DrawService.DrawGroupAsync(drawDialog.GroupId, drawDialog.NeedsDate ? drawDate : null);
+            if (drawDialog.NeedsDate && groups.FirstOrDefault(g => g.GroupId == drawDialog.GroupId) is Group listedGroup)
+                listedGroup.EndDate = drawDate;
             drawSucceeded = true;
         }
         catch (InvalidOperationException exception)

@@ -35,6 +35,7 @@ builder.Services.AddAuthentication(options =>
 .AddIdentityCookies();
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+builder.Services.AddWichtlyChat(connectionString ?? throw new InvalidOperationException("ConnectionStrings:DefaultConnection fehlt."));
 if (string.IsNullOrWhiteSpace(connectionString))
     throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
 

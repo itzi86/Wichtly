@@ -73,3 +73,7 @@ internal record MobileWish(int Id, string Title, string? Link, decimal? Price);
 internal record MobileDraw(int GroupId, string GroupName);
 internal record MobileDrawDetail(int GroupId, string GroupName, string ReceiverName,
     string? Street, string? PostalCode, string? City, string? Country, List<MobileWish> Wishes);
+internal record MobileChat(Guid Id, int GroupId, string GroupName, DateOnly? RoundDate,
+    bool IsGiver, bool CanSend, bool HasUnread);
+internal record MobileChatLine(long Id, string Body, DateTime SentAtUtc, bool IsMine);
+internal record MobileChatPage(MobileChat Thread, List<MobileChatLine> Messages, bool HasEarlier);
