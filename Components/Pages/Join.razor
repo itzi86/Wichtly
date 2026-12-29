@@ -1,56 +1,129 @@
-﻿@page "/join/{InviteCode}"
+@page "/join/{InviteCode}"
+@layout Layout.PublicLayout
+@rendermode InteractiveServer
 
 @using Microsoft.EntityFrameworkCore
-@using WichtelApp.Data
-@using WichtelApp.Services
-
 @inject IDbContextFactory<ApplicationDbContext> DbFactory
 @inject UserContextService UserContext
 @inject NavigationManager Nav
+@inject ILogger<Join> Logger
 
-<h3>Gruppe beitreten...</h3>
+<PageTitle>Einladung | Wichtly</PageTitle>
+
+<section class="invitation-page" aria-labelledby="invitation-title">
+    <div class="invitation-card">
+        <div class="invitation-icon" aria-hidden="true"><i class="bi bi-gift"></i></div>
+        @if (loading)
+        {
+            <h1 id="invitation-title">Einladung wird geladen …</h1>
+        }
+        else if (groupId is null)
+        {
+            <h1 id="invitation-title">Einladung nicht gefunden</h1>
+            <p>Dieser Link ist ungültig oder die Wichtelrunde wurde gelöscht.</p>
+            <a class="btn btn-primary" href="/">Zur Startseite</a>
+        }
+        else
+        {
+            <div class="invitation-label">Deine Einladung</div>
+            <h1 id="invitation-title">Du bist eingeladen!</h1>
+            <p>Du wurdest zur Wichtelrunde <strong>@groupName</strong> eingeladen.</p>
+            @if (alreadyMember)
+            {
+                <p>Du bist bereits Mitglied dieser Runde.</p>
+                <a class="btn btn-primary" href="@($"/groups/{groupId}")">Zur Gruppe</a>
+            }
+            else if (signedIn)
+            {
+                <button class="btn btn-primary" type="button" disabled="@joining" @onclick="JoinGroup">
+                    @(joining ? "Bitte warten …" : "Der Wichtelrunde beitreten")
+                </button>
+            }
+            else
+            {
+                <p>Erstelle ein Konto, um beizutreten. Wenn du schon ein Konto hast, kannst du dich direkt anmelden.</p>
+                <div class="invitation-actions">
+                    <a class="btn btn-primary" href="@AccountUrl("Register")" data-enhance-nav="false">Konto erstellen</a>
+                    <a class="btn btn-outline-primary" href="@AccountUrl("Login")" data-enhance-nav="false">Anmelden</a>
+                </div>
+            }
+            @if (error is not null)
+            {
+                <p class="text-danger mt-3" role="alert">@error</p>
+            }
+        }
+    </div>
+</section>
 
 @code {
+    [Parameter] public string InviteCode { get; set; } = "";
+    private int? groupId;
+    private string? groupName;
+    private string? error;
+    private bool loading = true;
+    private bool signedIn;
+    private bool alreadyMember;
+    private bool joining;
 
-    [Parameter]
-    public string InviteCode { get; set; }
+    private string AccountUrl(string page) =>
+        $"/Account/{page}?returnUrl={Uri.EscapeDataString("/join/" + Uri.EscapeDataString(InviteCode))}";
 
-    protected override async Task OnInitializedAsync()
+    protected override async Task OnParametersSetAsync()
     {
+        loading = true;
+        groupId = null;
+        groupName = null;
+        alreadyMember = false;
+        error = null;
         var userId = await UserContext.GetUserIdAsync();
-
-        if (userId == null)
+        signedIn = userId is not null;
+        await using var db = await DbFactory.CreateDbContextAsync();
+        var group = await db.Groups.AsNoTracking()
+            .Where(g => g.InviteCode == InviteCode)
+            .Select(g => new { g.GroupId, g.Name })
+            .FirstOrDefaultAsync();
+        if (group is not null)
         {
-            Nav.NavigateTo($"/Account/Login?returnUrl={Uri.EscapeDataString($"/join/{InviteCode}")}", forceLoad: true);
-            return;
+            groupId = group.GroupId;
+            groupName = group.Name;
+            if (userId is not null)
+                alreadyMember = await db.GroupMembers.AnyAsync(m => m.GroupId == group.GroupId && m.UserId == userId);
         }
-
-        using var db = await DbFactory.CreateDbContextAsync();
-
-        var group = await db.Groups
-            .FirstOrDefaultAsync(g => g.InviteCode == InviteCode);
-
-        if (group == null)
-        {
-            Nav.NavigateTo("/groups");
-            return;
-        }
-
-        var exists = await db.GroupMembers
-            .AnyAsync(m => m.GroupId == group.GroupId && m.UserId == userId);
-
-        if (!exists)
-        {
-            db.GroupMembers.Add(new GroupMember
-            {
-                GroupId = group.GroupId,
-                UserId = userId
-            });
-
-            await db.SaveChangesAsync();
-        }
-
-        Nav.NavigateTo($"/groups/{group.GroupId}");
+        loading = false;
     }
 
+    private async Task JoinGroup()
+    {
+        if (joining) return;
+        joining = true;
+        error = null;
+        try
+        {
+            var userId = await UserContext.GetUserIdAsync();
+            if (userId is null)
+            {
+                error = "Bitte melde dich erneut an.";
+                return;
+            }
+            await using var db = await DbFactory.CreateDbContextAsync();
+            var group = await db.Groups.AsNoTracking().FirstOrDefaultAsync(g => g.InviteCode == InviteCode);
+            if (group is null)
+            {
+                error = "Diese Einladung ist nicht mehr gültig.";
+                return;
+            }
+            if (!await db.GroupMembers.AnyAsync(m => m.GroupId == group.GroupId && m.UserId == userId))
+            {
+                db.GroupMembers.Add(new GroupMember { GroupId = group.GroupId, UserId = userId });
+                await db.SaveChangesAsync();
+            }
+            Nav.NavigateTo($"/groups/{group.GroupId}", forceLoad: true);
+        }
+        catch (DbUpdateException ex)
+        {
+            Logger.LogWarning(ex, "Group invitation could not be accepted.");
+            error = "Der Beitritt konnte nicht gespeichert werden. Bitte lade die Seite erneut.";
+        }
+        finally { joining = false; }
+    }
 }

@@ -1690,3 +1690,50 @@ a,
     .landing-join form { width: 100%; }
     .landing-join input { min-width: 0; flex: 1; }
 }
+
+.invitation-page {
+    display: grid;
+    place-items: center;
+    min-height: 65vh;
+    padding: 2rem 1rem;
+}
+.invitation-card {
+    width: min(100%, 34rem);
+    padding: clamp(1.5rem, 5vw, 3rem);
+    border: 1px solid var(--bs-border-color, #e1dbea);
+    border-radius: 1.5rem;
+    background: var(--bs-body-bg, #fff);
+    color: var(--bs-body-color, #292238);
+    box-shadow: 0 12px 36px #30204a14;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+.invitation-icon {
+    display: grid;
+    place-items: center;
+    width: 4rem;
+    height: 4rem;
+    margin: 0 auto 1.25rem;
+    border-radius: 1.25rem;
+    background: #ede3ff;
+    color: #6930c8;
+    font-size: 1.8rem;
+}
+.invitation-label {
+    color: #8550d1;
+    font-size: .8rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    margin-bottom: .5rem;
+}
+.invitation-card h1 { margin-bottom: 1rem; }
+.invitation-card p { margin-bottom: 1.25rem; }
+.invitation-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: .75rem;
+    margin-top: 1.5rem;
+}
+.invitation-actions .btn { flex: 1 1 10rem; }
