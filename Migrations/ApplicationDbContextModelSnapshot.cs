@@ -429,6 +429,9 @@ namespace WichtelApp.Migrations
                     b.Property<int>("GroupId")
                         .HasColumnType("integer");
 
+                    b.Property<int>("LastViewedWishId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("ReceiverUserId")
                         .IsRequired()
                         .HasColumnType("text");
@@ -457,6 +460,9 @@ namespace WichtelApp.Migrations
 
                     b.Property<decimal?>("Budget")
                         .HasColumnType("numeric");
+
+                    b.Property<bool>("ChatEnabled")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("CreatedByUserId")
                         .IsRequired()

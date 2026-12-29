@@ -121,13 +121,13 @@ api.MapGet("/groups", async (ClaimsPrincipal principal, IDbContextFactory<Applic
     await using var db = await factory.CreateDbContextAsync();
     var groups = await db.GroupMembers.AsNoTracking().Where(m => m.UserId == userId)
         .Select(m => new GroupSummary(m.GroupId, m.Group.Name, m.Group.EndDate,
-            m.Group.Budget, m.Group.Members.Count, m.Group.CreatedByUserId == userId))
+            m.Group.Budget, m.Group.Members.Count, m.Group.CreatedByUserId == userId, m.Group.ChatEnabled))
         .ToListAsync();
     return Results.Ok(groups);
 });
 
 app.Run();
 
-public record GroupSummary(int Id, string Name, DateOnly? EndDate, decimal? Budget, int MemberCount, bool IsLeader);
+public record GroupSummary(int Id, string Name, DateOnly? EndDate, decimal? Budget, int MemberCount, bool IsLeader, bool ChatEnabled);
 public record UpdateProfileRequest(string? FirstName, string? LastName, string? Street,
     string? PostalCode, string? City, string? Country);

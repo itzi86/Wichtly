@@ -7,6 +7,7 @@ namespace WichtelApp.Data
         public int GroupId { get; set; }
         public DateOnly? EndDate { get; set; }
         public bool AvoidPreviousDraw { get; set; }
+        public bool ChatEnabled { get; set; }
         public string Name { get; set; }
         public decimal? Budget { get; set; }
 

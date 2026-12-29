@@ -1,6 +1,7 @@
 @implements IDisposable
 @inject ChatService ChatStore
 @inject ChatNotifications Notifications
+@inject IJSRuntime JS
 
 <section class="chat-panel conversation-window @(IsGiver ? "outgoing" : "incoming")">
     <header class="window-heading">
@@ -36,11 +37,11 @@
             {
                 <button class="chat-more" @onclick="EarlierAsync">Ältere Nachrichten</button>
             }
-            <div class="chat-messages" role="log" aria-label="Nachrichten">
+            <div class="chat-messages" role="log" aria-label="Nachrichten" @ref="messageContainer">
                 @foreach (var line in lines)
                 {
                     <div class="chat-bubble @(line.IsMine ? "mine" : "")">
-                        <div>@line.Body</div>
+                        <div class="chat-message-body">@line.Body</div>
                         <small>@line.SentAtUtc.ToLocalTime().ToString("dd.MM. HH:mm")</small>
                     </div>
                 }
@@ -71,6 +72,20 @@
     private List<ChatLine> lines = [];
     private string? draft, error;
     private bool hasEarlier, sending, disposed;
+    private ElementReference messageContainer;
+    private bool scrollToBottom, restoreScroll;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (page is null || (!scrollToBottom && !restoreScroll)) return;
+        var bottom = scrollToBottom;
+        scrollToBottom = restoreScroll = false;
+        try
+        {
+            await JS.InvokeVoidAsync(bottom ? "wichtlyChatScroll.bottom" : "wichtlyChatScroll.restore", messageContainer);
+        }
+        catch (JSDisconnectedException) { }
+    }
 
     protected override void OnInitialized() => Notifications.Changed += OnChangedAsync;
 
@@ -101,6 +116,8 @@
         page = loaded;
         lines = loaded?.Messages ?? [];
         hasEarlier = loaded?.HasEarlier ?? false;
+        scrollToBottom = loaded is not null;
+        restoreScroll = false;
         if (loaded is not null)
         {
             await ChatStore.MarkReadAsync(UserId, threadId);
@@ -113,6 +130,9 @@
         if (selected is not Guid id || lines.Count == 0) return;
         var older = await ChatStore.ReadAsync(UserId, id, lines[0].Id);
         if (older is null || selected != id) return;
+        await JS.InvokeVoidAsync("wichtlyChatScroll.remember", messageContainer);
+        restoreScroll = true;
+        scrollToBottom = false;
         lines.InsertRange(0, older.Messages);
         hasEarlier = older.HasEarlier;
     }
@@ -128,17 +148,28 @@
             else
             {
                 draft = error = null;
-                await RefreshAsync(id);
+                await RefreshAsync(id, forceBottom: true);
             }
         }
         finally { sending = false; }
     }
 
-    private async Task RefreshAsync(Guid id)
+    private async Task RefreshAsync(Guid id, bool forceBottom = false)
     {
         if (selected != id) return;
         var updated = await ChatStore.ReadAsync(UserId, id);
         if (selected != id || disposed) return;
+        var lastBefore = lines.LastOrDefault()?.Id;
+        var lastAfter = updated?.Messages.LastOrDefault()?.Id;
+        if (updated is not null && lastAfter != lastBefore)
+        {
+            var nearBottom = forceBottom || await JS.InvokeAsync<bool>("wichtlyChatScroll.nearBottom", messageContainer);
+            if (nearBottom)
+            {
+                scrollToBottom = true;
+                restoreScroll = false;
+            }
+        }
         page = updated;
         if (updated is null) { lines = []; return; }
         var firstId = updated.Messages.FirstOrDefault()?.Id ?? long.MaxValue;

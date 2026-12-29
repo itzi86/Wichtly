@@ -2,6 +2,7 @@
 @rendermode InteractiveServer
 
 @using WichtelApp.Data
+@using WichtelApp.Services
 @using Microsoft.EntityFrameworkCore
 @using System.Security.Claims
 
@@ -243,6 +244,7 @@ else
 
         db.Wishes.Add(wish);
         await db.SaveChangesAsync();
+        await WishNotificationService.NotifyChangedAsync(db, selectedGroupId.Value);
         wishes.Add(wish);
         newWish = new Wish();
     }
@@ -287,6 +289,7 @@ else
 
         db.Wishes.Add(copy);
         await db.SaveChangesAsync();
+        await WishNotificationService.NotifyChangedAsync(db, selectedGroupId.Value);
         wishes.Add(copy);
     }
 }

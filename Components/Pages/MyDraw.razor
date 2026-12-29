@@ -8,13 +8,17 @@
 @inject IDbContextFactory<ApplicationDbContext> DbFactory
 @inject UserContextService UserContext
 @inject IJSRuntime JS
+@inject WishNotificationService WishNotifications
 
 <h3 class="mb-4 text-center">
     🎁 Meine Wichtel
 </h3>
-<div class="text-center mb-3">
-    <a class="btn btn-outline-primary" href="/chats"><i class="bi bi-chat-dots"></i> Wichtel-Chat</a>
-</div>
+@if (draws.Any(d => d.Group.ChatEnabled))
+{
+    <div class="text-center mb-3">
+        <a class="btn btn-outline-primary" href="/chats"><i class="bi bi-chat-dots"></i> Wichtel-Chat</a>
+    </div>
+}
 
 @if (loading)
 {
@@ -80,9 +84,12 @@ else
                     <div class="text-muted mb-4">
                         Du beschenkst diese Person 🎄
                     </div>
-                    <a class="btn btn-outline-primary mb-4" href="@($"/chats?groupId={draw.GroupId}")">
-                        <i class="bi bi-chat-dots" aria-hidden="true"></i> Gespräch öffnen
-                    </a>
+                    @if (draw.Group.ChatEnabled)
+                    {
+                        <a class="btn btn-outline-primary mb-4" href="@($"/chats?groupId={draw.GroupId}")">
+                            <i class="bi bi-chat-dots" aria-hidden="true"></i> Gespräch öffnen
+                        </a>
+                    }
 
 
                     <!-- ADDRESS -->
@@ -168,6 +175,8 @@ else
 }
 
 @code {
+    [SupplyParameterFromQuery(Name = "groupId")] public int? GroupId { get; set; }
+    private string? currentUserId;
 
     private List<DrawResult> draws = new();
 
@@ -186,6 +195,7 @@ else
     protected override async Task OnInitializedAsync()
     {
         var userId = await UserContext.GetUserIdAsync();
+        currentUserId = userId;
 
         if (userId == null)
             return;
@@ -203,7 +213,7 @@ else
 
         if (draws.Any())
         {
-            selectedGroupId = draws[0].GroupId;
+            selectedGroupId = draws.FirstOrDefault(d => d.GroupId == GroupId)?.GroupId ?? draws[0].GroupId;
             var receiverIds = draws
                 .Select(d => d.ReceiverUserId)
                 .Distinct()
@@ -239,6 +249,10 @@ else
     async Task Reveal(int groupId)
     {
         revealedGroups.Add(groupId);
+        var draw = draws.FirstOrDefault(d => d.GroupId == groupId);
+        if (draw is not null && currentUserId is not null &&
+            groupWishes.TryGetValue(groupId, out var wishes) && wishes.Count > 0)
+            await WishNotifications.MarkViewedAsync(draw.Id, currentUserId, wishes.Max(w => w.WishId));
         await JS.InvokeVoidAsync("wichtelConfetti");
     }
 

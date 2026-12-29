@@ -41,6 +41,12 @@
         <div class="form-text">An diesem Tag soll eure Wichtelrunde stattfinden.</div>
     </div>
 
+    <div class="form-check form-switch mb-4">
+        <InputCheckbox id="enable-chat" class="form-check-input" @bind-Value="groupModel.ChatEnabled" />
+        <label class="form-check-label" for="enable-chat">Wichtel-Chat aktivieren</label>
+        <div class="form-text">Mitglieder können ihrer beschenkten Person und ihrem anonymen Wichtel schreiben.</div>
+    </div>
+
     <fieldset class="mb-4">
         <legend class="fs-6 fw-semibold">Ausschlussregeln (optional)</legend>
         <div class="form-check form-switch">
@@ -88,6 +94,7 @@
             Budget = groupModel.Budget,
             EndDate = groupModel.EndDate,
             AvoidPreviousDraw = groupModel.AvoidPreviousDraw,
+            ChatEnabled = groupModel.ChatEnabled,
             CreatedByUserId = userId,
             InviteCode = inviteCode
         };
@@ -132,8 +139,9 @@
 
         public decimal? Budget { get; set; }
         public bool AvoidPreviousDraw { get; set; }
+        public bool ChatEnabled { get; set; }
 
         [Required(ErrorMessage = "Bitte wähle das Datum der Wichtelrunde aus.")]
-        public DateOnly? EndDate { get; set; }
+        public DateOnly? EndDate { get; set; } = RoundCalendar.NextChristmas;
     }
 }

@@ -8,6 +8,7 @@ namespace WichtelApp.Services;
 public sealed class ChatNotifications(string connectionString, ILogger<ChatNotifications> logger) : BackgroundService
 {
     public event Func<Guid, Task>? Changed;
+    public event Func<int, Task>? WishesChanged;
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -18,24 +19,36 @@ public sealed class ChatNotifications(string connectionString, ILogger<ChatNotif
             {
                 await using var connection = new NpgsqlConnection(connectionString);
                 await connection.OpenAsync(stoppingToken);
-                var pending = Channel.CreateUnbounded<Guid>();
+                var pending = Channel.CreateUnbounded<(Guid? ChatId, int? GroupId)>();
                 connection.Notification += (_, e) =>
                 {
-                    if (Guid.TryParse(e.Payload, out var id)) pending.Writer.TryWrite(id);
+                    if (e.Channel == "wichtly_chat" && Guid.TryParse(e.Payload, out var id))
+                        pending.Writer.TryWrite((id, null));
+                    else if (e.Channel == "wichtly_wishes" && int.TryParse(e.Payload, out var groupId))
+                        pending.Writer.TryWrite((null, groupId));
                 };
-                await using var listen = new NpgsqlCommand("LISTEN wichtly_chat", connection);
+                await using var listen = new NpgsqlCommand("LISTEN wichtly_chat; LISTEN wichtly_wishes", connection);
                 await listen.ExecuteNonQueryAsync(stoppingToken);
                 while (!stoppingToken.IsCancellationRequested)
                 {
                     await connection.WaitAsync(stoppingToken);
-                    while (pending.Reader.TryRead(out var id))
+                    while (pending.Reader.TryRead(out var item))
                     {
-                        var handlers = Changed?.GetInvocationList();
-                        if (handlers is null) continue;
-                        foreach (Func<Guid, Task> handler in handlers)
+                        if (item.ChatId is Guid id && Changed?.GetInvocationList() is { } chatHandlers)
                         {
-                            try { await handler(id); }
-                            catch (Exception ex) { logger.LogWarning(ex, "Chat-Benachrichtigung konnte nicht zugestellt werden."); }
+                            foreach (Func<Guid, Task> handler in chatHandlers)
+                            {
+                                try { await handler(id); }
+                                catch (Exception ex) { logger.LogWarning(ex, "Chat-Benachrichtigung konnte nicht zugestellt werden."); }
+                            }
+                        }
+                        if (item.GroupId is int groupId && WishesChanged?.GetInvocationList() is { } wishHandlers)
+                        {
+                            foreach (Func<int, Task> handler in wishHandlers)
+                            {
+                                try { await handler(groupId); }
+                                catch (Exception ex) { logger.LogWarning(ex, "Wunsch-Benachrichtigung konnte nicht zugestellt werden."); }
+                            }
                         }
                     }
                 }

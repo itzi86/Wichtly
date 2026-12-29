@@ -49,6 +49,7 @@ internal static class WishAndDrawEndpoints
         var wish = new Wish { UserId = id, GroupId = groupId, Title = title, Link = link, Price = input.Price };
         db.Wishes.Add(wish);
         await db.SaveChangesAsync(ct);
+        await WishNotificationService.NotifyChangedAsync(db, groupId);
         return Results.Created($"/api/groups/{groupId}/wishes/{wish.WishId}",
             new WishDto(wish.WishId, wish.Title, wish.Link, wish.Price));
     }
@@ -104,8 +105,12 @@ internal static class WishAndDrawEndpoints
         var wishes = await db.Wishes.AsNoTracking()
             .Where(w => w.GroupId == groupId && w.UserId == draw.ReceiverUserId)
             .OrderBy(w => w.WishId).Select(w => new WishDto(w.WishId, w.Title, w.Link, w.Price)).ToListAsync(ct);
+        var lastWishId = wishes.Count == 0 ? 0 : wishes[^1].Id;
+        if (lastWishId > draw.LastViewedWishId)
+            await db.DrawResults.Where(d => d.Id == draw.Id && d.GiverUserId == id && d.LastViewedWishId < lastWishId)
+                .ExecuteUpdateAsync(s => s.SetProperty(d => d.LastViewedWishId, lastWishId), ct);
         return Results.Ok(new DrawDetail(groupId, draw.Group.Name, name,
-            member?.Street, member?.PostalCode, member?.City, member?.Country, wishes));
+            member?.Street, member?.PostalCode, member?.City, member?.Country, wishes, draw.Group.ChatEnabled));
     }
 }
 
@@ -113,4 +118,4 @@ internal record WishInput(string? Title, string? Link, decimal? Price);
 internal record WishDto(int Id, string Title, string? Link, decimal? Price);
 internal record DrawSummary(int GroupId, string GroupName);
 internal record DrawDetail(int GroupId, string GroupName, string ReceiverName,
-    string? Street, string? PostalCode, string? City, string? Country, List<WishDto> Wishes);
+    string? Street, string? PostalCode, string? City, string? Country, List<WishDto> Wishes, bool ChatEnabled);

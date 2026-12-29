@@ -22,6 +22,7 @@ public partial class MainPage : ContentPage
     private long lastChatMessage;
     private VerticalStackLayout? chatMessages;
     private bool refreshingChat;
+    private bool hasChatGroups;
     private readonly NavigationItem OverviewTab, GroupsTab, DrawsTab, WishesTab, ProfileTab;
 
     public MainPage()
@@ -201,8 +202,10 @@ public partial class MainPage : ContentPage
 
     private async Task ShowMenu()
     {
-        var choice = await DisplayActionSheetAsync("Wichtly-Menü", "Schließen", null,
-            "Übersicht", "Meine Gruppen", "Mein Wichtel", "Meine Wünsche", "Wichtel-Chat", "Mein Profil", "Abmelden");
+        var choices = new List<string> { "Übersicht", "Meine Gruppen", "Mein Wichtel", "Meine Wünsche" };
+        if (hasChatGroups) choices.Add("Wichtel-Chat");
+        choices.AddRange(["Mein Profil", "Abmelden"]);
+        var choice = await DisplayActionSheetAsync("Wichtly-Menü", "Schließen", null, choices.ToArray());
         switch (choice)
         {
             case "Übersicht": await ShowOverview(); break;
@@ -311,6 +314,7 @@ public partial class MainPage : ContentPage
     private async Task ShowOverview()
     {
         var groups = await api.GetAsync<List<MobileGroup>>("api/groups");
+        hasChatGroups = groups.Any(g => g.ChatEnabled);
         var draws = await api.GetAsync<List<MobileDraw>>("api/draws");
         SelectTab(OverviewTab);
         StartPage("Schön, dass du da bist!", "DEINE WICHTLY-ÜBERSICHT",
@@ -322,6 +326,7 @@ public partial class MainPage : ContentPage
         AddOverviewLink("Mein Wichtel", "Deine Zuteilungen entdecken", ShowDraws);
         AddOverviewLink("Meine Gruppen", "Runden und Einladungen ansehen", ShowGroups);
         AddOverviewLink("Meine Wünsche", "Geschenkideen je Gruppe pflegen", ShowWishGroups);
+        if (hasChatGroups) AddOverviewLink("Wichtel-Chat", "Nachrichten öffnen", ShowChats);
         AddNavigationButtons();
     }
 
@@ -358,6 +363,7 @@ public partial class MainPage : ContentPage
     private async Task ShowGroups()
     {
         var groups = await api.GetAsync<List<MobileGroup>>("api/groups");
+        hasChatGroups = groups.Any(g => g.ChatEnabled);
         SelectTab(GroupsTab);
         StartPage("Meine Gruppen", "DEINE WICHTELRUNDE", "Hier findest du deine Runden und Auslosungen.");
         if (groups.Count == 0) AddEmptyState("Deine erste Wichtelrunde wartet", "Du bist noch in keiner Gruppe.");
@@ -413,6 +419,8 @@ public partial class MainPage : ContentPage
     {
         var chats = await api.GetAsync<List<MobileChat>>("api/chats");
         StartPage("Wichtel-Chat", "DEINE GESPRÄCHE", "Schreibt euch zum Geschenk. Dein Wichtel bleibt anonym.");
+        PageContent.Children.Add(new Label { Text = "Administratoren können die Gespräche im Adminbereich einsehen.",
+            TextColor = muted, FontSize = 13 });
         if (chats.Count == 0) AddEmptyState("Noch keine Gespräche", "Chats erscheinen nach der Auslosung.");
         foreach (var chat in chats)
         {
@@ -512,7 +520,7 @@ public partial class MainPage : ContentPage
         var recipient = AddCard();
         recipient.Children.Add(Text("Du beschenkst", 16));
         recipient.Children.Add(Text(draw.ReceiverName, 24, true));
-        ActionButton("Gespräch öffnen", async () =>
+        if (draw.ChatEnabled) ActionButton("Gespräch öffnen", async () =>
         {
             var chats = await api.GetAsync<List<MobileChat>>("api/chats");
             var chat = chats.FirstOrDefault(c => c.GroupId == groupId && c.IsGiver && c.CanSend);

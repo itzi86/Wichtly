@@ -11,7 +11,7 @@ public record ChatPage(ChatSummary Thread, List<ChatLine> Messages, bool HasEarl
 public class ChatService(IDbContextFactory<ApplicationDbContext> factory)
 {
     private static IQueryable<ChatThread> Visible(ApplicationDbContext db, string userId) =>
-        db.ChatThreads.Where(t => (t.GiverUserId == userId || t.ReceiverUserId == userId) &&
+        db.ChatThreads.Where(t => t.Group.ChatEnabled && (t.GiverUserId == userId || t.ReceiverUserId == userId) &&
             db.GroupMembers.Any(m => m.GroupId == t.GroupId && m.UserId == userId));
 
     private static IQueryable<ChatSummary> Summaries(ApplicationDbContext db, string userId,
@@ -79,7 +79,7 @@ public class ChatService(IDbContextFactory<ApplicationDbContext> factory)
     public async Task<string[]> ParticipantsAsync(Guid id)
     {
         await using var db = await factory.CreateDbContextAsync();
-        var thread = await db.ChatThreads.Where(t => t.Id == id)
+        var thread = await db.ChatThreads.Where(t => t.Id == id && t.Group.ChatEnabled)
             .Select(t => new { t.GiverUserId, t.ReceiverUserId, t.GroupId }).SingleOrDefaultAsync();
         if (thread is null) return [];
         return await db.GroupMembers.Where(m => m.GroupId == thread.GroupId &&
