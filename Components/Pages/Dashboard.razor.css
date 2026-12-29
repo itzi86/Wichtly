@@ -1,0 +1,9 @@
+.notice-section { margin: 1.5rem 0; }
+.notice-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: .75rem; }
+.notice-card { display: flex; align-items: center; gap: .85rem; padding: 1rem; border: 1px solid var(--bs-border-color); border-radius: 16px; background: var(--bs-body-bg); color: var(--bs-body-color); text-decoration: none; }
+.notice-card:hover,.notice-card:focus-visible { border-color: #9360ef; }
+.notice-icon { display: grid; place-items: center; width: 42px; height: 42px; flex: 0 0 42px; border-radius: 13px; background: rgba(130,75,225,.16); color: #a77af8; font-size: 1.2rem; }
+.notice-icon.wish { background: rgba(219,102,155,.16); color: #d66b9c; }
+.notice-card strong,.notice-card small { display: block; }
+.notice-card small,.notice-arrow { color: var(--bs-secondary-color); }
+.notice-arrow { margin-left: auto; }

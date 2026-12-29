@@ -19,10 +19,21 @@ namespace WichtelApp.Data
         public DbSet<GroupExclusion> GroupExclusions { get; set; }
         public DbSet<Wish> Wishes { get; set; }
         public DbSet<LoginHistory> LoginHistories { get; set; }
+        public DbSet<ChatThread> ChatThreads { get; set; }
+        public DbSet<ChatMessage> ChatMessages { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
+
+            builder.Entity<ChatThread>().HasIndex(t => t.DrawResultId).IsUnique();
+            builder.Entity<ChatThread>().HasIndex(t => t.GroupId);
+            builder.Entity<ChatThread>().HasOne(t => t.Group).WithMany()
+                .HasForeignKey(t => t.GroupId).OnDelete(DeleteBehavior.Cascade);
+            builder.Entity<ChatMessage>().Property(m => m.Body).HasMaxLength(2000).IsRequired();
+            builder.Entity<ChatMessage>().HasIndex(m => new { m.ThreadId, m.Id });
+            builder.Entity<ChatMessage>().HasOne(m => m.Thread).WithMany(t => t.Messages)
+                .HasForeignKey(m => m.ThreadId).OnDelete(DeleteBehavior.Cascade);
 
             builder.Entity<DrawArchive>().HasMany(a => a.Entries).WithOne()
                 .HasForeignKey(e => e.DrawArchiveId).OnDelete(DeleteBehavior.Cascade);

@@ -1,0 +1,191 @@
+@implements IDisposable
+@inject ChatService ChatStore
+@inject ChatNotifications Notifications
+@inject IJSRuntime JS
+
+<section class="chat-panel conversation-window @(IsGiver ? "outgoing" : "incoming")">
+    <header class="window-heading">
+        <span class="window-icon" aria-hidden="true"><i class="bi @(IsGiver ? "bi-gift" : "bi-person-circle")"></i></span>
+        <div>
+            <h2>@(IsGiver ? "Ich wichtle für" : "Mein Wichtel")</h2>
+            <p>@(IsGiver ? "Nachrichten an deine beschenkte Person" : "Nachrichten von deinem anonymen Wichtel")</p>
+        </div>
+    </header>
+    @if (Threads.Count == 0)
+    {
+        <div class="window-empty">Für diese Rolle gibt es noch kein Gespräch.</div>
+    }
+    else
+    {
+        @if (Threads.Count > 1)
+        {
+            <label class="window-history-label">Runde</label>
+            <select class="form-select" value="@selected" @onchange="ChangeThread">
+                @foreach (var thread in Threads)
+                {
+                    <option value="@thread.Id">@(thread.RoundDate?.ToString("dd.MM.yyyy") ?? "Ohne Datum") @(thread.CanSend ? "· Aktiv" : "· Geschlossen")</option>
+                }
+            </select>
+        }
+        @if (page is null)
+        {
+            <div class="window-empty">Gespräch wird geladen …</div>
+        }
+        else
+        {
+            @if (hasEarlier)
+            {
+                <button class="chat-more" @onclick="EarlierAsync">Ältere Nachrichten</button>
+            }
+            <div class="chat-messages" role="log" aria-label="Nachrichten" @ref="messageContainer">
+                @foreach (var line in lines)
+                {
+                    <div class="chat-bubble @(line.IsMine ? "mine" : "")">
+                        <div class="chat-message-body">@line.Body</div>
+                        <small>@line.SentAtUtc.ToLocalTime().ToString("dd.MM. HH:mm")</small>
+                    </div>
+                }
+                @if (lines.Count == 0) { <div class="window-empty">Noch keine Nachrichten.</div> }
+            </div>
+            @if (page.Thread.CanSend)
+            {
+                <form class="chat-compose" @onsubmit="SendAsync" @onsubmit:preventDefault>
+                    <textarea @bind="draft" @bind:event="oninput" maxlength="2000"
+                              placeholder="Nachricht schreiben …" aria-label="Nachricht"></textarea>
+                    <button type="submit" disabled="@(sending || string.IsNullOrWhiteSpace(draft))">Senden</button>
+                </form>
+            }
+            else { <p class="window-empty">Dieses Gespräch ist geschlossen.</p> }
+        }
+        @if (error is not null) { <p role="alert" class="chat-error">@error</p> }
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public string UserId { get; set; } = "";
+    [Parameter] public bool IsGiver { get; set; }
+    [Parameter, EditorRequired] public List<ChatSummary> Threads { get; set; } = [];
+    [Parameter] public EventCallback OnRead { get; set; }
+
+    private Guid? selected;
+    private ChatPage? page;
+    private List<ChatLine> lines = [];
+    private string? draft, error;
+    private bool hasEarlier, sending, disposed;
+    private ElementReference messageContainer;
+    private bool scrollToBottom, restoreScroll;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (page is null || (!scrollToBottom && !restoreScroll)) return;
+        var bottom = scrollToBottom;
+        scrollToBottom = restoreScroll = false;
+        try
+        {
+            await JS.InvokeVoidAsync(bottom ? "wichtlyChatScroll.bottom" : "wichtlyChatScroll.restore", messageContainer);
+        }
+        catch (JSDisconnectedException) { }
+    }
+
+    protected override void OnInitialized() => Notifications.Changed += OnChangedAsync;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (selected is null || !Threads.Any(t => t.Id == selected))
+        {
+            var next = Threads.FirstOrDefault()?.Id;
+            if (next != selected) await OpenAsync(next);
+        }
+    }
+
+    private async Task ChangeThread(ChangeEventArgs args)
+    {
+        if (Guid.TryParse(args.Value?.ToString(), out var id)) await OpenAsync(id);
+    }
+
+    private async Task OpenAsync(Guid? id)
+    {
+        selected = id;
+        draft = error = null;
+        page = null;
+        lines = [];
+        hasEarlier = false;
+        if (id is not Guid threadId) return;
+        var loaded = await ChatStore.ReadAsync(UserId, threadId);
+        if (selected != id || disposed) return;
+        page = loaded;
+        lines = loaded?.Messages ?? [];
+        hasEarlier = loaded?.HasEarlier ?? false;
+        scrollToBottom = loaded is not null;
+        restoreScroll = false;
+        if (loaded is not null)
+        {
+            await ChatStore.MarkReadAsync(UserId, threadId);
+            await OnRead.InvokeAsync();
+        }
+    }
+
+    private async Task EarlierAsync()
+    {
+        if (selected is not Guid id || lines.Count == 0) return;
+        var older = await ChatStore.ReadAsync(UserId, id, lines[0].Id);
+        if (older is null || selected != id) return;
+        await JS.InvokeVoidAsync("wichtlyChatScroll.remember", messageContainer);
+        restoreScroll = true;
+        scrollToBottom = false;
+        lines.InsertRange(0, older.Messages);
+        hasEarlier = older.HasEarlier;
+    }
+
+    private async Task SendAsync()
+    {
+        if (selected is not Guid id || sending) return;
+        sending = true;
+        try
+        {
+            if (!await ChatStore.SendAsync(UserId, id, draft))
+                error = "Die Nachricht konnte nicht gesendet werden. Ist die Runde noch aktiv?";
+            else
+            {
+                draft = error = null;
+                await RefreshAsync(id, forceBottom: true);
+            }
+        }
+        finally { sending = false; }
+    }
+
+    private async Task RefreshAsync(Guid id, bool forceBottom = false)
+    {
+        if (selected != id) return;
+        var updated = await ChatStore.ReadAsync(UserId, id);
+        if (selected != id || disposed) return;
+        var lastBefore = lines.LastOrDefault()?.Id;
+        var lastAfter = updated?.Messages.LastOrDefault()?.Id;
+        if (updated is not null && lastAfter != lastBefore)
+        {
+            var nearBottom = forceBottom || await JS.InvokeAsync<bool>("wichtlyChatScroll.nearBottom", messageContainer);
+            if (nearBottom)
+            {
+                scrollToBottom = true;
+                restoreScroll = false;
+            }
+        }
+        page = updated;
+        if (updated is null) { lines = []; return; }
+        var firstId = updated.Messages.FirstOrDefault()?.Id ?? long.MaxValue;
+        lines = lines.Where(m => m.Id < firstId).Concat(updated.Messages).ToList();
+        hasEarlier = hasEarlier || updated.HasEarlier;
+        await ChatStore.MarkReadAsync(UserId, id);
+        await OnRead.InvokeAsync();
+    }
+
+    private Task OnChangedAsync(Guid id) => disposed || selected != id ? Task.CompletedTask :
+        InvokeAsync(async () => { if (!disposed) { await RefreshAsync(id); StateHasChanged(); } });
+
+    public void Dispose()
+    {
+        disposed = true;
+        Notifications.Changed -= OnChangedAsync;
+    }
+}
+

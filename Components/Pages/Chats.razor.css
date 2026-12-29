@@ -1,0 +1,17 @@
+.chat-page { max-width: 960px; margin: 0 auto; padding: 1.5rem 1rem 2rem; }
+.chat-heading { margin-bottom: 1.5rem; }
+.chat-heading h1 { margin: .25rem 0; font-weight: 700; }
+.chat-heading p { color: var(--bs-secondary-color); margin-bottom: 0; }
+.chat-heading .chat-privacy-note { font-size: .85rem; margin-top: .4rem; }
+.chat-eyebrow { color: #a77af8; font-weight: 700; font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; }
+.chat-panel { border: 1px solid var(--bs-border-color); border-radius: 18px; background: var(--bs-body-bg); padding: 1.25rem; }
+.chat-round { display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+.chat-round label { font-weight: 600; white-space: nowrap; }
+.chat-round select { max-width: 360px; }
+.chat-windows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: stretch; }
+@media(max-width: 800px) {
+    .chat-windows { grid-template-columns: 1fr; }
+    .chat-page { padding: 1rem .25rem; }
+    .chat-round { flex-direction: column; align-items: stretch; gap: .5rem; }
+    .chat-round select { max-width: none; }
+}

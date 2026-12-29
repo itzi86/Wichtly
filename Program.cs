@@ -22,6 +22,7 @@ builder.Services.AddScoped<DrawService>();
 builder.Services.AddHostedService<ExpiredDrawCleanupService>();
 builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<UserContextService>();
+builder.Services.AddScoped<AdminChatService>();
 builder.Services.AddScoped<LoginHistoryService>();
 builder.Services.AddScoped<InvitationEmailService>();
 builder.Services.AddHttpClient("Gmail", client => client.Timeout = TimeSpan.FromSeconds(30));
@@ -35,6 +36,7 @@ builder.Services.AddAuthentication(options =>
 .AddIdentityCookies();
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+builder.Services.AddWichtlyChat(connectionString ?? throw new InvalidOperationException("ConnectionStrings:DefaultConnection fehlt."));
 if (string.IsNullOrWhiteSpace(connectionString))
     throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
 

@@ -1,4 +1,6 @@
 @page "/dashboard"
+@rendermode InteractiveServer
+@implements IDisposable
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.EntityFrameworkCore
 @using WichtelApp.Data
@@ -7,6 +9,9 @@
 
 @inject IDbContextFactory<ApplicationDbContext> DbFactory
 @inject UserContextService UserContext
+@inject ChatService ChatStore
+@inject WishNotificationService WishNotifications
+@inject ChatNotifications Notifications
 
 <PageTitle>Meine Übersicht | Wichtly</PageTitle>
 
@@ -24,6 +29,36 @@
             <img src="images/gnomes.png" width="250" height="164" loading="lazy" alt="Wichtel mit Geschenken in einem verschneiten Winterwald" />
         </div>
     </section>
+
+    @if (unreadChats.Count > 0 || newWishes.Count > 0)
+    {
+        <section class="notice-section" aria-labelledby="notice-title">
+            <div class="overview-section-heading">
+                <div>
+                    <span class="overview-eyebrow">FÜR DICH</span>
+                    <h2 id="notice-title">Neue Benachrichtigungen</h2>
+                </div>
+            </div>
+            <div class="notice-grid">
+                @foreach (var chat in unreadChats)
+                {
+                    <a class="notice-card" href="@($"/chats?groupId={chat.GroupId}")">
+                        <span class="notice-icon"><i class="bi bi-chat-dots"></i></span>
+                        <span><strong>Neue Chatnachricht</strong><small>@chat.GroupName</small></span>
+                        <i class="bi bi-arrow-up-right notice-arrow"></i>
+                    </a>
+                }
+                @foreach (var wish in newWishes)
+                {
+                    <a class="notice-card" href="@($"/my-draw?groupId={wish.GroupId}")">
+                        <span class="notice-icon wish"><i class="bi bi-stars"></i></span>
+                        <span><strong>@(wish.Count == 1 ? "Neuer Wunsch" : $"{wish.Count} neue Wünsche")</strong><small>@wish.GroupName · Deine Zuteilung</small></span>
+                        <i class="bi bi-arrow-up-right notice-arrow"></i>
+                    </a>
+                }
+            </div>
+        </section>
+    }
 
     <section class="overview-shortcuts" aria-labelledby="overview-shortcuts-title">
         <div class="overview-section-heading">
@@ -49,6 +84,14 @@
                 <span class="overview-shortcut-copy"><strong>Wunschliste</strong><small>Geschenkideen festhalten</small></span>
                 <i class="bi bi-arrow-up-right overview-shortcut-arrow"></i>
             </NavLink>
+            @if (hasChatGroups)
+            {
+                <NavLink class="overview-shortcut-card" href="/chats">
+                    <span class="overview-shortcut-icon people"><i class="bi bi-chat-dots"></i></span>
+                    <span class="overview-shortcut-copy"><strong>Wichtel-Chat</strong><small>Nachrichten öffnen</small></span>
+                    <i class="bi bi-arrow-up-right overview-shortcut-arrow"></i>
+                </NavLink>
+            }
         </div>
     </section>
 
@@ -72,17 +115,54 @@
     private int groupCount;
     private int wishCount;
     private int drawCount;
+    private bool hasChatGroups;
+    private string? userId;
+    private List<ChatSummary> unreadChats = [];
+    private List<NewWishNotice> newWishes = [];
+    private bool disposed;
 
     protected override async Task OnInitializedAsync()
     {
-        var userId = await UserContext.GetUserIdAsync();
+        userId = await UserContext.GetUserIdAsync();
         if (userId is null)
             return;
 
         using var db = await DbFactory.CreateDbContextAsync();
         await RoundCalendar.DeleteExpiredDrawsAsync(db);
         groupCount = await db.GroupMembers.CountAsync(x => x.UserId == userId);
+        hasChatGroups = await db.GroupMembers.AnyAsync(x => x.UserId == userId && x.Group.ChatEnabled);
         wishCount = await db.Wishes.CountAsync(x => x.UserId == userId);
         drawCount = await db.DrawResults.CountAsync(x => x.GiverUserId == userId);
+        Notifications.Changed += OnChatChanged;
+        Notifications.WishesChanged += OnWishesChanged;
+        await LoadNoticesAsync();
+    }
+
+    private async Task LoadNoticesAsync()
+    {
+        if (userId is null) return;
+        unreadChats = (await ChatStore.ListAsync(userId)).Where(t => t.HasUnread)
+            .GroupBy(t => t.GroupId).Select(g => g.First()).ToList();
+        newWishes = await WishNotifications.ListAsync(userId);
+    }
+
+    private Task OnChatChanged(Guid id) => disposed || userId is null ? Task.CompletedTask :
+        InvokeAsync(async () =>
+        {
+            if (!disposed && (await ChatStore.ParticipantsAsync(id)).Contains(userId))
+            {
+                await LoadNoticesAsync();
+                StateHasChanged();
+            }
+        });
+
+    private Task OnWishesChanged(int groupId) => disposed ? Task.CompletedTask :
+        InvokeAsync(async () => { if (!disposed) { await LoadNoticesAsync(); StateHasChanged(); } });
+
+    public void Dispose()
+    {
+        disposed = true;
+        Notifications.Changed -= OnChatChanged;
+        Notifications.WishesChanged -= OnWishesChanged;
     }
 }

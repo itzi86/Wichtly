@@ -4,6 +4,8 @@
 
 @inject IDbContextFactory<ApplicationDbContext> DbFactory
 @inject UserContextService UserContext
+@inject NavigationManager Navigation
+@implements IDisposable
 
 <aside class="nav-rail" aria-label="Seitenleiste">
     <a class="rail-brand" href="/dashboard">
@@ -30,6 +32,12 @@
                     <NavLink class="rail-link" href="/wishlist">
                         <i class="bi bi-stars" aria-hidden="true"></i><span>Wunschliste</span>
                     </NavLink>
+                    @if (hasChatGroups)
+                    {
+                        <NavLink class="rail-link" href="/chats">
+                            <i class="bi bi-chat-dots" aria-hidden="true"></i><span>Wichtel-Chat</span>
+                        </NavLink>
+                    }
                 }
                 <div class="rail-section-title">Konto</div>
                 <NavLink class="rail-link" href="/Account/Manage">
@@ -76,8 +84,15 @@
 @code {
     private bool isAdmin;
     private bool isMemberOfGroup;
+    private bool hasChatGroups;
 
     protected override async Task OnInitializedAsync()
+    {
+        Navigation.LocationChanged += OnLocationChanged;
+        await RefreshMembershipAsync();
+    }
+
+    private async Task RefreshMembershipAsync()
     {
         var userId = await UserContext.GetUserIdAsync();
         if (userId is null)
@@ -86,7 +101,13 @@
         isAdmin = await UserContext.IsAdminAsync();
         await using var db = await DbFactory.CreateDbContextAsync();
         isMemberOfGroup = await db.GroupMembers.AnyAsync(member => member.UserId == userId);
+        hasChatGroups = await db.GroupMembers.AnyAsync(member => member.UserId == userId && member.Group.ChatEnabled);
     }
+
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs args) =>
+        _ = InvokeAsync(async () => { await RefreshMembershipAsync(); StateHasChanged(); });
+
+    public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
 
     private static string DisplayName(string? name) =>
         string.IsNullOrWhiteSpace(name) ? "Mein Konto" : name.Split('@')[0];

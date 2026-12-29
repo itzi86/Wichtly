@@ -12,5 +12,7 @@
 
         public string ReceiverUserId { get; set; }
         public ApplicationUser ReceiverUser { get; set; }
+
+        public int LastViewedWishId { get; set; }
     }
 }

@@ -69,6 +69,16 @@
                     }
                 </div>
 
+                @if (isCreator)
+                {
+                    <div class="form-check form-switch mt-3">
+                        <input id="group-chat-enabled" type="checkbox" class="form-check-input"
+                               disabled="@savingChatSetting" @bind:get="group.ChatEnabled" @bind:set="SetChatEnabled" />
+                        <label class="form-check-label" for="group-chat-enabled">Wichtel-Chat aktivieren</label>
+                        <div class="form-text">Beim Deaktivieren bleiben Nachrichten gespeichert. Mitglieder können sie erst nach erneutem Aktivieren wieder sehen.</div>
+                    </div>
+                }
+
                 <div class="mt-3 d-flex align-items-center gap-2">
 
                     <button class="btn btn-outline-secondary btn-sm"
@@ -262,10 +272,10 @@
                     @if (group.EndDate is null || group.EndDate.Value < RoundCalendar.Today)
                     {
                         <div class="alert alert-info py-2" role="status">
-                            @(group.EndDate is null ? "Bitte lege zuerst ein Datum für die Wichtelrunde fest." : "Diese Runde ist beendet. Lege für die nächste Runde ein neues Datum fest.")
+                            @(group.EndDate is null ? "Beim Auslosen kannst du das Rundendatum festlegen." : "Diese Runde ist beendet. Beim Neuziehen kannst du ein neues Datum festlegen.")
                         </div>
                     }
-                    <button class="btn btn-warning mb-3" disabled="@(group.EndDate is null || group.EndDate.Value < RoundCalendar.Today)"
+                    <button class="btn btn-warning mb-3"
                             @onclick="DrawLots">
 
                         🎲 Neu ziehen
@@ -749,6 +759,32 @@
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
+    private bool savingChatSetting;
+
+    private async Task SetChatEnabled(bool enabled)
+    {
+        if (group is null || !isCreator || currentUserId is null || savingChatSetting ||
+            enabled == group.ChatEnabled) return;
+        if (!enabled && !await actionDialog.ConfirmAsync("Wichtel-Chat deaktivieren?",
+            "Mitglieder können dann ihre Chats nicht mehr öffnen. Gespeicherte Nachrichten bleiben erhalten.",
+            "Deaktivieren")) return;
+        savingChatSetting = true;
+        try
+        {
+            await using var db = await DbFactory.CreateDbContextAsync();
+            var stored = await db.Groups.FirstOrDefaultAsync(g => g.GroupId == GroupId && g.CreatedByUserId == currentUserId);
+            if (stored is null) return;
+            stored.ChatEnabled = enabled;
+            await db.SaveChangesAsync();
+            group.ChatEnabled = enabled;
+        }
+        catch (Exception)
+        {
+            await actionDialog.MessageAsync("Einstellung nicht gespeichert", "Bitte versuche es erneut.");
+        }
+        finally { savingChatSetting = false; }
+    }
+
     private void OpenEditEndDate()
     {
         if (group is null || (!isCreator && !isAdmin))
@@ -852,6 +888,11 @@
 
     async Task DrawLots()
     {
+        if (group?.EndDate is null || group.EndDate.Value < RoundCalendar.Today)
+        {
+            Nav.NavigateTo($"/groups?drawGroupId={GroupId}");
+            return;
+        }
 
         if (members.Count < 2)
         {

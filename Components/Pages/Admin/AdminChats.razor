@@ -1,0 +1,130 @@
+@page "/admin/chats"
+@rendermode InteractiveServer
+@attribute [Authorize(Roles = "Admin")]
+@using Microsoft.AspNetCore.Authorization
+@using WichtelApp.Services
+@inject AdminChatService ChatAdmin
+
+<PageTitle>Wichtel-Chats verwalten | Wichtly</PageTitle>
+
+<div class="admin-chat-page">
+    <a class="admin-back-link" href="/admin"><i class="bi bi-arrow-left"></i> Zum Adminbereich</a>
+    <header>
+        <span class="admin-overview-eyebrow"><i class="bi bi-shield-lock"></i> VERWALTUNG</span>
+        <h1>Wichtel-Chats</h1>
+        <p>Gespräche mit Nachrichten ansehen. Diese Ansicht ist schreibgeschützt.</p>
+    </header>
+    <form class="admin-chat-search" @onsubmit="Search" @onsubmit:preventDefault>
+        <label for="admin-chat-search">Nach Gruppe suchen</label>
+        <div><input id="admin-chat-search" class="form-control" @bind="search" placeholder="Gruppenname …" />
+            <button type="submit" class="btn btn-primary">Suchen</button></div>
+    </form>
+    @if (loading)
+    {
+        <p>Chats werden geladen …</p>
+    }
+    else if (rows.Count == 0)
+    {
+        <p>Keine passenden Gespräche mit Nachrichten vorhanden.</p>
+    }
+    else
+    {
+        <div class="admin-chat-layout">
+            <section class="admin-chat-list" aria-label="Gespräche">
+                @foreach (var row in rows)
+                {
+                    <button class="admin-chat-row @(selected == row.Id ? "active" : "")" @onclick="() => Open(row.Id)">
+                        <strong>@row.GroupName</strong>
+                        <span>@row.Giver → @row.Receiver</span>
+                        <small>@row.MessageCount Nachrichten · @Format(row.LastMessageUtc)</small>
+                    </button>
+                }
+                @if (total > PageSize)
+                {
+                    <nav class="admin-chat-paging" aria-label="Chatseiten">
+                        <button class="btn btn-outline-primary" disabled="@(pageNumber <= 1)" @onclick="Previous">Zurück</button>
+                        <span>@pageNumber / @((total + PageSize - 1) / PageSize)</span>
+                        <button class="btn btn-outline-primary" disabled="@(pageNumber * PageSize >= total)" @onclick="Next">Weiter</button>
+                    </nav>
+                }
+            </section>
+            <section class="admin-chat-detail">
+                @if (detail is null)
+                {
+                    <p>Wähle ein Gespräch aus.</p>
+                }
+                else
+                {
+                    <h2>@detail.GroupName</h2>
+                    <p>@detail.Giver wichtelt für @detail.Receiver</p>
+                    @if (detail.HasEarlier)
+                    {
+                        <button class="btn btn-outline-primary mb-3" @onclick="Earlier">Ältere Nachrichten</button>
+                    }
+                    <div class="admin-chat-messages">
+                        @foreach (var message in messages)
+                        {
+                            <article class="admin-chat-message @(message.FromGiver ? "giver" : "receiver")">
+                                <strong>@(message.FromGiver ? detail.Giver : detail.Receiver)</strong>
+                                <div>@message.Body</div>
+                                <small>@Format(message.SentAtUtc)</small>
+                            </article>
+                        }
+                    </div>
+                }
+            </section>
+        </div>
+    }
+</div>
+
+@code {
+    private const int PageSize = 20;
+    private List<AdminChatRow> rows = [];
+    private List<AdminChatLine> messages = [];
+    private AdminChatDetail? detail;
+    private Guid? selected;
+    private string? search, filter;
+    private int pageNumber = 1, total;
+    private bool loading = true;
+
+    protected override Task OnInitializedAsync() => Load();
+
+    private async Task Load()
+    {
+        loading = true;
+        selected = null;
+        detail = null;
+        messages.Clear();
+        var result = await ChatAdmin.ListAsync(filter, pageNumber, PageSize);
+        rows = result.Rows;
+        total = result.Total;
+        loading = false;
+    }
+
+    private async Task Search() { filter = search; pageNumber = 1; await Load(); }
+    private async Task Previous() { if (pageNumber > 1) { pageNumber--; await Load(); } }
+    private async Task Next() { if (pageNumber * PageSize < total) { pageNumber++; await Load(); } }
+
+    private async Task Open(Guid id)
+    {
+        selected = id;
+        detail = null;
+        messages = [];
+        var loaded = await ChatAdmin.ReadAsync(id);
+        if (selected != id || loaded is null) return;
+        detail = loaded;
+        messages = loaded.Messages;
+    }
+
+    private async Task Earlier()
+    {
+        if (selected is not Guid id || detail is null || messages.Count == 0) return;
+        var older = await ChatAdmin.ReadAsync(id, messages[0].Id);
+        if (selected != id || older is null) return;
+        messages.InsertRange(0, older.Messages);
+        detail = older;
+    }
+
+    private static string Format(DateTime utc) => TimeZoneInfo.ConvertTimeBySystemTimeZoneId(
+        DateTime.SpecifyKind(utc, DateTimeKind.Utc), "Europe/Vienna").ToString("dd.MM.yyyy HH:mm");
+}

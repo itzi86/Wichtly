@@ -1,0 +1,85 @@
+@page "/chats"
+@rendermode InteractiveServer
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@implements IDisposable
+@inject ChatService ChatStore
+@inject ChatNotifications Notifications
+@inject UserContextService UserContext
+
+<PageTitle>Wichtel-Chat | Wichtly</PageTitle>
+
+<div class="chat-page">
+    <header class="chat-heading">
+        <div class="chat-eyebrow">✦ Deine Wichtelrunden</div>
+        <h1>Wichtel-Chat</h1>
+        <p>Hier schreibst du deiner beschenkten Person oder deinem anonymen Wichtel.</p>
+        <p class="chat-privacy-note">Administratoren können die Gespräche im Adminbereich einsehen.</p>
+    </header>
+    @if (userId is null)
+    {
+        <p>Chat wird geladen …</p>
+    }
+    else if (threads.Count == 0)
+    {
+        <div class="chat-panel">Sobald eine Wichtelrunde ausgelost wurde, findest du hier deine Gespräche.</div>
+    }
+    else
+    {
+        <div class="chat-panel chat-round">
+            <label for="chat-round-select">Wichtelrunde auswählen</label>
+            <select id="chat-round-select" class="form-select" value="@selectedGroup" @onchange="ChangeGroup">
+                @foreach (var group in threads.GroupBy(t => t.GroupId))
+                {
+                    <option value="@group.Key">@group.First().GroupName</option>
+                }
+            </select>
+        </div>
+        <div class="chat-windows">
+            <ChatConversation @key="@($"out-{selectedGroup}")" UserId="@userId" IsGiver="true"
+                              Threads="@RoleThreads(true)" OnRead="ReloadAsync" />
+            <ChatConversation @key="@($"in-{selectedGroup}")" UserId="@userId" IsGiver="false"
+                              Threads="@RoleThreads(false)" OnRead="ReloadAsync" />
+        </div>
+    }
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "groupId")] public int? GroupId { get; set; }
+    private string? userId;
+    private List<ChatSummary> threads = [];
+    private int selectedGroup;
+    private bool disposed;
+
+    protected override async Task OnInitializedAsync()
+    {
+        userId = await UserContext.GetUserIdAsync();
+        if (userId is null) return;
+        Notifications.Changed += OnChangedAsync;
+        await ReloadAsync();
+        selectedGroup = threads.FirstOrDefault(t => t.GroupId == GroupId)?.GroupId
+            ?? threads.FirstOrDefault()?.GroupId ?? 0;
+    }
+
+    private List<ChatSummary> RoleThreads(bool giver) => threads
+        .Where(t => t.GroupId == selectedGroup && t.IsGiver == giver)
+        .OrderByDescending(t => t.CanSend).ThenByDescending(t => t.RoundDate).ToList();
+
+    private void ChangeGroup(ChangeEventArgs args)
+    {
+        if (int.TryParse(args.Value?.ToString(), out var id)) selectedGroup = id;
+    }
+
+    private async Task ReloadAsync()
+    {
+        if (userId is not null) threads = await ChatStore.ListAsync(userId);
+    }
+
+    private Task OnChangedAsync(Guid id) => disposed ? Task.CompletedTask :
+        InvokeAsync(async () => { if (!disposed) { await ReloadAsync(); StateHasChanged(); } });
+
+    public void Dispose()
+    {
+        disposed = true;
+        Notifications.Changed -= OnChangedAsync;
+    }
+}

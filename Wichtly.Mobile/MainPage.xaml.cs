@@ -17,6 +17,12 @@ public partial class MainPage : ContentPage
     private bool busy;
     private Func<Task>? backAction;
     private NavigationItem? selectedTab;
+    private Microsoft.Maui.Dispatching.IDispatcherTimer? chatTimer;
+    private Guid? openChatId;
+    private long lastChatMessage;
+    private VerticalStackLayout? chatMessages;
+    private bool refreshingChat;
+    private bool hasChatGroups;
     private readonly NavigationItem OverviewTab, GroupsTab, DrawsTab, WishesTab, ProfileTab;
 
     public MainPage()
@@ -53,6 +59,10 @@ public partial class MainPage : ContentPage
     private void StartPage(string title, string? eyebrow = null, string? subtitle = null, bool artwork = false,
         Func<Task>? back = null)
     {
+        chatTimer?.Stop();
+        chatTimer = null;
+        openChatId = null;
+        chatMessages = null;
         backAction = back;
         PageContent.Children.Clear();
         _ = PageScroll.ScrollToAsync(0, 0, false);
@@ -192,14 +202,17 @@ public partial class MainPage : ContentPage
 
     private async Task ShowMenu()
     {
-        var choice = await DisplayActionSheetAsync("Wichtly-Menü", "Schließen", null,
-            "Übersicht", "Meine Gruppen", "Mein Wichtel", "Meine Wünsche", "Mein Profil", "Abmelden");
+        var choices = new List<string> { "Übersicht", "Meine Gruppen", "Mein Wichtel", "Meine Wünsche" };
+        if (hasChatGroups) choices.Add("Wichtel-Chat");
+        choices.AddRange(["Mein Profil", "Abmelden"]);
+        var choice = await DisplayActionSheetAsync("Wichtly-Menü", "Schließen", null, choices.ToArray());
         switch (choice)
         {
             case "Übersicht": await ShowOverview(); break;
             case "Meine Gruppen": await ShowGroups(); break;
             case "Mein Wichtel": await ShowDraws(); break;
             case "Meine Wünsche": await ShowWishGroups(); break;
+            case "Wichtel-Chat": await ShowChats(); break;
             case "Mein Profil": await ShowProfile(); break;
             case "Abmelden":
                 if (await DisplayAlertAsync("Abmelden?", "Du kannst dich jederzeit wieder anmelden.", "Abmelden", "Abbrechen"))
@@ -301,6 +314,7 @@ public partial class MainPage : ContentPage
     private async Task ShowOverview()
     {
         var groups = await api.GetAsync<List<MobileGroup>>("api/groups");
+        hasChatGroups = groups.Any(g => g.ChatEnabled);
         var draws = await api.GetAsync<List<MobileDraw>>("api/draws");
         SelectTab(OverviewTab);
         StartPage("Schön, dass du da bist!", "DEINE WICHTLY-ÜBERSICHT",
@@ -312,6 +326,7 @@ public partial class MainPage : ContentPage
         AddOverviewLink("Mein Wichtel", "Deine Zuteilungen entdecken", ShowDraws);
         AddOverviewLink("Meine Gruppen", "Runden und Einladungen ansehen", ShowGroups);
         AddOverviewLink("Meine Wünsche", "Geschenkideen je Gruppe pflegen", ShowWishGroups);
+        if (hasChatGroups) AddOverviewLink("Wichtel-Chat", "Nachrichten öffnen", ShowChats);
         AddNavigationButtons();
     }
 
@@ -348,6 +363,7 @@ public partial class MainPage : ContentPage
     private async Task ShowGroups()
     {
         var groups = await api.GetAsync<List<MobileGroup>>("api/groups");
+        hasChatGroups = groups.Any(g => g.ChatEnabled);
         SelectTab(GroupsTab);
         StartPage("Meine Gruppen", "DEINE WICHTELRUNDE", "Hier findest du deine Runden und Auslosungen.");
         if (groups.Count == 0) AddEmptyState("Deine erste Wichtelrunde wartet", "Du bist noch in keiner Gruppe.");
@@ -399,6 +415,87 @@ public partial class MainPage : ContentPage
         AddNavigationButtons();
     }
 
+    private async Task ShowChats()
+    {
+        var chats = await api.GetAsync<List<MobileChat>>("api/chats");
+        StartPage("Wichtel-Chat", "DEINE GESPRÄCHE", "Schreibt euch zum Geschenk. Dein Wichtel bleibt anonym.");
+        PageContent.Children.Add(new Label { Text = "Administratoren können die Gespräche im Adminbereich einsehen.",
+            TextColor = muted, FontSize = 13 });
+        if (chats.Count == 0) AddEmptyState("Noch keine Gespräche", "Chats erscheinen nach der Auslosung.");
+        foreach (var chat in chats)
+        {
+            var card = AddCard();
+            card.Children.Add(Text(chat.GroupName, 20, true));
+            card.Children.Add(Text(chat.IsGiver ? "An deine beschenkte Person" : "Von deinem Wichtel", 14));
+            if (chat.HasUnread) card.Children.Add(new Label { Text = "Neue Nachrichten", TextColor = accent });
+            ActionButton("Gespräch öffnen", () => ShowChat(chat), card);
+        }
+        AddNavigationButtons();
+    }
+
+    private async Task ShowChat(MobileChat chat)
+    {
+        var page = await api.GetAsync<MobileChatPage>($"api/chats/{chat.Id}");
+        StartPage(chat.GroupName, "WICHTEL-CHAT",
+            chat.IsGiver ? "Deine beschenkte Person" : "Dein anonymer Wichtel", back: ShowChats);
+        openChatId = chat.Id;
+        lastChatMessage = 0;
+        chatMessages = AddCard();
+        foreach (var line in page.Messages) AddChatLine(line);
+        await api.PostAsync<object>($"api/chats/{chat.Id}/read", new { });
+        if (page.Thread.CanSend)
+        {
+            var entry = new Editor { Placeholder = "Nachricht schreiben …", TextColor = ink,
+                PlaceholderColor = muted, BackgroundColor = raised, MaxLength = 2000, HeightRequest = 90 };
+            PageContent.Children.Add(entry);
+            ActionButton("Senden", async () =>
+            {
+                if (string.IsNullOrWhiteSpace(entry.Text)) return;
+                await api.PostAsync<object>($"api/chats/{chat.Id}/messages", new { body = entry.Text });
+                entry.Text = "";
+                await RefreshChat(chat.Id);
+            });
+        }
+        else PageContent.Children.Add(Text("Dieses Gespräch ist geschlossen.", 14));
+        AddStatus();
+        chatTimer = Dispatcher.CreateTimer();
+        chatTimer.Interval = TimeSpan.FromSeconds(10);
+        chatTimer.Tick += async (_, _) => await RefreshChat(chat.Id);
+        chatTimer.Start();
+    }
+
+    private void AddChatLine(MobileChatLine line)
+    {
+        if (chatMessages is null) return;
+        var bubble = new VerticalStackLayout { Spacing = 3 };
+        bubble.Children.Add(Text(line.Body, 15));
+        bubble.Children.Add(new Label { Text = line.SentAtUtc.ToLocalTime().ToString("dd.MM. HH:mm"),
+            TextColor = muted, FontSize = 11 });
+        chatMessages.Children.Add(new Border { BackgroundColor = line.IsMine ? Color.FromArgb("#49306B") : raised,
+            Stroke = border, StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
+            Padding = 10, Content = bubble });
+        lastChatMessage = Math.Max(lastChatMessage, line.Id);
+    }
+
+    private async Task RefreshChat(Guid id)
+    {
+        if (refreshingChat || openChatId != id) return;
+        refreshingChat = true;
+        try
+        {
+            var page = await api.GetAsync<MobileChatPage>($"api/chats/{id}");
+            if (openChatId != id) return;
+            var fresh = page.Messages.Where(m => m.Id > lastChatMessage).ToList();
+            foreach (var line in fresh) AddChatLine(line);
+            if (fresh.Count > 0) await api.PostAsync<object>($"api/chats/{id}/read", new { });
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException or System.Text.Json.JsonException)
+        {
+            if (openChatId == id && status is not null) status.Text = "Chat konnte nicht aktualisiert werden.";
+        }
+        finally { refreshingChat = false; }
+    }
+
     private async Task ShowDraws()
     {
         var draws = await api.GetAsync<List<MobileDraw>>("api/draws");
@@ -423,6 +520,12 @@ public partial class MainPage : ContentPage
         var recipient = AddCard();
         recipient.Children.Add(Text("Du beschenkst", 16));
         recipient.Children.Add(Text(draw.ReceiverName, 24, true));
+        if (draw.ChatEnabled) ActionButton("Gespräch öffnen", async () =>
+        {
+            var chats = await api.GetAsync<List<MobileChat>>("api/chats");
+            var chat = chats.FirstOrDefault(c => c.GroupId == groupId && c.IsGiver && c.CanSend);
+            if (chat is not null) await ShowChat(chat);
+        });
         PageContent.Children.Add(Text("Adresse fürs Wichtelgeschenk", 18, true));
         PageContent.Children.Add(Text(string.Join("\n", new[] { draw.Street, $"{draw.PostalCode} {draw.City}".Trim(), draw.Country }
             .Where(s => !string.IsNullOrWhiteSpace(s)))));

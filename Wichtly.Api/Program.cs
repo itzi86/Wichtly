@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using WichtelApp.Data;
+using WichtelApp.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 var connection = builder.Configuration.GetConnectionString("DefaultConnection");
@@ -25,6 +26,9 @@ if (string.IsNullOrWhiteSpace(connection))
     throw new InvalidOperationException("ConnectionStrings:DefaultConnection fehlt. Bitte die Datenbankverbindung konfigurieren.");
 
 builder.Services.AddDbContextFactory<ApplicationDbContext>(options => options.UseNpgsql(connection));
+builder.Services.AddWichtlyChat(connection);
+builder.Services.AddSignalR();
+builder.Services.AddHostedService<ChatHubBridge>();
 builder.Services.AddIdentityApiEndpoints<ApplicationUser>()
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>();
@@ -38,6 +42,14 @@ builder.Services.AddAuthorization(options =>
 var app = builder.Build();
 if (!app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path.StartsWithSegments("/hubs/chat") &&
+        context.Request.Query.TryGetValue("access_token", out var token) &&
+        !context.Request.Headers.ContainsKey("Authorization"))
+        context.Request.Headers.Authorization = $"Bearer {token}";
+    await next();
+});
 app.UseAuthentication();
 app.UseAuthorization();
 
@@ -54,6 +66,8 @@ app.MapGroup("/auth").MapIdentityApi<ApplicationUser>();
 
 var api = app.MapGroup("/api").RequireAuthorization("MobileBearer");
 api.MapWishesAndDraws();
+api.MapChats();
+app.MapHub<ChatHub>("/hubs/chat");
 api.MapGet("/me", async (ClaimsPrincipal principal, UserManager<ApplicationUser> users) =>
 {
     var user = await users.GetUserAsync(principal);
@@ -107,13 +121,13 @@ api.MapGet("/groups", async (ClaimsPrincipal principal, IDbContextFactory<Applic
     await using var db = await factory.CreateDbContextAsync();
     var groups = await db.GroupMembers.AsNoTracking().Where(m => m.UserId == userId)
         .Select(m => new GroupSummary(m.GroupId, m.Group.Name, m.Group.EndDate,
-            m.Group.Budget, m.Group.Members.Count, m.Group.CreatedByUserId == userId))
+            m.Group.Budget, m.Group.Members.Count, m.Group.CreatedByUserId == userId, m.Group.ChatEnabled))
         .ToListAsync();
     return Results.Ok(groups);
 });
 
 app.Run();
 
-public record GroupSummary(int Id, string Name, DateOnly? EndDate, decimal? Budget, int MemberCount, bool IsLeader);
+public record GroupSummary(int Id, string Name, DateOnly? EndDate, decimal? Budget, int MemberCount, bool IsLeader, bool ChatEnabled);
 public record UpdateProfileRequest(string? FirstName, string? LastName, string? Street,
     string? PostalCode, string? City, string? Country);
