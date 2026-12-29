@@ -7,7 +7,7 @@
     height: 100%;
     overflow-y: auto;
     padding: 22px 14px 16px;
-    background: linear-gradient(165deg, #292337 0%, #211d2c 65%, #201c2b 100%);
+    background: linear-gradient(165deg, #30263a 0%, #241e2e 55%, #211b29 100%);
     color: var(--rail-text);
 }
 
@@ -100,6 +100,24 @@
     margin-top: auto;
     padding-top: 20px;
     border-top: 1px solid #40364e;
+}
+
+.rail-art {
+    display: none;
+}
+
+@media (min-width: 769px) and (min-height: 740px) {
+    .rail-art {
+        display: block;
+        flex: 0 0 auto;
+        height: clamp(105px, 18vh, 185px);
+        margin: auto 0 12px;
+        border-radius: 16px;
+        background: #211b29 url('/images/sidebar-wichtel.jpg') center 66% / cover no-repeat;
+        opacity: .93;
+    }
+
+    .rail-art ~ .rail-footer { margin-top: 0; }
 }
 
 .rail-account {

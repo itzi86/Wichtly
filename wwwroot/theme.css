@@ -552,3 +552,32 @@ html[data-theme="dark"] .invitation-icon {
     background: var(--theme-accent-soft);
     color: var(--theme-accent);
 }
+
+/* Winter illustrations stay behind the dashboard content. */
+html[data-theme="dark"] main:has(.home-overview) {
+    background-image: url('/images/dashboard-winter-bg.jpg') !important;
+    background-size: cover;
+    background-position: center bottom;
+    background-repeat: no-repeat;
+}
+html[data-theme="dark"] article.content:has(.home-overview) {
+    background-color: transparent !important;
+}
+html:not([data-theme="dark"]) main:has(.home-overview) {
+    background: linear-gradient(160deg, #fff8f0, #f8f0f3 60%, #f6edf6);
+}
+.page:has(.home-overview) .top-row {
+    background-image: radial-gradient(ellipse at 85% 0%, #d9925b19, transparent 38%),
+        linear-gradient(100deg, #a568a00c, #eab8790d);
+}
+html[data-theme="dark"] .page:has(.home-overview) .top-row {
+    background-image: url('/images/dashboard-winter-bg.jpg');
+    background-size: cover;
+    background-position: center 12%;
+}
+
+@media (max-width: 760px) {
+    html[data-theme="dark"] main:has(.home-overview) {
+        background-image: linear-gradient(160deg, #211824, #19151e 65%, #211820) !important;
+    }
+}

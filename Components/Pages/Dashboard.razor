@@ -3,7 +3,6 @@
 @implements IDisposable
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.EntityFrameworkCore
-@using WichtelApp.Data
 @using WichtelApp.Services
 @attribute [Authorize]
 
@@ -12,131 +11,212 @@
 @inject ChatService ChatStore
 @inject WishNotificationService WishNotifications
 @inject ChatNotifications Notifications
+@inject NavigationManager Navigation
 
 <PageTitle>Meine Übersicht | Wichtly</PageTitle>
 
-<div class="overview-page">
-    <section class="overview-welcome">
-        <div class="overview-welcome-copy">
-            <span class="overview-eyebrow"><i class="bi bi-stars"></i> DEINE WICHTLY-ÜBERSICHT</span>
+<div class="home-overview">
+    <header class="home-intro">
+        <div>
+            <span class="home-kicker"><i class="bi bi-stars" aria-hidden="true"></i> Deine persönliche Übersicht</span>
             <h1>Schön, dass du da bist!</h1>
-            <p>Alles für deine Wichtelrunden – gesammelt an einem Ort.</p>
-            <NavLink class="overview-create-button" href="/groups/create">
-                <i class="bi bi-plus-lg"></i> Neue Gruppe erstellen
-            </NavLink>
+            <p>Deine Wichtelrunden mit Familie, Freunden und anderen Lieblingsmenschen.</p>
+            <a class="btn btn-primary home-create" href="/groups/create"><i class="bi bi-plus-lg" aria-hidden="true"></i> Gruppe erstellen</a>
         </div>
-        <div class="overview-welcome-art">
-            <img src="images/gnomes.png" width="250" height="164" loading="lazy" alt="Wichtel mit Geschenken in einem verschneiten Winterwald" />
+        <div class="home-art" aria-hidden="true">
+            <picture>
+                <source media="(max-width: 760px)"
+                        srcset="images/dashboard-wichtel-mobile-360.jpg 360w, images/dashboard-wichtel-mobile-640.jpg 640w, images/dashboard-wichtel-mobile-900.jpg 900w"
+                        sizes="100vw" />
+                <img src="images/dashboard-wichtel-800.jpg"
+                     srcset="images/dashboard-wichtel-480.jpg 480w, images/dashboard-wichtel-800.jpg 800w, images/dashboard-wichtel-1200.jpg 1200w"
+                     sizes="(max-width: 760px) 100vw, (max-width: 1200px) 40vw, 475px"
+                     width="1200" height="800" alt="" fetchpriority="high" />
+            </picture>
         </div>
-    </section>
+    </header>
 
     @if (unreadChats.Count > 0 || newWishes.Count > 0)
     {
-        <section class="notice-section" aria-labelledby="notice-title">
-            <div class="overview-section-heading">
-                <div>
-                    <span class="overview-eyebrow">FÜR DICH</span>
-                    <h2 id="notice-title">Neue Benachrichtigungen</h2>
-                </div>
-            </div>
-            <div class="notice-grid">
+        <section class="home-section" aria-labelledby="notice-title">
+            <h2 id="notice-title">Neu für dich</h2>
+            <div class="home-panel">
                 @foreach (var chat in unreadChats)
                 {
-                    <a class="notice-card" href="@($"/chats?groupId={chat.GroupId}")">
-                        <span class="notice-icon"><i class="bi bi-chat-dots"></i></span>
-                        <span><strong>Neue Chatnachricht</strong><small>@chat.GroupName</small></span>
-                        <i class="bi bi-arrow-up-right notice-arrow"></i>
+                    <a class="home-row" href="@($"/chats?groupId={chat.GroupId}")">
+                        <span class="home-icon" aria-hidden="true"><i class="bi bi-chat-dots"></i></span>
+                        <span class="home-row-copy"><strong>Neue Chatnachricht</strong><small>@chat.GroupName</small></span>
+                        <i class="bi bi-chevron-right home-arrow" aria-hidden="true"></i>
                     </a>
                 }
                 @foreach (var wish in newWishes)
                 {
-                    <a class="notice-card" href="@($"/my-draw?groupId={wish.GroupId}")">
-                        <span class="notice-icon wish"><i class="bi bi-stars"></i></span>
-                        <span><strong>@(wish.Count == 1 ? "Neuer Wunsch" : $"{wish.Count} neue Wünsche")</strong><small>@wish.GroupName · Deine Zuteilung</small></span>
-                        <i class="bi bi-arrow-up-right notice-arrow"></i>
+                    <a class="home-row" href="@($"/my-draw?groupId={wish.GroupId}")">
+                        <span class="home-icon" aria-hidden="true"><i class="bi bi-stars"></i></span>
+                        <span class="home-row-copy"><strong>@(wish.Count == 1 ? "Neuer Wunsch" : $"{wish.Count} neue Wünsche")</strong><small>@wish.GroupName · Deine Zuteilung</small></span>
+                        <i class="bi bi-chevron-right home-arrow" aria-hidden="true"></i>
                     </a>
                 }
             </div>
         </section>
     }
 
-    <section class="overview-shortcuts" aria-labelledby="overview-shortcuts-title">
-        <div class="overview-section-heading">
-            <div>
-                <span class="overview-eyebrow">DEINE BEREICHE</span>
-                <h2 id="overview-shortcuts-title">Womit möchtest du weitermachen?</h2>
-            </div>
-        </div>
-
-        <div class="overview-shortcut-grid">
-            <NavLink class="overview-shortcut-card" href="/my-draw">
-                <span class="overview-shortcut-icon gift"><i class="bi bi-gift"></i></span>
-                <span class="overview-shortcut-copy"><strong>Mein Wichtel</strong><small>Deine Zuteilungen ansehen</small></span>
-                <i class="bi bi-arrow-up-right overview-shortcut-arrow"></i>
-            </NavLink>
-            <NavLink class="overview-shortcut-card" href="/groups">
-                <span class="overview-shortcut-icon people"><i class="bi bi-people"></i></span>
-                <span class="overview-shortcut-copy"><strong>Gruppen</strong><small>Runden und Einladungen verwalten</small></span>
-                <i class="bi bi-arrow-up-right overview-shortcut-arrow"></i>
-            </NavLink>
-            <NavLink class="overview-shortcut-card" href="/wishlist">
-                <span class="overview-shortcut-icon wishes"><i class="bi bi-stars"></i></span>
-                <span class="overview-shortcut-copy"><strong>Wunschliste</strong><small>Geschenkideen festhalten</small></span>
-                <i class="bi bi-arrow-up-right overview-shortcut-arrow"></i>
-            </NavLink>
-            @if (hasChatGroups)
+    <section class="home-section" aria-labelledby="rounds-title">
+        <div class="home-heading">
+            <div><h2 id="rounds-title">Deine Wichtelrunden</h2>@if (roundCount > 0) { <p>Die nächsten und offenen Runden zuerst.</p> }</div>
+            @if (roundCount > 0)
             {
-                <NavLink class="overview-shortcut-card" href="/chats">
-                    <span class="overview-shortcut-icon people"><i class="bi bi-chat-dots"></i></span>
-                    <span class="overview-shortcut-copy"><strong>Wichtel-Chat</strong><small>Nachrichten öffnen</small></span>
-                    <i class="bi bi-arrow-up-right overview-shortcut-arrow"></i>
-                </NavLink>
+                <a href="/groups">Alle Gruppen <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
             }
         </div>
+        @if (loading)
+        {
+            <p role="status">Runden werden geladen …</p>
+        }
+        else if (rounds.Count == 0)
+        {
+            <div class="home-onboarding">
+                <div class="home-onboarding-option">
+                    <span class="home-icon" aria-hidden="true"><i class="bi bi-people"></i></span>
+                    <div>
+                        <h3>Mit Familie und Freunden wichteln</h3>
+                        <p>Starte deine erste Runde und lade die Menschen ein, die mitwichteln möchten.</p>
+                        <a class="home-text-link" href="/groups/create">Jetzt starten <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                    </div>
+                </div>
+                <div class="home-onboarding-option">
+                    <span class="home-icon" aria-hidden="true"><i class="bi bi-link-45deg"></i></span>
+                    <div>
+                        <h3>Einladung erhalten?</h3>
+                        <p>Öffne deinen Einladungslink oder füge ihn hier ein.</p>
+                        <form class="home-invite-form" @onsubmit="OpenInvitation" @onsubmit:preventDefault>
+                            <label for="invite-link" class="visually-hidden">Einladungslink oder Code</label>
+                            <input id="invite-link" class="form-control" placeholder="Link oder Code" @bind="inviteInput" @bind:event="oninput" />
+                            <button class="btn btn-outline-primary" type="submit">Öffnen</button>
+                        </form>
+                        @if (inviteError is not null)
+                        {
+                            <p class="text-danger mt-2" role="alert">@inviteError</p>
+                        }
+                    </div>
+                </div>
+            </div>
+            <p class="home-onboarding-note">Auch Wichtelrunden in Vereinen und Firmen lassen sich hier organisieren.</p>
+        }
+        else
+        {
+            <div class="home-rounds-grid">
+                @foreach (var round in rounds)
+                {
+                    <div class="home-round-card" @key="round.Id">
+                        <div class="home-round-top">
+                        <span class="home-icon" aria-hidden="true"><i class="bi bi-people"></i></span>
+                        <span class="home-status @(round.Date < RoundCalendar.Today ? "ended" : "")">@RoundStatus(round)</span>
+                        </div>
+                        <div class="home-row-copy">
+                            <a class="home-round-name" href="@($"/groups/{round.Id}")">@round.Name</a>
+                            <small><i class="bi bi-calendar-event" aria-hidden="true"></i> @(round.Date?.ToString("dd.MM.yyyy") ?? "Datum fehlt") · @round.Members Mitglieder</small>
+                        </div>
+                        <div class="home-row-actions">
+                            @if (round.HasDraw && !(round.Date < RoundCalendar.Today))
+                            {
+                                <a class="home-action" href="@($"/my-draw?groupId={round.Id}")">Zuteilung</a>
+                            }
+                            else
+                            {
+                                <a class="home-action" href="@($"/groups/{round.Id}")">Öffnen</a>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        }
     </section>
 
-    <section class="overview-stats" aria-label="Deine Aktivitäten">
-        <NavLink class="overview-stat-card" href="/groups" aria-label="Meine Gruppen öffnen">
-            <div class="overview-stat-icon purple"><i class="bi bi-people-fill"></i></div>
-            <div><span class="overview-stat-label">Meine Gruppen</span><strong>@groupCount</strong></div>
-        </NavLink>
-        <NavLink class="overview-stat-card" href="/my-draw" aria-label="Meine Zuteilungen öffnen">
-            <div class="overview-stat-icon orange"><i class="bi bi-gift-fill"></i></div>
-            <div><span class="overview-stat-label">Meine Zuteilungen</span><strong>@drawCount</strong></div>
-        </NavLink>
-        <NavLink class="overview-stat-card" href="/wishlist" aria-label="Wunschliste öffnen">
-            <div class="overview-stat-icon pink"><i class="bi bi-stars"></i></div>
-            <div><span class="overview-stat-label">Wünsche gesammelt</span><strong>@wishCount</strong></div>
-        </NavLink>
+    @if (roundCount > 0)
+    {
+    <section class="home-section" aria-labelledby="tools-title">
+        <h2 id="tools-title">Weitere Bereiche</h2>
+        <div class="home-tools">
+            <a href="/wishlist"><i class="bi bi-stars" aria-hidden="true"></i> Wunschliste <span>@wishCount</span><i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+            @if (hasChatGroups)
+            {
+                <a href="/chats"><i class="bi bi-chat-dots" aria-hidden="true"></i> Wichtel-Chat <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+            }
+            <a href="/my-draw"><i class="bi bi-gift" aria-hidden="true"></i> Meine Zuteilungen <span>@drawCount</span><i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+        </div>
     </section>
+    }
+    <div class="home-mobile-winter" aria-hidden="true">
+        <img src="images/mobile-fir-480.jpg"
+             srcset="images/mobile-fir-480.jpg 480w, images/mobile-fir-720.jpg 720w"
+             sizes="100vw" width="480" height="244" alt="" loading="lazy" />
+    </div>
 </div>
 
 @code {
-    private int groupCount;
-    private int wishCount;
-    private int drawCount;
-    private bool hasChatGroups;
+    private record RoundItem(int Id, string Name, DateOnly? Date, int Members, bool HasDraw);
+    private List<RoundItem> rounds = [];
+    private int roundCount, wishCount, drawCount;
+    private bool hasChatGroups, loading = true, disposed;
     private string? userId;
+    private string? inviteInput, inviteError;
     private List<ChatSummary> unreadChats = [];
     private List<NewWishNotice> newWishes = [];
-    private bool disposed;
+
+    private void OpenInvitation()
+    {
+        inviteError = null;
+        var code = inviteInput?.Trim() ?? "";
+        if (Uri.TryCreate(code, UriKind.Absolute, out var link))
+        {
+            var origin = new Uri(Navigation.BaseUri);
+            if (link.Scheme != origin.Scheme || link.Authority != origin.Authority ||
+                !link.AbsolutePath.StartsWith("/join/", StringComparison.OrdinalIgnoreCase))
+            {
+                inviteError = "Bitte verwende einen Wichtly-Einladungslink oder einen Code.";
+                return;
+            }
+            code = link.AbsolutePath["/join/".Length..].TrimEnd('/');
+        }
+        if (code.Length != 6 || !code.All(Uri.IsHexDigit))
+        {
+            inviteError = "Bitte gib einen gültigen Einladungslink oder sechsstelligen Code ein.";
+            return;
+        }
+        Navigation.NavigateTo("/join/" + code.ToUpperInvariant(), forceLoad: true);
+    }
 
     protected override async Task OnInitializedAsync()
     {
         userId = await UserContext.GetUserIdAsync();
-        if (userId is null)
-            return;
-
-        using var db = await DbFactory.CreateDbContextAsync();
+        if (userId is null) { loading = false; return; }
+        await using var db = await DbFactory.CreateDbContextAsync();
         await RoundCalendar.DeleteExpiredDrawsAsync(db);
-        groupCount = await db.GroupMembers.CountAsync(x => x.UserId == userId);
-        hasChatGroups = await db.GroupMembers.AnyAsync(x => x.UserId == userId && x.Group.ChatEnabled);
-        wishCount = await db.Wishes.CountAsync(x => x.UserId == userId);
-        drawCount = await db.DrawResults.CountAsync(x => x.GiverUserId == userId);
+        var memberships = db.GroupMembers.AsNoTracking().Where(m => m.UserId == userId);
+        roundCount = await memberships.CountAsync();
+        hasChatGroups = await memberships.AnyAsync(m => m.Group.ChatEnabled);
+        wishCount = await db.Wishes.CountAsync(w => w.UserId == userId);
+        drawCount = await db.DrawResults.CountAsync(d => d.GiverUserId == userId);
+        var today = RoundCalendar.Today;
+        rounds = await memberships
+            .OrderBy(m => m.Group.EndDate.HasValue && m.Group.EndDate.Value < today)
+            .ThenBy(m => !m.Group.EndDate.HasValue)
+            .ThenBy(m => m.Group.EndDate)
+            .ThenBy(m => m.Group.Name)
+            .Select(m => new RoundItem(m.GroupId, m.Group.Name, m.Group.EndDate, m.Group.Members.Count,
+                db.DrawResults.Any(d => d.GroupId == m.GroupId && d.GiverUserId == userId)))
+            .Take(5).ToListAsync();
         Notifications.Changed += OnChatChanged;
         Notifications.WishesChanged += OnWishesChanged;
         await LoadNoticesAsync();
+        loading = false;
     }
+
+    private static string RoundStatus(RoundItem round) =>
+        round.Date is null ? "Datum fehlt" :
+        round.Date < RoundCalendar.Today ? "Beendet" :
+        round.HasDraw ? "Ausgelost" : "Auslosung offen";
 
     private async Task LoadNoticesAsync()
     {
