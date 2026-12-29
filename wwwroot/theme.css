@@ -546,3 +546,9 @@ html[data-theme="dark"] .landing-join-button {
     color: var(--theme-accent);
     border-color: var(--theme-border);
 }
+
+html[data-theme="dark"] .invitation-label { color: var(--theme-accent); }
+html[data-theme="dark"] .invitation-icon {
+    background: var(--theme-accent-soft);
+    color: var(--theme-accent);
+}
